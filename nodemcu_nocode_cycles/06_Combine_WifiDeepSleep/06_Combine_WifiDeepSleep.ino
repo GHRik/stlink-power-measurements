@@ -1,5 +1,8 @@
 #include <ESP8266WiFi.h>
 
+// Select the RF-disabled option before SDK RF initialization.
+RF_MODE(RF_DISABLED);
+
 constexpr uint8_t LED_PIN = 2; // GPIO2 / D4, active-low built-in LED.
 
 void setup()
