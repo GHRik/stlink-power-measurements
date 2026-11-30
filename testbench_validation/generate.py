@@ -14,17 +14,18 @@ ROOT = Path(__file__).resolve().parent
 COLORS = {'Reference': '#246ba2', 'HIL': '#e38122'}
 
 
-def generate(dut):
-    traces = np.genfromtxt(ROOT / 'data' / f'dut{dut}_traces.csv', delimiter=',', names=True,
+def generate(dut, *, stem=None, colors=COLORS, title=None):
+    stem = stem or f'dut{dut}'
+    traces = np.genfromtxt(ROOT / 'data' / f'{stem}_traces.csv', delimiter=',', names=True,
                           dtype=None, encoding='utf-8')
-    with (ROOT / 'data' / f'dut{dut}_repeats.csv').open(newline='', encoding='utf-8') as file:
+    with (ROOT / 'data' / f'{stem}_repeats.csv').open(newline='', encoding='utf-8') as file:
         repeats = list(csv.DictReader(file))
     fig = plt.figure(figsize=(13, 8))
     grid = fig.add_gridspec(2, 2, width_ratios=(3, 1.25), hspace=.38, wspace=.25)
     main = fig.add_subplot(grid[0, 0])
     startup = fig.add_subplot(grid[0, 1])
     centered = fig.add_subplot(grid[1, :])
-    for mode, color in COLORS.items():
+    for mode, color in colors.items():
         for row in (r for r in repeats if r['mode'] == mode):
             data = traces[(traces['mode'] == mode) & (traces['repeat'] == int(row['repeat']))]
             steady = data[(data['kind'] == 'bin_100ms') & (data['time_s'] >= 5)]
@@ -42,8 +43,8 @@ def generate(dut):
         ax.ticklabel_format(axis='y', style='plain', useOffset=False)
     centered.axhline(0, color='#7c8690', lw=.7, zorder=0)
     handles = [Line2D([], [], color=color, lw=2, label=f'{mode} · {sum(r["mode"] == mode for r in repeats)} repeats')
-               for mode, color in COLORS.items()]
-    fig.suptitle(f'DUT{dut} · Pico 2 W · empty setup() / loop() · Reference vs HIL', fontsize=15)
+               for mode, color in colors.items()]
+    fig.suptitle(title or f'DUT{dut} · Pico 2 W · empty setup() / loop() · Reference vs HIL', fontsize=15)
     fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(.5, .94), ncol=2, frameon=False)
     fig.text(.5, .025,
              'All completed repeats overlaid. Main panels: 100 ms means; startup: original 1 ms samples.\n'
@@ -51,10 +52,15 @@ def generate(dut):
              ha='center', fontsize=9, color='#526171')
     fig.subplots_adjust(top=.84, bottom=.13, left=.08, right=.97)
     for extension in ('png', 'svg'):
-        fig.savefig(ROOT / f'dut{dut}_reference_vs_hil.{extension}', dpi=180)
+        filename = f'{stem}_reference_vs_hil' if title is None else stem
+        fig.savefig(ROOT / f'{filename}.{extension}', dpi=180)
     plt.close(fig)
 
 
 if __name__ == '__main__':
     for dut in (1, 2, 3):
         generate(dut)
+    generate(1, stem='dut1_aba',
+             colors={'A1: original position': '#246ba2', 'B: DUT2 position': '#289747',
+                     'A2: returned': '#a64caa'},
+             title='DUT1 · direct STLINK connection · A → B → A')

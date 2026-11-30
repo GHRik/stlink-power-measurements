@@ -1,8 +1,39 @@
 # Testbench validation
 
-Direct STLINK-V3PWR measurements (**Reference**) compared with the relay-and-USB-hub setup (**HIL**). Each Raspberry Pi Pico 2 W runs the same [empty sketch](../firmware/nodemcu_nocode_cycles/01_empty/01_empty.ino).
+Raspberry Pi Pico 2 W measurements with the same [empty sketch](../firmware/nodemcu_nocode_cycles/01_empty/01_empty.ino): direct connection vs HIL, followed by a connection-position check on DUT1.
 
 Conditions: **3.3 V · 1000 Hz · 30 repeats × 30 s per session · 180 s warm-up · 1 s OUT-off interval**.
+
+## Direct connection — DUT1, A → B → A
+
+The **same physical DUT1** was measured at its original position, moved to the DUT2 position, then returned. All three sessions used **STLINK → DUT directly; Numato was not in the measurement path**. Wires were also moved, so this tests the connection arrangement, not the breadboard alone.
+
+| Stage | Position | Mean ± SD [mA] | Change vs A1 [%] | Startup peak [mA] |
+|---|---|---:|---:|---:|
+| A1 | Original DUT1 position (reference) | 19.9270 ± 0.1449 | — | 180.99 |
+| B | DUT2 position | 19.2561 ± 0.0343 | −3.37 | 81.33 |
+| A2 | Returned to DUT1 position | 19.7935 ± 0.1121 | −0.67 | 165.13 |
+
+Moving DUT1 changed both mean current and startup peaks. Returning it restored much of the original behavior, but not the exact values. **The connection arrangement matters; the responsible component has not been isolated.**
+
+<details>
+<summary>DUT1 A → B → A — current traces and startup</summary>
+
+[![DUT1 direct connection: A → B → A](dut1_aba.png)](dut1_aba.svg)
+
+Sessions, in order:
+
+1. `reference-no_code_DUT1_20261130_201844_058308`
+2. `no-code-DUT1_OnPlace_DUT2_20261130_222201_301802`
+3. `no-code-DUT1_OnPlace_DUT1_20261130_230200_614133`
+
+[Statistics](dut1_aba_summary.csv) · [Repeats](data/dut1_aba_repeats.csv) · [Plot data](data/dut1_aba_traces.csv) · [Source manifest](data/dut1_aba_sources.json)
+
+</details>
+
+## Reference vs HIL
+
+Reference: direct STLINK → DUT. HIL: relay-and-USB-hub setup. The position check above shows that these differences cannot be attributed to the relays alone.
 
 | DUT | Reference mean ± SD [mA] | HIL mean ± SD [mA] | HIL − Reference [mA] | Difference [%] |
 |---|---:|---:|---:|---:|
@@ -25,19 +56,26 @@ Startup values are the **mean of the repeat maxima within 0–0.2 s**, measured 
 1. Why does HIL smooth the current traces?
 2. Why are startup current peaks different between HIL and StandAlone?
 
-For DUT1, HIL mainly reduces the spread between repeat means. For DUT2 and DUT3, smaller slow variations remain visible after removing each repeat's mean. DUT2 has a higher mean startup peak in HIL, unlike DUT1 and DUT3. These comparisons do not yet identify the cause.
-
-## DUT1 — Reference vs HIL
+<details>
+<summary>DUT1 — Reference vs HIL plots</summary>
 
 [![DUT1: overlaid current traces, startup and centered traces](dut1_reference_vs_hil.png)](dut1_reference_vs_hil.svg)
 
-## DUT2 — Reference vs HIL
+</details>
+
+<details>
+<summary>DUT2 — Reference vs HIL plots</summary>
 
 [![DUT2: overlaid current traces, startup and centered traces](dut2_reference_vs_hil.png)](dut2_reference_vs_hil.svg)
 
-## DUT3 — Reference vs HIL
+</details>
+
+<details>
+<summary>DUT3 — Reference vs HIL plots</summary>
 
 [![DUT3: overlaid current traces, startup and centered traces](dut3_reference_vs_hil.png)](dut3_reference_vs_hil.svg)
+
+</details>
 
 ## Data and reproduction
 
