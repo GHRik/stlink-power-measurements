@@ -7,7 +7,7 @@ Conditions: **3.3 V · 1000 Hz · 30 repeats × 30 s per session · 180 s warm-u
 | DUT | Reference mean ± SD [mA] | HIL mean ± SD [mA] | HIL − Reference [mA] | Difference [%] |
 |---|---:|---:|---:|---:|
 | DUT1 | 19.9270 ± 0.1449 | 19.4006 ± 0.0215 | −0.5264 | −2.64 |
-| DUT2 | Ongoing | Ongoing | — | — |
+| DUT2 | 19.3081 ± 0.0888 | 19.3635 ± 0.0317 | +0.0554 | +0.29 |
 | DUT3 | 19.4549 ± 0.0409 | 19.2994 ± 0.0250 | −0.1555 | −0.80 |
 
 Means and energy use the full 30 s records. SD is the sample standard deviation of the 30 repeat means, not the measurement uncertainty. Relative difference = (HIL − Reference) / Reference × 100%.
@@ -15,6 +15,7 @@ Means and energy use the full 30 s records. SD is the sample standard deviation 
 | DUT | Reference startup peak [mA] | HIL startup peak [mA] |
 |---|---:|---:|
 | DUT1 | 180.99 | 163.57 |
+| DUT2 | 81.85 | 97.65 |
 | DUT3 | 181.43 | 114.30 |
 
 Startup values are the **mean of the repeat maxima within 0–0.2 s**, measured at 1000 Hz; they do not establish the true instantaneous peak.
@@ -24,15 +25,15 @@ Startup values are the **mean of the repeat maxima within 0–0.2 s**, measured 
 1. Why does HIL smooth the current traces?
 2. Why are startup current peaks different between HIL and StandAlone?
 
-For DUT1, HIL mainly reduces the spread between repeat means. For DUT3, smaller slow variations remain visible after removing each repeat's mean. These comparisons do not yet identify the cause.
+For DUT1, HIL mainly reduces the spread between repeat means. For DUT2 and DUT3, smaller slow variations remain visible after removing each repeat's mean. DUT2 has a higher mean startup peak in HIL, unlike DUT1 and DUT3. These comparisons do not yet identify the cause.
 
 ## DUT1 — Reference vs HIL
 
 [![DUT1: overlaid current traces, startup and centered traces](dut1_reference_vs_hil.png)](dut1_reference_vs_hil.svg)
 
-## DUT2 — ongoing
+## DUT2 — Reference vs HIL
 
-Results will be added after the reference measurements finish.
+[![DUT2: overlaid current traces, startup and centered traces](dut2_reference_vs_hil.png)](dut2_reference_vs_hil.svg)
 
 ## DUT3 — Reference vs HIL
 
@@ -43,8 +44,8 @@ Results will be added after the reference measurements finish.
 The main panels overlay all repeats using **100 ms means over 5–30 s**. Startup panels use original **1 ms samples over 0–0.2 s**. The 0.2–5 s interval is omitted from the figures only. The lower panel subtracts each repeat's mean over 5–30 s to expose variation independently of its baseline.
 
 - [Session statistics](summary.csv): full-record current, SD, energy and startup peaks.
-- Repeat statistics: [DUT1](data/dut1_repeats.csv), [DUT3](data/dut3_repeats.csv).
-- Plot data: [DUT1](data/dut1_traces.csv), [DUT3](data/dut3_traces.csv), containing 100 ms bins and original startup samples.
+- Repeat statistics: [DUT1](data/dut1_repeats.csv), [DUT2](data/dut2_repeats.csv), [DUT3](data/dut3_repeats.csv).
+- Plot data: [DUT1](data/dut1_traces.csv), [DUT2](data/dut2_traces.csv), [DUT3](data/dut3_traces.csv), containing 100 ms bins and original startup samples.
 - [Source manifest](data/source_sessions.json): original session paths, acquisition metadata and SHA-256 hashes of the source CSVs. Full-resolution source CSVs remain local; they are not duplicated here.
 
 Regenerate the figures from the published plot data using the repository environment:

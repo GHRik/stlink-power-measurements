@@ -56,5 +56,5 @@ def generate(dut):
 
 
 if __name__ == '__main__':
-    for dut in (1, 3):
+    for dut in (1, 2, 3):
         generate(dut)
