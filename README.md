@@ -4,6 +4,8 @@ Capture board current with **STLINK-V3PWR** through the CLI or [desktop GUI](#de
 
 [![Example: NodeMCU deep-sleep current traces](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)
 
+**[Testbench validation](testbench_validation/README.md)** — Reference vs HIL measurements on Raspberry Pi Pico 2 W.
+
 ## Desktop GUI
 
 Configure boards, USB hubs and relays on a wiring diagram. Run measurements, watch current live and browse saved plots in **StandAlone**, **One hub**, **One relay** or **HIL** mode.

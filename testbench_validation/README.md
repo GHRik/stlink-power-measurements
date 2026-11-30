@@ -1,0 +1,54 @@
+# Testbench validation
+
+Direct STLINK-V3PWR measurements (**Reference**) compared with the relay-and-USB-hub setup (**HIL**). Each Raspberry Pi Pico 2 W runs the same [empty sketch](../firmware/nodemcu_nocode_cycles/01_empty/01_empty.ino).
+
+Conditions: **3.3 V · 1000 Hz · 30 repeats × 30 s per session · 180 s warm-up · 1 s OUT-off interval**.
+
+| DUT | Reference mean ± SD [mA] | HIL mean ± SD [mA] | HIL − Reference [mA] | Difference [%] |
+|---|---:|---:|---:|---:|
+| DUT1 | 19.9270 ± 0.1449 | 19.4006 ± 0.0215 | −0.5264 | −2.64 |
+| DUT2 | Ongoing | Ongoing | — | — |
+| DUT3 | 19.4549 ± 0.0409 | 19.2994 ± 0.0250 | −0.1555 | −0.80 |
+
+Means and energy use the full 30 s records. SD is the sample standard deviation of the 30 repeat means, not the measurement uncertainty. Relative difference = (HIL − Reference) / Reference × 100%.
+
+| DUT | Reference startup peak [mA] | HIL startup peak [mA] |
+|---|---:|---:|
+| DUT1 | 180.99 | 163.57 |
+| DUT3 | 181.43 | 114.30 |
+
+Startup values are the **mean of the repeat maxima within 0–0.2 s**, measured at 1000 Hz; they do not establish the true instantaneous peak.
+
+## Research questions
+
+1. Why does HIL smooth the current traces?
+2. Why are startup current peaks different between HIL and StandAlone?
+
+For DUT1, HIL mainly reduces the spread between repeat means. For DUT3, smaller slow variations remain visible after removing each repeat's mean. These comparisons do not yet identify the cause.
+
+## DUT1 — Reference vs HIL
+
+[![DUT1: overlaid current traces, startup and centered traces](dut1_reference_vs_hil.png)](dut1_reference_vs_hil.svg)
+
+## DUT2 — ongoing
+
+Results will be added after the reference measurements finish.
+
+## DUT3 — Reference vs HIL
+
+[![DUT3: overlaid current traces, startup and centered traces](dut3_reference_vs_hil.png)](dut3_reference_vs_hil.svg)
+
+## Data and reproduction
+
+The main panels overlay all repeats using **100 ms means over 5–30 s**. Startup panels use original **1 ms samples over 0–0.2 s**. The 0.2–5 s interval is omitted from the figures only. The lower panel subtracts each repeat's mean over 5–30 s to expose variation independently of its baseline.
+
+- [Session statistics](summary.csv): full-record current, SD, energy and startup peaks.
+- Repeat statistics: [DUT1](data/dut1_repeats.csv), [DUT3](data/dut3_repeats.csv).
+- Plot data: [DUT1](data/dut1_traces.csv), [DUT3](data/dut3_traces.csv), containing 100 ms bins and original startup samples.
+- [Source manifest](data/source_sessions.json): original session paths, acquisition metadata and SHA-256 hashes of the source CSVs. Full-resolution source CSVs remain local; they are not duplicated here.
+
+Regenerate the figures from the published plot data using the repository environment:
+
+```powershell
+python testbench_validation/generate.py
+```
