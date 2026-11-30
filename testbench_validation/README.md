@@ -17,7 +17,7 @@ The **same physical DUT1** was measured at its original position, moved to the D
 Moving DUT1 changed both mean current and startup peaks. Returning it restored much of the original behavior, but not the exact values. **The connection arrangement matters; the responsible component has not been isolated.**
 
 <details>
-<summary>DUT1 A → B → A — current traces and startup</summary>
+<summary><h3>📊 DUT1 A → B → A — current traces and startup · Click to expand</h3></summary>
 
 [![DUT1 direct connection: A → B → A](dut1_aba.png)](dut1_aba.svg)
 
@@ -57,21 +57,21 @@ Startup values are the **mean of the repeat maxima within 0–0.2 s**, measured 
 2. Why are startup current peaks different between HIL and StandAlone?
 
 <details>
-<summary>DUT1 — Reference vs HIL plots</summary>
+<summary><h3>📊 DUT1 — Reference vs HIL plots · Click to expand</h3></summary>
 
 [![DUT1: overlaid current traces, startup and centered traces](dut1_reference_vs_hil.png)](dut1_reference_vs_hil.svg)
 
 </details>
 
 <details>
-<summary>DUT2 — Reference vs HIL plots</summary>
+<summary><h3>📊 DUT2 — Reference vs HIL plots · Click to expand</h3></summary>
 
 [![DUT2: overlaid current traces, startup and centered traces](dut2_reference_vs_hil.png)](dut2_reference_vs_hil.svg)
 
 </details>
 
 <details>
-<summary>DUT3 — Reference vs HIL plots</summary>
+<summary><h3>📊 DUT3 — Reference vs HIL plots · Click to expand</h3></summary>
 
 [![DUT3: overlaid current traces, startup and centered traces](dut3_reference_vs_hil.png)](dut3_reference_vs_hil.svg)
 
