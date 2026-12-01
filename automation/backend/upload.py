@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import shutil
+import re
 from tempfile import TemporaryDirectory
 
 
@@ -32,6 +33,23 @@ def load_profiles():
             if not name.startswith('_')}
 
 
+def run_cli(command):
+    """Stream CLI diagnostics and reject fatal uploader errors even on exit code zero."""
+    fatal = False
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, encoding='utf-8', errors='replace') as process:
+        for line in process.stdout:
+            print(line, end='', flush=True)
+            if re.search(r'\bfatal(?:\s+[\w.-]+)?\s+error\b|\bfailed uploading\b', line, re.I):
+                fatal = True
+        code = process.wait()
+    if fatal and code == 0:
+        print('ERROR: Arduino CLI reported a fatal error despite exit code 0. Upload rejected.',
+              file=sys.stderr, flush=True)
+        return 1
+    return code
+
+
 def main(argv=None):
     profiles = load_profiles()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -43,12 +61,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     # Keep compilation and upload exit codes separate; inherit Arduino CLI diagnostics.
     with TemporaryDirectory(prefix="arduino_upload_") as build:
-        result = subprocess.run([args.cli, "compile", "--verbose", "--fqbn", profiles[args.board],
+        code = run_cli([args.cli, "compile", "--verbose", "--fqbn", profiles[args.board],
                                  "--build-path", build, args.sketch])
-        if result.returncode:
-            return result.returncode
-        return subprocess.run([args.cli, "upload", "--verbose", "--fqbn", profiles[args.board],
-                               "--port", args.port, "--input-dir", build, args.sketch]).returncode
+        if code:
+            return code
+        return run_cli([args.cli, "upload", "--verbose", "--fqbn", profiles[args.board],
+                        "--port", args.port, "--input-dir", build, args.sketch])
 
 
 if __name__ == "__main__":
