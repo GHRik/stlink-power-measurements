@@ -145,7 +145,13 @@ class DesktopApi:
     def stop_capture(self):
         self._capture.stop()
 
-    def _on_closing(self):
+    def _on_closing(self, confirm=True):
+        if confirm and self._capture.status()["running"]:
+            if not self._picker._window.create_confirmation_dialog(
+                    "Exit application?",
+                    "A measurement is still running. Are you sure you want to exit? "
+                    "The measurement will be stopped before the application closes."):
+                return False
         stopped = self._capture.close()
         self._comparisons.close()
         with self._meter_lock:

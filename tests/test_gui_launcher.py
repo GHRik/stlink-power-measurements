@@ -37,6 +37,35 @@ class FilePickerTests(unittest.TestCase):
 
 
 class DesktopAppTests(unittest.TestCase):
+    def test_cancel_exit_keeps_measurement_and_windows_open(self):
+        from automation.backend.api import DesktopApi
+        api = DesktopApi.__new__(DesktopApi)
+        api._capture = Mock()
+        api._capture.status.return_value = {'running': True}
+        api._picker = Mock()
+        api._picker._window.create_confirmation_dialog.return_value = False
+        api._comparisons = Mock()
+        self.assertFalse(api._on_closing())
+        api._capture.close.assert_not_called()
+        api._comparisons.close.assert_not_called()
+
+    def test_confirm_exit_stops_measurement_before_closing(self):
+        from automation.backend.api import DesktopApi
+        from threading import Lock
+        api = DesktopApi.__new__(DesktopApi)
+        api._capture = Mock()
+        api._capture.status.return_value = {'running': True}
+        api._capture.close.return_value = True
+        api._picker = Mock()
+        api._picker._window.create_confirmation_dialog.return_value = True
+        api._comparisons, api._meter_power, api._meter_lock = Mock(), Mock(), Lock()
+        self.assertTrue(api._on_closing())
+        api._capture.close.assert_called_once()
+        api._comparisons.close.assert_called_once()
+        api._picker._window.create_confirmation_dialog.reset_mock()
+        api._on_closing(confirm=False)
+        api._picker._window.create_confirmation_dialog.assert_not_called()
+
     @patch('automation.backend.app.ctypes')
     @patch('automation.backend.api.DesktopApi')
     def test_windows_taskbar_groups_real_and_demo_separately(self, api, native):

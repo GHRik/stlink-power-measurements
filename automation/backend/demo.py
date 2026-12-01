@@ -65,7 +65,7 @@ class DemoApi:
             if self._closed: raise RuntimeError('Demo is closed')
             return self._comparisons.open(sessions)
 
-    def _on_closing(self):
+    def _on_closing(self, confirm=True):
         with self._lock:
             if self._closed: return True
             self._closed = True
