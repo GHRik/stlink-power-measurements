@@ -57,6 +57,33 @@ def generate(dut, *, stem=None, colors=COLORS, title=None):
     plt.close(fig)
 
 
+def generate_usb_check():
+    colors = {'A1: USB disconnected': '#289747', 'B: hub connected; port OFF': '#e38122',
+              'A2: USB disconnected': '#246ba2', 'HIL: hub connected; port OFF': '#cb3541'}
+    generate(1, stem='dut1_usb_aba', colors=colors,
+             title='DUT1 · USB connection A → B → A vs HIL · no breadboards')
+    with (ROOT / 'data/dut1_usb_aba_repeats.csv').open(newline='', encoding='utf-8') as file:
+        rows = list(csv.DictReader(file))
+    fig, ax = plt.subplots(figsize=(11, 6))
+    for i, (mode, color) in enumerate(colors.items()):
+        means = np.array([float(r['mean_mA']) for r in rows if r['mode'] == mode])
+        jitter = np.linspace(-.11, .11, len(means))
+        ax.scatter(i + jitter, means, color=color, s=22, alpha=.8)
+        ax.errorbar(i, means.mean(), yerr=means.std(ddof=1), fmt='o', color=color,
+                    markeredgecolor='black', markersize=9, capsize=7, lw=2)
+        ax.text(.02, .02 + (3-i)*.045,
+                f'{mode}: {means.mean():.4f} ± {means.std(ddof=1):.4f} mA (n={len(means)})',
+                transform=fig.transFigure, color=color, fontsize=10)
+    ax.set(xticks=range(4), xticklabels=['A1\nUSB disconnected', 'B\nHub connected\nport OFF',
+                                       'A2\nUSB disconnected', 'HIL\nHub connected\nport OFF'],
+           ylabel='Mean current [mA]', title='DUT1 · repeat means and session mean ± sample SD')
+    ax.grid(axis='y', alpha=.22)
+    fig.subplots_adjust(bottom=.29, left=.09, right=.97, top=.9)
+    for extension in ('png', 'svg'):
+        fig.savefig(ROOT / f'dut1_usb_aba_statistics.{extension}', dpi=180)
+    plt.close(fig)
+
+
 if __name__ == '__main__':
     for dut in (1, 2, 3):
         generate(dut)
@@ -64,3 +91,4 @@ if __name__ == '__main__':
              colors={'A1: original position': '#246ba2', 'B: DUT2 position': '#289747',
                      'A2: returned': '#a64caa'},
              title='DUT1 · direct STLINK connection · A → B → A')
+    generate_usb_check()

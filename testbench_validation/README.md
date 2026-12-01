@@ -4,6 +4,28 @@ Raspberry Pi Pico 2 W measurements with the same [empty sketch](../firmware/node
 
 Conditions: **3.3 V · 1000 Hz · 30 repeats × 30 s per session · 180 s warm-up · 1 s OUT-off interval**.
 
+## USB connection — DUT1, A → B → A vs HIL
+
+With breadboards removed, connecting the DUT to the hub with its port OFF lowered the current reading and reduced the spread between repeat means; disconnecting USB restored the higher readings. The connected-hub reference was within **0.27% of HIL**, so physically disconnecting DUT USB before measurement avoids this observed influence and keeps reference and HIL connection conditions consistent.
+
+| Session | DUT USB connection | Mean ± SD [mA] | Startup peak [mA] |
+|---|---|---:|---:|
+| A1 — Reference | Disconnected | 19.7751 ± 0.1815 | 82.20 |
+| B — Reference | Hub connected, port OFF | 19.3410 ± 0.0351 | 79.17 |
+| A2 — Reference | Disconnected again | 19.8828 ± 0.1235 | 80.48 |
+| HIL | Hub connected, port OFF | 19.3937 ± 0.0312 | 101.81 |
+
+<details>
+<summary><h3>📊 DUT1 USB A → B → A vs HIL · Click to expand</h3></summary>
+
+[![USB connection: repeat means and sample SD](dut1_usb_aba_statistics.png)](dut1_usb_aba_statistics.svg)
+
+[![USB connection: current traces and startup](dut1_usb_aba.png)](dut1_usb_aba.svg)
+
+[Statistics](dut1_usb_aba_summary.csv) · [Repeats](data/dut1_usb_aba_repeats.csv) · [Plot data](data/dut1_usb_aba_traces.csv) · [Source sessions and hashes](data/dut1_usb_aba_sources.json)
+
+</details>
+
 ## Direct connection — position checks
 
 The **same physical DUT1** was measured in A → B → A order. DUT2 was then checked at the DUT1 position. All sessions below used **STLINK → DUT directly; Numato was not in the measurement path**. Wires were also moved, so this tests the connection arrangement, not the breadboard alone.
