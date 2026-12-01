@@ -218,7 +218,8 @@ def aggregate(rows):
         result.append(out)
     return result
 
-def report(root, begin, end):
+def report(root, begin, end, *, analyzed_runs=None):
+    """Update session reports, optionally reusing this capture's analyzed repeats."""
     rows, traces = [], {}
     errors = []
     for file in sorted(root.rglob("metadata.json")):
@@ -226,7 +227,8 @@ def report(root, begin, end):
         if meta.get("status") != "valid":
             errors.append({"directory": str(file.parent), "issues": meta.get("issues", [])})
             continue
-        row, data = analyze_run(file.parent, begin, end)
+        cached = None if analyzed_runs is None else analyzed_runs.get(file.parent)
+        row, data = cached if cached is not None else analyze_run(file.parent, begin, end)
         row["conditions"] = json.dumps({"board_notes": meta.get("board_notes", ""),
                                        "identity": meta.get("identity", {})}, sort_keys=True)
         rows.append(row)

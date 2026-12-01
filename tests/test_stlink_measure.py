@@ -63,7 +63,9 @@ class Tests(unittest.TestCase):
             self.assertEqual(report.call_count, 2)
             for report_call in report.call_args_list:
                 self.assertEqual(report_call.args, (folders[0],))
-                self.assertEqual(report_call.kwargs, dict(begin=0, end=None))
+                self.assertEqual(report_call.kwargs['begin'], 0)
+                self.assertIsNone(report_call.kwargs['end'])
+                self.assertEqual(len(report_call.kwargs['analyzed_runs']), 2)
             self.assertEqual([call.args[1].name for call in capture.call_args_list],
                              ["repeat_001", "repeat_002"])
 
@@ -102,6 +104,22 @@ class Tests(unittest.TestCase):
                 app.capture_one(device, path, args, {}, 1)
             self.assertNotIn("start", [event["tx"] for event in device.events])
             self.assertEqual(json.loads((path / "metadata.json").read_text())["status"], "invalid")
+
+    def test_cumulative_report_reuses_analyzed_repeats_without_redrawing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            cache = {}
+            with patch.object(results, 'plot_current') as current_plot, \
+                    patch.object(results, 'plot_report') as combined_plot:
+                for number in (1, 2):
+                    repeat = root / f'repeat_{number:03d}'
+                    self.capture(repeat, [b'ack start\r\n'] + [b'1000-05\r\n'] * 10 + [b'end\r\n'])
+                    cache[repeat] = results.analyze_run(repeat, 0, None)
+                    with patch.object(results, 'load_run', side_effect=AssertionError('Repeat reread')):
+                        results.report(root, 0, None, analyzed_runs=cache)
+                    self.assertEqual(current_plot.call_count, number)
+                    self.assertEqual(len(combined_plot.call_args.args[1]), number)
+                self.assertEqual(combined_plot.call_count, 2)
 
     def test_reports_generate_only_english_by_default(self):
         with tempfile.TemporaryDirectory() as temporary:

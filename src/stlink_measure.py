@@ -34,6 +34,7 @@ def run_experiment(settings):
         save_session_settings(session, meter, settings, identity)
         save_json(session / "warmup.json", warm_up(meter, getattr(settings, "warmup_seconds", 180)))
 
+        analyzed_runs = {}
         for number in range(1, settings.repeats + 1):
             print(f"Repeat {number}/{settings.repeats}: {settings.name}", flush=True)
             run_folder = session / f"repeat_{number:03d}"
@@ -43,14 +44,14 @@ def run_experiment(settings):
             emit("repeat", state="completed", repeat=number, elapsed=settings.seconds, seconds=settings.seconds)
 
             # Analyze and plot this repeat.
-            analyze_run(run_folder, begin=0, end=None)
+            emit("analysis", state="started", repeat=number)
+            analyzed_runs[run_folder] = analyze_run(run_folder, begin=0, end=None)
+            emit("analysis", state="completed", repeat=number)
             # Publish a cumulative report before starting the next repeat or DUT.
-            if number == settings.repeats:
-                emit("report", state="started")
-            report(session, begin=0, end=None)
+            emit("report", state="started", repeat=number, final=number == settings.repeats)
+            report(session, begin=0, end=None, analyzed_runs=analyzed_runs)
             emit("results_ready", name=settings.name, repeat=number, session=str(session.resolve()))
-            if number == settings.repeats:
-                emit("report", state="completed")
+            emit("report", state="completed", repeat=number, final=number == settings.repeats)
 
     finally:
         # Preserve the log and attempt to disable OUT, including after errors or Ctrl+C.
