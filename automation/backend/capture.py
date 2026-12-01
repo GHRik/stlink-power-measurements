@@ -109,6 +109,11 @@ class CaptureProcess:
                     "events": [event for sequence, event in self._events if sequence > after],
                     "lines": [line for sequence, line in self._lines if sequence > after]}
 
+    def confirm(self, request_id):
+        with self._lock:
+            if self._running and not self._stopping:
+                self._event_file.with_suffix(".confirm").write_text(request_id)
+
     def stop(self):
         with self._lock:
             process = self._process

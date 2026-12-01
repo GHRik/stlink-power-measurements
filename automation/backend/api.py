@@ -125,7 +125,15 @@ class DesktopApi:
         return self._picker._window.create_confirmation_dialog("One hub setup", message)
 
     def capture_status(self, after=0):
-        return self._capture.status(after)
+        result = self._capture.status(after)
+        for event in result["events"]:
+            if event["type"] == "confirmation" and not result["stopping"]:
+                accepted = self._picker._window.create_confirmation_dialog("HIL setup", event["message"])
+                if accepted:
+                    self._capture.confirm(event["request_id"])
+                else:
+                    self._capture.stop()
+        return result
 
     def stop_capture(self):
         self._capture.stop()

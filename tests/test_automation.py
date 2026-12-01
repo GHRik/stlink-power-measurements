@@ -54,6 +54,11 @@ class FakeHardware:
         if self.fail == "measure":
             raise KeyboardInterrupt
 
+    def disconnect_hub(self):
+        assert not any(self.ports.values())
+        assert not any(self.relays.values())
+        self.events.append(("disconnect_hub",))
+
     def close(self):
         self.events.append(("close",))
 
@@ -62,6 +67,25 @@ class FakeHardware:
 
 
 class AutomationTests(unittest.TestCase):
+    def test_disconnect_hub_waits_for_matching_gui_confirmation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            event_file = Path(folder) / 'events.jsonl'
+            confirmation = event_file.with_suffix('.confirm')
+            def acknowledge(kind, **details):
+                self.assertEqual(kind, 'confirmation')
+                confirmation.write_text(details['request_id'])
+            with patch.dict('os.environ', {'STLINK_GUI_EVENT_FILE': str(event_file)}), \
+                    patch.object(run, 'emit', side_effect=acknowledge):
+                run.Hardware(self.config(), None).disconnect_hub()
+
+    def test_disconnect_hub_wait_can_be_stopped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.dict('os.environ', {'STLINK_GUI_EVENT_FILE': str(Path(folder) / 'events.jsonl')}), \
+                    patch.object(run, 'emit'), \
+                    patch.object(run, 'check_stop', side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    run.Hardware(self.config(), None).disconnect_hub()
+
     def test_gui_stop_waits_for_measurement_cleanup(self):
         with tempfile.TemporaryDirectory() as folder:
             stop = Path(folder) / 'stop'
@@ -146,6 +170,10 @@ finally:
                 self.assertEqual(len(flashes), count)
                 self.assertEqual(len(measurements), count)
                 self.assertLess(max(flashes), min(measurements))
+                confirmation = hardware.events.index(("disconnect_hub",))
+                self.assertLess(max(flashes), confirmation)
+                self.assertLess(confirmation, min(measurements))
+                self.assertFalse(any(e[0] == "usb" for e in hardware.events[confirmation + 1:]))
                 self.assertFalse(any(hardware.relays.values()))
                 self.assertFalse(any(hardware.ports.values()))
 

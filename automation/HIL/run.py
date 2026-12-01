@@ -11,6 +11,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -215,6 +216,25 @@ class Hardware:
         with (self.directory / f"{board['name']}_measurement.log").open("w", encoding="utf-8") as log:
             run_command(command, timeout, log, cwd=ROOT)
 
+    def disconnect_hub(self):
+        message = ("Firmware upload completed. Physically disconnect the DUT USB hub from the PC "
+                   "before measurement. A connected hub, even with its ports switched off, "
+                   "may affect current readings. Keep STLINK and the relay controller connected. "
+                   "Click OK after disconnecting the DUT hub.")
+        print(message, flush=True)
+        event_file = os.environ.get("STLINK_GUI_EVENT_FILE")
+        if event_file:
+            confirmation = Path(event_file).with_suffix(".confirm")
+            request_id = uuid.uuid4().hex
+            emit("confirmation", request_id=request_id, message=message)
+            while True:
+                check_stop()
+                if confirmation.exists() and confirmation.read_text() == request_id:
+                    break
+                time.sleep(.1)
+        else:
+            input("Disconnect the DUT USB hub, then press Enter to continue (Ctrl+C to cancel): ")
+
     def close(self):
         try:
             if self.relays is not None:
@@ -225,6 +245,7 @@ class Hardware:
 
 def sequence(config, hardware):
     """All relays off -> all USB off -> flash each -> measure each -> all off."""
+    hub_disconnected = False
     try:
         hardware.open()
         for channel in range(config["relay_controller"]["channels"]):
@@ -241,6 +262,8 @@ def sequence(config, hardware):
             hardware.pause()
             hardware.usb(board["ykush_usb_port"], False)
             hardware.pause()
+        hardware.disconnect_hub()
+        hub_disconnected = True
         for board in config["connected_boards"]:
             hardware.relay(board["relay"], True)
             hardware.pause()
@@ -251,6 +274,8 @@ def sequence(config, hardware):
     finally:
         failures = []
         for kind, channels in (("relay", range(config["relay_controller"]["channels"])), ("usb", config["hub"]["ports"])):
+            if kind == "usb" and hub_disconnected:
+                continue  # Ports were already disabled before physical disconnection.
             for channel in channels:
                 try:
                     getattr(hardware, kind)(channel, False)
@@ -265,6 +290,9 @@ def sequence(config, hardware):
 
 
 class DryRun(Hardware):
+    def disconnect_hub(self):
+        self.event("confirm physical DUT hub disconnection")
+
     def event(self, action, **details):
         print(action, details or "")
 
