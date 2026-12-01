@@ -1,20 +1,24 @@
 # Testbench validation
 
-Raspberry Pi Pico 2 W measurements with the same [empty sketch](../firmware/nodemcu_nocode_cycles/01_empty/01_empty.ino): direct connection vs HIL, followed by a connection-position check on DUT1.
+Raspberry Pi Pico 2 W measurements with the same [empty sketch](../firmware/nodemcu_nocode_cycles/01_empty/01_empty.ino): direct connection vs HIL, followed by connection-position checks on DUT1 and DUT2.
 
 Conditions: **3.3 V · 1000 Hz · 30 repeats × 30 s per session · 180 s warm-up · 1 s OUT-off interval**.
 
-## Direct connection — DUT1, A → B → A
+## Direct connection — position checks
 
-The **same physical DUT1** was measured at its original position, moved to the DUT2 position, then returned. All three sessions used **STLINK → DUT directly; Numato was not in the measurement path**. Wires were also moved, so this tests the connection arrangement, not the breadboard alone.
+The **same physical DUT1** was measured in A → B → A order. DUT2 was then checked at the DUT1 position. All sessions below used **STLINK → DUT directly; Numato was not in the measurement path**. Wires were also moved, so this tests the connection arrangement, not the breadboard alone.
 
-| Stage | Position | Mean ± SD [mA] | Change vs A1 [%] | Startup peak [mA] |
-|---|---|---:|---:|---:|
-| A1 | Original DUT1 position (reference) | 19.9270 ± 0.1449 | — | 180.99 |
-| B | DUT2 position | 19.2561 ± 0.0343 | −3.37 | 81.33 |
-| A2 | Returned to DUT1 position | 19.7935 ± 0.1121 | −0.67 | 165.13 |
+| Physical board | Stage | Position | Mean ± SD [mA] | Change vs own reference [%] | Startup peak [mA] |
+|---|---|---|---:|---:|---:|
+| DUT1 | A1 — reference | DUT1 | 19.9270 ± 0.1449 | — | 180.99 |
+| DUT1 | B — moved | DUT2 | 19.2561 ± 0.0343 | −3.37 | 81.33 |
+| DUT1 | A2 — returned | DUT1 | 19.7935 ± 0.1121 | −0.67 | 165.13 |
+| DUT2 | Reference | DUT2 | 19.3081 ± 0.0888 | — | 81.85 |
+| DUT2 | Moved | DUT1 | 19.7110 ± 0.2085 | +2.09 | 172.14 |
 
-Moving DUT1 changed both mean current and startup peaks. Returning it restored much of the original behavior, but not the exact values. **The connection arrangement matters; the responsible component has not been isolated.**
+**The position effect was observed on both boards:** the DUT1 position produced higher mean current and startup peaks than the DUT2 position. DUT1 partly recovered its original values after returning. The responsible component has not been isolated. All rows contain 30 repeats; changes are relative to each physical board's own reference.
+
+DUT2 check: `no-code-DUT2_OnPlace_DUT1_20261201_093608_078923` · [Repeat statistics and source hashes](data/dut2_on_dut1_repeats.csv).
 
 <details>
 <summary><h3>📊 DUT1 A → B → A — current traces and startup · Click to expand</h3></summary>
