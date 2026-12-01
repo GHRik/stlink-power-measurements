@@ -161,6 +161,17 @@ class ComparisonWindow:
         self.queue = Queue()
         root.title('Measurement comparison — Matplotlib Figure')
         root.geometry('1400x900'); root.minsize(900, 650)
+        assets = Path(__file__).resolve().parents[1] / 'frontend/assets'
+        if sys.platform == 'win32':
+            root.iconbitmap(str(assets / 'comparison.ico'))
+            root.state('zoomed')
+        else:
+            self.window_icon = tk.PhotoImage(file=str(assets / 'comparison.png'))
+            root.iconphoto(True, self.window_icon)
+            try:
+                root.attributes('-zoomed', True)
+            except tk.TclError:
+                root.geometry(f'{root.winfo_screenwidth()}x{root.winfo_screenheight()}+0+0')
         status_header = ttk.Frame(root)
         status_header.pack(fill='x')
         self.status = tk.StringVar(value='')
@@ -447,6 +458,9 @@ class ComparisonWindow:
 
 
 def create_root():
+    if sys.platform == 'win32':
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('GHRik.STLINK.Comparison')
     # Windows Python 3.13 virtual environments can miss the base installation's Tcl path.
     libraries = Path(sys.base_prefix) / 'tcl'
     if sys.platform == 'win32' and libraries.is_dir():

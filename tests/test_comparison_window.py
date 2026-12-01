@@ -5,6 +5,7 @@ import gc
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
+import sys
 import tkinter as tk
 import unittest
 from unittest.mock import patch
@@ -27,6 +28,10 @@ class NativeComparisonTests(unittest.TestCase):
             native.withdraw()
             window = ComparisonWindow(native, work)
             try:
+                # Exercise scrolling in a restored small window; comparison starts maximized.
+                if sys.platform == 'win32':
+                    self.assertEqual(native.state(), 'zoomed')
+                    native.state('normal')
                 native.geometry('900x650'); native.deiconify(); native.update_idletasks()
                 region = window.viewport.bbox('all')
                 self.assertGreater(region[2], window.viewport.winfo_width())
