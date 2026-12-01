@@ -99,3 +99,18 @@ test('Published repeat reports refresh Results while capture is still running', 
   vm.runInContext("applyRunEvents({events:[{type:'results_ready',repeat:1},{type:'results_ready',repeat:2}]})",context);
   assert.equal(refreshes,1);
 });
+
+test('Each repeat shows analysis and cumulative report stages without completing the session early', () => {
+  const {context, fields} = setup();
+  vm.runInContext(`beginRunProgress({name:'test',repeats:2,seconds:30,warmup_seconds:0});
+    applyRunEvents({events:[{type:'capture_plan',name:'test'},
+      {type:'analysis',state:'started',repeat:1}]});`, context);
+  assert.match(fields['#run-stage'].textContent, /Analyzing new repeat/);
+  assert.match(fields['#run-stage-time'].textContent, /Stage elapsed/);
+  vm.runInContext(`applyRunEvents({events:[{type:'analysis',state:'completed',repeat:1},
+    {type:'report',state:'started',repeat:1,final:false}]})`, context);
+  assert.match(fields['#run-stage'].textContent, /Updating cumulative comparison/);
+  vm.runInContext(`applyRunEvents({events:[{type:'report',state:'completed',repeat:1,final:false}]})`, context);
+  assert.equal(vm.runInContext('runProgress.boards[0].report', context), false);
+  assert.equal(fields['#run-stage-time'].textContent, 'Results updated');
+});

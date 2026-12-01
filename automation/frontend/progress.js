@@ -34,7 +34,7 @@ function applyRunEvents(result) {
     if (event.type === 'capture_plan' || event.type === 'upload') runProgress.current = event.name;
     const board = runProgress.boards.find(board => board.name === runProgress.current);
     if (!board) continue;
-    if (['warmup', 'calibration', 'repeat', 'report', 'upload'].includes(event.type)) {
+    if (['warmup', 'calibration', 'repeat', 'analysis', 'report', 'upload'].includes(event.type)) {
       if (board.active !== event.type || event.state === 'started') board.stageSince = Date.now();
       board.active = event.state === 'completed' ? '' : event.type;
     }
@@ -53,15 +53,17 @@ function applyRunEvents(result) {
       board.elapsed = event.state === 'completed' ? 0 : event.elapsed;
       if (event.state === 'completed') board.completed = event.repeat;
       runProgress.phase = event.state === 'completed' ? 'Repeat completed / analysis' : 'Acquiring samples';
+    } else if (event.type === 'analysis') {
+      runProgress.phase = event.state === 'completed' ? 'Repeat analysis completed' : 'Analyzing new repeat / drawing current plot';
     } else if (event.type === 'report') {
-      board.report = event.state === 'completed';
-      runProgress.phase = board.report ? 'Report completed' : 'Generating report';
+      board.report = event.state === 'completed' && event.final !== false;
+      runProgress.phase = event.state === 'completed' ? 'Results updated' : 'Updating cumulative comparison and statistics';
     } else if (event.type === 'upload') {
       board.upload = event.state === 'completed';
       runProgress.phase = board.upload ? 'Upload completed' : 'Compiling / uploading';
     }
     // Interpolate only timed stages; calibrations and reports have no fixed duration.
-    if (['capture_plan', 'warmup', 'calibration', 'repeat', 'report', 'upload'].includes(event.type)) {
+    if (['capture_plan', 'warmup', 'calibration', 'repeat', 'analysis', 'report', 'upload'].includes(event.type)) {
       runProgress.clock = (event.type === 'repeat' || event.type === 'warmup') && event.state !== 'completed'
         ? {type: event.type, since: Date.now()} : null;
     }
@@ -119,7 +121,7 @@ function renderRunProgress() {
   if (typeof updateSketchQueueRemaining === 'function') updateSketchQueueRemaining(remaining);
   const current = boards.find(board => board.name === runProgress.current);
   const formatTime = value => `${Math.floor(value / 60)}min ${value % 60}sec`;
-  let stageText = 'Preparing next stage';
+  let stageText = runProgress.phase;
   if (runProgress.finished) stageText = runProgress.phase;
   else if (current?.active) {
     if (clock) {
