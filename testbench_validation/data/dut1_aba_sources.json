@@ -1,6 +1,6 @@
 {
   "A1: original position": {
-    "source_session": "results/reference-no_code_DUT1_20261130_201844_058308",
+    "source_session": "results/A1_reference-no_code_DUT1_20261130_201844_058308",
     "connection": "Direct STLINK to DUT; no relay",
     "repeats": [
       {
@@ -156,7 +156,7 @@
     ]
   },
   "B: DUT2 position": {
-    "source_session": "results/no-code-DUT1_OnPlace_DUT2_20261130_222201_301802",
+    "source_session": "results/B_no-code-DUT1_OnPlace_DUT2_20261130_222201_301802",
     "connection": "Direct STLINK to DUT; no relay",
     "repeats": [
       {
@@ -312,7 +312,7 @@
     ]
   },
   "A2: returned": {
-    "source_session": "results/no-code-DUT1_OnPlace_DUT1_20261130_230200_614133",
+    "source_session": "results/A2_no-code-DUT1_OnPlace_DUT1_20261130_230200_614133",
     "connection": "Direct STLINK to DUT; no relay",
     "repeats": [
       {

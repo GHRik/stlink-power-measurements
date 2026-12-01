@@ -49,9 +49,9 @@ DUT2 check: `no-code-DUT2_OnPlace_DUT1_20261201_093608_078923` · [Repeat statis
 
 Sessions, in order:
 
-1. `reference-no_code_DUT1_20261130_201844_058308`
-2. `no-code-DUT1_OnPlace_DUT2_20261130_222201_301802`
-3. `no-code-DUT1_OnPlace_DUT1_20261130_230200_614133`
+1. `A1_reference-no_code_DUT1_20261130_201844_058308`
+2. `B_no-code-DUT1_OnPlace_DUT2_20261130_222201_301802`
+3. `A2_no-code-DUT1_OnPlace_DUT1_20261130_230200_614133`
 
 [Statistics](dut1_aba_summary.csv) · [Repeats](data/dut1_aba_repeats.csv) · [Plot data](data/dut1_aba_traces.csv) · [Source manifest](data/dut1_aba_sources.json)
 

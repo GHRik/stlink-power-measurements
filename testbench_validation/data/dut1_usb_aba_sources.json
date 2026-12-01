@@ -1,6 +1,6 @@
 {
   "A1: USB disconnected": {
-    "source_session": "results/Reference_WithoutWhiteBoard_DUT1_20261201_203523_479744",
+    "source_session": "results/A1_Reference_WithoutWhiteBoard_DUT1_20261201_203523_479744",
     "connection": "A1: USB disconnected",
     "repeats": [
       {
@@ -156,7 +156,7 @@
     ]
   },
   "B: hub connected; port OFF": {
-    "source_session": "results/Reference_WWB_USB_DUT1_20261201_211207_265150",
+    "source_session": "results/B_Reference_WWB_USB_DUT1_20261201_211207_265150",
     "connection": "B: hub connected; port OFF",
     "repeats": [
       {
@@ -312,7 +312,7 @@
     ]
   },
   "A2: USB disconnected": {
-    "source_session": "results/Reference_WithoutWhiteBoard_DUT1_20261201_214849_428614",
+    "source_session": "results/A2_Reference_WithoutWhiteBoard_DUT1_20261201_214849_428614",
     "connection": "A2: USB disconnected",
     "repeats": [
       {

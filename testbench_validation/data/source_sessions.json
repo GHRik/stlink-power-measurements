@@ -1,7 +1,7 @@
 {
   "DUT1": {
     "Reference": {
-      "source_session": "results/reference-no_code_DUT1_20261130_201844_058308",
+      "source_session": "results/A1_reference-no_code_DUT1_20261130_201844_058308",
       "warmup": {
         "requested_seconds": 180.0,
         "temperature_before_C": 34.7,
