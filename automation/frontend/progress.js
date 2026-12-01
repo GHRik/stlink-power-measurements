@@ -77,6 +77,30 @@ function finishRunProgress(label) {
   runProgress.phase = label;
   renderRunProgress();
   if (typeof refreshResults === 'function') refreshResults();
+  if (label === 'Completed' && !(typeof sketchQueuePreview !== 'undefined' && sketchQueuePreview?.running)) {
+    notifyMeasurementsCompleted();
+  }
+}
+
+async function notifyMeasurementsCompleted() {
+  try {
+    if (window.pywebview?.api?.measurements_completed) {
+      await window.pywebview.api.measurements_completed();
+      return;
+    }
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio) {
+      const audio = new Audio(), tone = audio.createOscillator(), gain = audio.createGain();
+      tone.frequency.value = 880;
+      gain.gain.value = .12;
+      tone.connect(gain); gain.connect(audio.destination);
+      tone.start(); tone.stop(audio.currentTime + .3);
+      tone.onended = () => audio.close();
+    }
+    window.alert('Measurements completed. Results are available below.');
+  } catch (error) {
+    console.warn('Completion notification unavailable:', error);
+  }
 }
 
 function renderRunProgress() {

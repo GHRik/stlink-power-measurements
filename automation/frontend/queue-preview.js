@@ -73,6 +73,7 @@ function finishSketchQueuePreview(stopped=false) {
   document.querySelector('#stop').disabled=false;
   paintSketchQueuePreview();renderSketchQueueTime();
   document.querySelector('#status').textContent=stopped?'Queue preview stopped.':'Queue preview completed.';
+  if(!stopped) notifyMeasurementsCompleted();
 }
 
 function tickSketchQueuePreview(seconds) {

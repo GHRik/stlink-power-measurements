@@ -21,6 +21,19 @@ function setup() {
   return {context, fields, relay, hub, meter};
 }
 
+test('Completion notifies once per run, excluding queue steps, failures and STOP', () => {
+  const {context} = setup();
+  let notifications = 0;
+  context.notifyMeasurementsCompleted = () => notifications++;
+  vm.runInContext(`beginRunProgress({name:'test', repeats:1, seconds:10, warmup_seconds:0});
+    finishRunProgress('Stopped'); finishRunProgress('Failed');`, context);
+  assert.equal(notifications, 0);
+  vm.runInContext(`finishRunProgress('Completed')`, context);
+  assert.equal(notifications, 1);
+  vm.runInContext(`var sketchQueuePreview = {running:true}; finishRunProgress('Completed')`, context);
+  assert.equal(notifications, 1);
+});
+
 test('Telemetry updates mapped switches while user controls remain disabled', () => {
   const {context, relay, hub, meter} = setup();
   vm.runInContext(`applyRunEvents({events: [

@@ -45,6 +45,7 @@ async function startSketchQueueCapture() {
   finally {
     finishRealSketchQueue(outcome);setRunning(false);stopButton.disabled=false;
     if(outcome!=='failed') status.textContent=outcome==='stopped'?'Queue stopped.':'Queue completed.';
+    if(outcome==='completed') notifyMeasurementsCompleted();
   }
 }
 

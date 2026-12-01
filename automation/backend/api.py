@@ -124,6 +124,13 @@ class DesktopApi:
     def confirm_connection(self, message):
         return self._picker._window.create_confirmation_dialog("One hub setup", message)
 
+    def measurements_completed(self):
+        if os.name == 'nt':
+            import winsound
+            winsound.MessageBeep(winsound.MB_OK)
+        self._picker._window.create_confirmation_dialog(
+            "Measurements completed", "All measurements have finished. Results are available below.")
+
     def capture_status(self, after=0):
         result = self._capture.status(after)
         for event in result["events"]:
