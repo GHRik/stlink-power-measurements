@@ -203,7 +203,9 @@ def capture_one(device, directory, args, identity, repeat):
                 value = decode_sample(line)
                 if value is not None:
                     if count < n_target:
-                        if not 0 <= value <= 0.6:
+                        # Keep valid meter-reported current values, including
+                        # transient samples above the nominal OUT rating.
+                        if not math.isfinite(value) or value < 0:
                             raise RuntimeError(f"Unexpected current value: {value} A")
                         energy += value * args.voltage / args.hz
                         writer.writerow([count, f"{count / args.hz:.9f}",
