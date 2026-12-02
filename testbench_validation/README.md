@@ -118,6 +118,14 @@ Startup values are the mean of repeat maxima from 0–0.2 s, sampled at 1 kHz; t
 | Reference, OUT → VSYS | 20.7655 ± 0.0310 | 2.0558 | 103.72 |
 | HIL, OUT → VSYS | 22.7760 ± 0.0374 | 2.2548 | 184.53 |
 
+#### Startup at 1 kHz and 10 kHz
+
+At 1 kHz, samples are 1 ms apart; at 10 kHz, they are 0.1 ms apart. The higher rate captures brief startup peaks that the 1 kHz series misses. Across 30 repeats, the largest sample in the first 20 ms was **513.3 mA Reference** and **607.3 mA HIL** at 10 kHz, versus **105.8 mA** and **188.2 mA** at 1 kHz. These are sampled maxima, not continuous-time peak values.
+
+[![DUT1 startup at 1 kHz and 10 kHz, Reference and HIL](dut1_vsys_startup_sampling.png)](dut1_vsys_startup_sampling.svg)
+
+The shaded area shows the minimum-to-maximum sample range across 30 repeats at each timestamp. The plot is limited to the first 20 ms to make the acquisition-start transient readable.
+
 <details>
 <summary><h3>📊 Corrected VSYS Reference vs HIL · Click to expand</h3></summary>
 
@@ -133,8 +141,8 @@ Startup values are the mean of repeat maxima from 0–0.2 s, sampled at 1 kHz; t
 
 | Check | Result |
 |---|---|
-| DUT1, 3.3 V, 10 kHz, 30 × 30 s | Reference **21.0668 ± 0.0408 mA**; HIL **22.8487 ± 0.0293 mA**. STLINK max: **500 vs 607 mA**. |
-| HIL after twisting leads | **22.8068 ± 0.0299 mA**; mean change **−0.0418 mA**. STLINK max remained **607 mA**. |
+| DUT1, 3.3 V, 10 kHz, 30 × 30 s | Reference **21.0668 ± 0.0408 mA**; HIL **22.8487 ± 0.0293 mA**. Largest sampled startup value: **513.3 vs 607.3 mA**. |
+| HIL after twisting leads | **22.8068 ± 0.0299 mA**; mean change **−0.0418 mA**. Largest sampled value remained **607.3 mA**. |
 | Empty output, no DUT, 5 × 10 s | Direct **0.035 µA**; via Numato **0.097 µA** — both near zero. |
 | Manual path-resistance reading | **0.4 Ω**; at 22 mA this implies about **8.8 mV** (`V = I × R`), not measured under load. |
 
@@ -176,6 +184,7 @@ Startup values are the mean of repeat maxima from 0–0.2 s, sampled at 1 kHz; t
 - Repeat statistics: [DUT1](data/dut1_repeats.csv), [DUT2](data/dut2_repeats.csv), [DUT3](data/dut3_repeats.csv).
 - Plot data: [DUT1](data/dut1_traces.csv), [DUT2](data/dut2_traces.csv), [DUT3](data/dut3_traces.csv), containing 100 ms bins and original startup samples.
 - Corrected VSYS comparison: [DUT1 repeat statistics](data/dut1_vsys_repeats.csv), [plot data](data/dut1_vsys_traces.csv), and [source sessions and hashes](data/dut1_vsys_sources.json).
+- Startup sampling comparison: [1 kHz and 10 kHz samples from the first 20 ms](data/dut1_vsys_startup_sampling.csv), [10 kHz source runs](data/dut1_vsys_startup_sources.json); 30 valid repeats per mode and sampling rate.
 - VSYS setpoint sweep: [summary data](data/dut1_vsys_voltage_sweep.csv); Reference is available at 3.3 V only.
 - [Source manifest](data/source_sessions.json): original session paths, acquisition metadata and SHA-256 hashes of the source CSVs. Full-resolution source CSVs remain local; they are not duplicated here.
 

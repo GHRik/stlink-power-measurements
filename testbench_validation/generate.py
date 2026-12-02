@@ -111,6 +111,51 @@ def generate_vsys():
     plt.close(fig)
 
 
+def generate_vsys_startup_sampling():
+    """Compare the same corrected-VSYS startup at 1 kHz and 10 kHz."""
+    traces = {}
+    with (ROOT / 'data/dut1_vsys_startup_sampling.csv').open(newline='', encoding='utf-8') as file:
+        for row in csv.DictReader(file):
+            key = (row['mode'], int(row['sampling_hz']), int(row['repeat']))
+            traces.setdefault(key, []).append((float(row['time_s']), float(row['current_mA'])))
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.2), sharey=True)
+    colors = {1000: '#246ba2', 10000: '#e38122'}
+    summaries = {}
+    for ax, mode in zip(axes, ('Reference', 'HIL')):
+        for hz in (1000, 10000):
+            runs = [values for (run_mode, run_hz, _), values in traces.items()
+                    if run_mode == mode and run_hz == hz]
+            if not runs:
+                continue
+            sample_count = min(map(len, runs))
+            times = np.array([point[0] for point in runs[0][:sample_count]])
+            matrix = np.array([[point[1] for point in run[:sample_count]] for run in runs])
+            mean = matrix.mean(axis=0)
+            ax.fill_between(times, matrix.min(axis=0), matrix.max(axis=0),
+                            color=colors[hz], alpha=.14, linewidth=0)
+            ax.plot(times, mean, color=colors[hz], lw=1.5,
+                    label=f'{hz // 1000} kHz mean (n={len(runs)})')
+            summaries[(mode, hz)] = float(matrix.max())
+        ax.set(title=mode, xlabel='Time from acquisition start [s]', xlim=(0, .02))
+        ax.grid(alpha=.22)
+        ax.legend(frameon=False, loc='upper right')
+    axes[0].set_ylabel('Current [mA]')
+    fig.suptitle('DUT1 · VSYS startup · 1 kHz vs 10 kHz sampling', fontsize=14)
+    fig.text(.5, .015,
+             'Shading: min–max across 30 repeats at each sample time. Sampling intervals: 1 ms and 0.1 ms. '
+             'Peaks are sampled values, not continuous-time maxima.',
+             ha='center', fontsize=9, color='#526171')
+    fig.subplots_adjust(top=.86, bottom=.16, left=.08, right=.98, wspace=.12)
+    for extension in ('png', 'svg'):
+        fig.savefig(ROOT / f'dut1_vsys_startup_sampling.{extension}', dpi=180)
+    plt.close(fig)
+    for mode in ('Reference', 'HIL'):
+        print(f'{mode} sampled max, 1 kHz / 10 kHz: '
+              f'{summaries.get((mode, 1000), float("nan")):.1f} / '
+              f'{summaries.get((mode, 10000), float("nan")):.1f} mA')
+
+
 def generate_vsys_sweep():
     with (ROOT / 'data/dut1_vsys_voltage_sweep.csv').open(newline='', encoding='utf-8') as file:
         rows = list(csv.DictReader(file))
@@ -156,4 +201,5 @@ if __name__ == '__main__':
              title='DUT1 · direct STLINK connection · A → B → A')
     generate_usb_check()
     generate_vsys()
+    generate_vsys_startup_sampling()
     generate_vsys_sweep()

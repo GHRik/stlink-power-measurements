@@ -1,0 +1,19 @@
+{
+  "sampling_rate_comparison": {
+    "voltage_V": 3.3,
+    "supply_connection": "STLINK OUT to Pico 2 W VSYS; GND to GND",
+    "window_s": [0.0, 0.02],
+    "Reference": {
+      "source_session": "results/Reference_10Khz_DUT1_20261202_191743_643385",
+      "sampling_Hz": 10000,
+      "valid_repeats": 30
+    },
+    "HIL": {
+      "source_session": "results/HIL_10Khz_DUT1_relay3_20261202_184540_446198",
+      "sampling_Hz": 10000,
+      "valid_repeats": 30
+    },
+    "1_kHz_source": "data/dut1_vsys_traces.csv",
+    "derived_plot_data": "data/dut1_vsys_startup_sampling.csv"
+  }
+}
