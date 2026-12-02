@@ -146,6 +146,16 @@ The shaded area shows the minimum-to-maximum sample range across 30 repeats at e
 | Empty output, no DUT, 5 × 10 s | Direct **0.035 µA**; via Numato **0.097 µA** — both near zero. |
 | Manual path-resistance reading | **0.4 Ω**; at 22 mA this implies about **8.8 mV** (`V = I × R`), not measured under load. |
 
+### Does the Numato USB connection explain the offset?
+
+**Question:** Is the Numato USB connection or relay state responsible for the higher HIL mean?
+
+**Test:** DUT1 current was routed through relay 3's NC contact with the Numato USB cable disconnected. The unpowered relay remained physically closed.
+
+**Conclusion:** The mean stayed close to the usual HIL result. Using NC and removing the Numato USB connection did not remove the offset.
+
+**Action:** Treat this as evidence against the Numato USB connection being the sole cause; the remaining measurement-path offset is unresolved.
+
 ### Does a higher HIL setpoint explain the offset?
 
 **Question:** Does increasing the HIL output setpoint bring its current reading closer to Reference?
