@@ -2,6 +2,18 @@
 
 Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Reference) with the relay-based HIL path. Each investigation follows the same format: question, test, conclusion, and action.
 
+## Contents
+
+- [Test conditions](#test-conditions)
+- [Does DUT position affect the reading?](#does-dut-position-affect-the-reading)
+- [Does a connected DUT USB hub affect the reading?](#does-a-connected-dut-usb-hub-affect-the-reading)
+- [Why did the earlier HIL traces look smoother?](#why-did-the-earlier-hil-traces-look-smoother)
+- [What differences remain with the correct VSYS connection?](#what-differences-remain-with-the-correct-vsys-connection)
+  - [Does the Numato USB connection explain the offset?](#does-the-numato-usb-connection-explain-the-offset)
+  - [Does a higher HIL setpoint explain the offset?](#does-a-higher-hil-setpoint-explain-the-offset)
+- [Open questions](#open-questions)
+- [Data and reproduction](#data-and-reproduction)
+
 ## Test conditions
 
 - DUT: Raspberry Pi Pico 2 W running the same empty sketch.
@@ -107,7 +119,7 @@ Startup values are the mean of repeat maxima from 0–0.2 s, sampled at 1 kHz; t
 
 **Test:** DUT1 was measured directly and through HIL at 3.3 V, using 30 repeats of 30 s at 1 kHz. A separate 10 kHz series was collected to resolve startup behavior. HIL leads were also twisted; an unloaded path was checked directly and through Numato.
 
-**Conclusion:** At 1 kHz, HIL mean current is 2.0105 mA (9.68%) above Reference, while between-repeat SD is similar. At 10 kHz, the mean offset is 1.7819 mA (8.46%); STLINK's summary maximum is 500 mA for Reference and 607 mA for HIL, an unexplained startup gap of about 100 mA. Twisting the leads changed the HIL mean by only −0.0418 mA. The unloaded path measured near zero; that does not characterize a loaded path.
+**Conclusion:** At 1 kHz, HIL mean current is 2.0105 mA (9.68%) above Reference, while between-repeat SD is similar. At 10 kHz, the mean offset is 1.7819 mA (8.46%); the largest sampled startup values were 513.3 mA for Reference and 607.3 mA for HIL. Twisting the leads changed the HIL mean by only −0.0418 mA. The unloaded path measured near zero; that does not characterize a loaded path.
 
 **Action:** Compare direct and relay paths using a 150 Ω, 1%, 0.25 W resistor at the DUT connection. Measure the resistor voltage under load and compare STLINK current with V/R. Also measure VSYS-to-GND at the DUT under load in both setups.
 
