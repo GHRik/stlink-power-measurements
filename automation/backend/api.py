@@ -16,6 +16,7 @@ from .hil import hil_configuration
 from .results_gallery import ResultsGallery
 from .comparison import ComparisonService
 from .upload import load_profiles
+from .dialogs import disconnect_hub_dialog
 
 
 class DesktopApi:
@@ -135,7 +136,7 @@ class DesktopApi:
         result = self._capture.status(after)
         for event in result["events"]:
             if event["type"] == "confirmation" and not result["stopping"]:
-                accepted = self._picker._window.create_confirmation_dialog("HIL setup", event["message"])
+                accepted = disconnect_hub_dialog(self._picker._window)
                 if accepted:
                     self._capture.confirm(event["request_id"])
                 else:

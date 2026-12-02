@@ -220,7 +220,7 @@ class Hardware:
         message = ("Firmware upload completed. Physically disconnect the DUT USB hub from the PC "
                    "before measurement. A connected hub, even with its ports switched off, "
                    "may affect current readings. Keep STLINK and the relay controller connected. "
-                   "Click OK after disconnecting the DUT hub.")
+                   "Click OK to continue; leaving the hub connected is an intentional choice.")
         print(message, flush=True)
         event_file = os.environ.get("STLINK_GUI_EVENT_FILE")
         if event_file:
@@ -233,7 +233,7 @@ class Hardware:
                     break
                 time.sleep(.1)
         else:
-            input("Disconnect the DUT USB hub, then press Enter to continue (Ctrl+C to cancel): ")
+            input("Disconnect the DUT hub if required, then press Enter to continue: ")
 
     def close(self):
         try:

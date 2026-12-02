@@ -25,6 +25,24 @@ def gui_configuration():
 
 
 class HilGuiTests(unittest.TestCase):
+    @patch('automation.backend.api.disconnect_hub_dialog')
+    def test_disconnect_confirmation_uses_attention_dialog(self, dialog):
+        api = DesktopApi.__new__(DesktopApi)
+        api._picker, api._capture = Mock(), Mock()
+        api._capture.status.return_value = dict(stopping=False,
+            events=[dict(type='confirmation', request_id='hub-check', message='Disconnect hub')])
+        for accepted in (True, False):
+            dialog.return_value = accepted
+            api._capture.reset_mock()
+            api.capture_status(12)
+            if accepted:
+                api._capture.confirm.assert_called_once_with('hub-check')
+                api._capture.stop.assert_not_called()
+            else:
+                api._capture.stop.assert_called_once()
+                api._capture.confirm.assert_not_called()
+        dialog.assert_called_with(api._picker._window)
+
     @patch('automation.backend.hil.resolve_command', return_value='ykushcmd')
     def test_empty_name_uses_profile_and_sketch_stem(self, resolve):
         gui = gui_configuration()
