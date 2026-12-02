@@ -11,6 +11,8 @@
 | Current target | NodeMCU / ESP8266; Arduino Core 3.1.2; CPU 80 MHz |
 | Arduino board selection | NodeMCU 1.0 (ESP-12E Module) |
 
+For **NodeMCU**, connect STLINK OUT to **3V3**. For **Raspberry Pi Pico 2 W**, connect OUT to **VSYS** (the board supply input), not 3V3: 3V3 is the output of the onboard regulator. Connect STLINK GND to board GND in either setup. See the [Pico 2 W datasheet, power supply](https://pip-assets.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w/documents/RP-008304-DS-4-pico-2-w-datasheet.pdf#page=9).
+
 ## Capture settings
 
 | Option | Why / default |

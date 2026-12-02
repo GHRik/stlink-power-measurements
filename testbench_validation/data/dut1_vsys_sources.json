@@ -1,0 +1,766 @@
+{
+  "Reference": {
+    "source_session": "results/Reference_VSYS_DUT1_20261202_142207_793111",
+    "supply_connection": "STLINK OUT to Pico 2 W VSYS; GND to GND",
+    "warmup": {
+      "requested_seconds": 180.0,
+      "temperature_before_C": 32.2,
+      "temperature_after_C": 34.0
+    },
+    "repeats": [
+      {
+        "repeat": 1,
+        "samples": 30000,
+        "samples_sha256": "2bd468539e91aa94f3a05cb932988d593e7d47dea4677af36c28ceb74cfdb3db",
+        "status": "valid"
+      },
+      {
+        "repeat": 2,
+        "samples": 30000,
+        "samples_sha256": "051bfa0d5292963131000d961830e3ab0864bb9af1cbfbdaaa7f574587c27f65",
+        "status": "valid"
+      },
+      {
+        "repeat": 3,
+        "samples": 30000,
+        "samples_sha256": "7682f5b0d2510643453ffb6acb313cb5581c9771713ca895559c10d37f0cf552",
+        "status": "valid"
+      },
+      {
+        "repeat": 4,
+        "samples": 30000,
+        "samples_sha256": "b1d5ea2db4fada0ef2061b4c17cb30cad4e23442b39a543abf2f243310dd4d2b",
+        "status": "valid"
+      },
+      {
+        "repeat": 5,
+        "samples": 30000,
+        "samples_sha256": "568710ba4b772b2c3199fff888db4b66678c3e033d391072d17b0a6c69e85401",
+        "status": "valid"
+      },
+      {
+        "repeat": 6,
+        "samples": 30000,
+        "samples_sha256": "f587a0e251e9a327434a8f8264933682cb445cd8d4e73cc1f98bbaa655f5f340",
+        "status": "valid"
+      },
+      {
+        "repeat": 7,
+        "samples": 30000,
+        "samples_sha256": "984648e3100333707cf15191c7cf461bb12c3461dafbf97af8dea5ef69d7e06b",
+        "status": "valid"
+      },
+      {
+        "repeat": 8,
+        "samples": 30000,
+        "samples_sha256": "6da09b8594287f7e13b5225fa3f1523ef6900bd8493a7757a75bff3cdc997cd7",
+        "status": "valid"
+      },
+      {
+        "repeat": 9,
+        "samples": 30000,
+        "samples_sha256": "f9294c1035a1098256deb1d9a6eb56ff837dc9c347e4fb51fe43a00f7513ed0e",
+        "status": "valid"
+      },
+      {
+        "repeat": 10,
+        "samples": 30000,
+        "samples_sha256": "69079708c6d563fdff3d909c6f74786e6599382704c1ffb1dae1f6dcb67ba76f",
+        "status": "valid"
+      },
+      {
+        "repeat": 11,
+        "samples": 30000,
+        "samples_sha256": "4e68d3b9b0cba9459c60707f6d3986949130ee6331cc4dc9ef4c76be4d6ac90a",
+        "status": "valid"
+      },
+      {
+        "repeat": 12,
+        "samples": 30000,
+        "samples_sha256": "9e2461e41d5c850b15d020deae1494668f64d5662eca6ee723fae690e469badb",
+        "status": "valid"
+      },
+      {
+        "repeat": 13,
+        "samples": 30000,
+        "samples_sha256": "c2792b8bc62d96d488c60fda0c480d2f12784fba2489cc4a7aaaf7f6d168896f",
+        "status": "valid"
+      },
+      {
+        "repeat": 14,
+        "samples": 30000,
+        "samples_sha256": "f9bc4e1130738ca46eea7e1064273ed9ba048831d21641c03edfa1adf211d9f7",
+        "status": "valid"
+      },
+      {
+        "repeat": 15,
+        "samples": 30000,
+        "samples_sha256": "69c6bd483ba5db80bedb2003637bfa802edfb4706f02c1d93df1d64bc0a8b842",
+        "status": "valid"
+      },
+      {
+        "repeat": 16,
+        "samples": 30000,
+        "samples_sha256": "467e43bb5bb58477b088cb197d4534e009bae8edc275b7e3e4b0ef0a8a60f3bd",
+        "status": "valid"
+      },
+      {
+        "repeat": 17,
+        "samples": 30000,
+        "samples_sha256": "833140afe9f6cde5adb99cf37c088a16b8d33c91d2e5bf5eea9164aa04cbdb27",
+        "status": "valid"
+      },
+      {
+        "repeat": 18,
+        "samples": 30000,
+        "samples_sha256": "7672cf74d41f1e2e37425c4faea9243c6728e243a417fda3ebb90606b1edb221",
+        "status": "valid"
+      },
+      {
+        "repeat": 19,
+        "samples": 30000,
+        "samples_sha256": "92bfb65dc4b660f78e16cf277570da62a1a36bb38c3870386c14ae137a0725f4",
+        "status": "valid"
+      },
+      {
+        "repeat": 20,
+        "samples": 30000,
+        "samples_sha256": "2e407734e085eeac3a01299cd70361ab4582072552ce46491df339a5555922eb",
+        "status": "valid"
+      },
+      {
+        "repeat": 21,
+        "samples": 30000,
+        "samples_sha256": "983dae682bbbf4d5de06c1e0b73874e0b7f921bb7c47f8ce9c03ec10135c294b",
+        "status": "valid"
+      },
+      {
+        "repeat": 22,
+        "samples": 30000,
+        "samples_sha256": "bab85c9f33070a6384183dc12a4ebef531614ea1f57a6165d5b8100258813e13",
+        "status": "valid"
+      },
+      {
+        "repeat": 23,
+        "samples": 30000,
+        "samples_sha256": "d1bf800a4f519ec2bb0f7bc40c23a05a064c09d93c04b77e8d00c0b47bd563ec",
+        "status": "valid"
+      },
+      {
+        "repeat": 24,
+        "samples": 30000,
+        "samples_sha256": "c847733c8adf31abb682655ecd7b1f5b03d7c3bd1e2876104bcf56dfd3387ac1",
+        "status": "valid"
+      },
+      {
+        "repeat": 25,
+        "samples": 30000,
+        "samples_sha256": "eb0e14acad52403ba8d54cff421756e7d7fda0a09e103f889a6abddc7b7b8727",
+        "status": "valid"
+      },
+      {
+        "repeat": 26,
+        "samples": 30000,
+        "samples_sha256": "5c527e2536e208a6bb715b964ea76e718b00d038db108018d55fc555fbf6ee59",
+        "status": "valid"
+      },
+      {
+        "repeat": 27,
+        "samples": 30000,
+        "samples_sha256": "906cfac659b5ada597ea04adf008b80327a14bdb09418f597f3baec9e0bd8cad",
+        "status": "valid"
+      },
+      {
+        "repeat": 28,
+        "samples": 30000,
+        "samples_sha256": "5b5f74ab2b755a1c65551008b863fa0838d281ff40aee2407a067b6d8c8de530",
+        "status": "valid"
+      },
+      {
+        "repeat": 29,
+        "samples": 30000,
+        "samples_sha256": "bf3cd42347445b54fef66c8112d2ab802e7083fc9491f6241126b55a98e5648b",
+        "status": "valid"
+      },
+      {
+        "repeat": 30,
+        "samples": 30000,
+        "samples_sha256": "41d28d79d22a38bb4baa8bc5d706a8528b415946b02b6587ac8523dca53d9f18",
+        "status": "valid"
+      }
+    ]
+  },
+  "HIL": {
+    "source_session": "results/automation_20261202_125714_327177/measurements/HIL_VSYS_20261202_125713_DUT1",
+    "supply_connection": "STLINK OUT to Pico 2 W VSYS; GND to GND",
+    "warmup": {
+      "requested_seconds": 180.0,
+      "temperature_before_C": 30.7,
+      "temperature_after_C": 32.2
+    },
+    "repeats": [
+      {
+        "repeat": 1,
+        "samples": 30000,
+        "samples_sha256": "4b5951f3134c0f7d060a4ff41e734325f9567cef718a09548bb54943f69e7ee3",
+        "status": "valid"
+      },
+      {
+        "repeat": 2,
+        "samples": 30000,
+        "samples_sha256": "1cc4a9e7ecb26a1403af5dea1cae31f06ef372cc4d5b900994903c97704229b3",
+        "status": "valid"
+      },
+      {
+        "repeat": 3,
+        "samples": 30000,
+        "samples_sha256": "3bbd91e4e915d1c7f5226e9f97194830bdcf0a89287e98fe0bf0f2a3b4f42ba2",
+        "status": "valid"
+      },
+      {
+        "repeat": 4,
+        "samples": 30000,
+        "samples_sha256": "e8f593e3fe8e50a6edd185aef7be7da4e1598858f44fdc7f50a3925081854cf7",
+        "status": "valid"
+      },
+      {
+        "repeat": 5,
+        "samples": 30000,
+        "samples_sha256": "8ecfa41ecddf036eb585c85b84a1f67337874b4f691f0a535112af5caf829b25",
+        "status": "valid"
+      },
+      {
+        "repeat": 6,
+        "samples": 30000,
+        "samples_sha256": "0e391cb20ba75fbd44193c4971cc65054ad356ad050c78f22376b04a592ae0f6",
+        "status": "valid"
+      },
+      {
+        "repeat": 7,
+        "samples": 30000,
+        "samples_sha256": "792aa6d5f710f3197d606e28d319f68492af0d44b6528389b80f7abff4edf961",
+        "status": "valid"
+      },
+      {
+        "repeat": 8,
+        "samples": 30000,
+        "samples_sha256": "2851520c6f303a93707deb2a46f3b47cb218b007c4b30f1db08026d5667706cb",
+        "status": "valid"
+      },
+      {
+        "repeat": 9,
+        "samples": 30000,
+        "samples_sha256": "41a834b9421c7bdabd6876435ed5b91abf7c410cde39e6016e8cd8357faa5719",
+        "status": "valid"
+      },
+      {
+        "repeat": 10,
+        "samples": 30000,
+        "samples_sha256": "f6c688f3e63b50f15855df1ff6d7ebfd06db81ca433378e0eabbd5a82bb5a004",
+        "status": "valid"
+      },
+      {
+        "repeat": 11,
+        "samples": 30000,
+        "samples_sha256": "579307d650486ffd0161aed04eee9a8fdd7c166c60e3999d0d967c91bf704a4d",
+        "status": "valid"
+      },
+      {
+        "repeat": 12,
+        "samples": 30000,
+        "samples_sha256": "f3abc4001b246acce4378532fec01ee6a3baf8de3d8988fecfac1d082455d2c5",
+        "status": "valid"
+      },
+      {
+        "repeat": 13,
+        "samples": 30000,
+        "samples_sha256": "13c44dd637bf956aa1a5dadc82afb855bb9ea75cdd7e6ec17b467ebe15ddf196",
+        "status": "valid"
+      },
+      {
+        "repeat": 14,
+        "samples": 30000,
+        "samples_sha256": "eb2daea33fcc270c661c21be891b43118b2cbc93cb9348c20081c4a8cb50be06",
+        "status": "valid"
+      },
+      {
+        "repeat": 15,
+        "samples": 30000,
+        "samples_sha256": "a968e21139f97c20b6a13a1bd4f55248bd413876d0c8d4878cf348c6515ea957",
+        "status": "valid"
+      },
+      {
+        "repeat": 16,
+        "samples": 30000,
+        "samples_sha256": "6dcf91eb7133310e5f4977af558e2cda0f13b95625b2ae9670585e1cc2205ea5",
+        "status": "valid"
+      },
+      {
+        "repeat": 17,
+        "samples": 30000,
+        "samples_sha256": "91ca3a9c36c65205d8189b95437107da2e9991de02688f220d18cd0a258b0c99",
+        "status": "valid"
+      },
+      {
+        "repeat": 18,
+        "samples": 30000,
+        "samples_sha256": "53a35638e95db6e93fe06b45638fb462c6dc980ef169ab5fbf57fd7fab5a91a6",
+        "status": "valid"
+      },
+      {
+        "repeat": 19,
+        "samples": 30000,
+        "samples_sha256": "7f7dcfc34b2ff64354fa1134c287cc771ba2cdbbfbf4aca8b829664f4ec4c243",
+        "status": "valid"
+      },
+      {
+        "repeat": 20,
+        "samples": 30000,
+        "samples_sha256": "fb62f1cc360c36cc09b306b770892efe66617d1586b3d4e3b6e2701d7bc4d1a3",
+        "status": "valid"
+      },
+      {
+        "repeat": 21,
+        "samples": 30000,
+        "samples_sha256": "57d026657bfe41bf72942c5304beffe51d63d530f1fec1203bcf566b028084a3",
+        "status": "valid"
+      },
+      {
+        "repeat": 22,
+        "samples": 30000,
+        "samples_sha256": "43922455a90e8382b9dab7c47d0366ef03201e7fa162997001d1bfcebf45073e",
+        "status": "valid"
+      },
+      {
+        "repeat": 23,
+        "samples": 30000,
+        "samples_sha256": "6ea851395c0c171551cc5134a62ef0b86ebc737f0320827c12f7c322b790e94d",
+        "status": "valid"
+      },
+      {
+        "repeat": 24,
+        "samples": 30000,
+        "samples_sha256": "6a431f8844a9e45ecc73faab8b3ba6b5bdf4b0f46196b1d4a00507c2f12b6379",
+        "status": "valid"
+      },
+      {
+        "repeat": 25,
+        "samples": 30000,
+        "samples_sha256": "77803ec8ee8f4a9e25779d3476be2c555a0a990fe4505616b39223c5d2aa1b2f",
+        "status": "valid"
+      },
+      {
+        "repeat": 26,
+        "samples": 30000,
+        "samples_sha256": "88d8964776bba78c980a48c00998a1d8f01a79ce5e57e83a2f20056957ec451b",
+        "status": "valid"
+      },
+      {
+        "repeat": 27,
+        "samples": 30000,
+        "samples_sha256": "f1d4aa35bd2799abb9f660f2215adc61aca1fa206fae570e8ca71a5f388ed7c4",
+        "status": "valid"
+      },
+      {
+        "repeat": 28,
+        "samples": 30000,
+        "samples_sha256": "cc193c6ccdc28ae2d5b45977e9dbd00e19b606b981e0537bd620a20b05b0384d",
+        "status": "valid"
+      },
+      {
+        "repeat": 29,
+        "samples": 30000,
+        "samples_sha256": "56e8b1a228a691491cdb79b637c126f23deadd5665b90ea22b211283863a4c23",
+        "status": "valid"
+      },
+      {
+        "repeat": 30,
+        "samples": 30000,
+        "samples_sha256": "e4423890d4c2c3da9cd263eaece782412facdffc6f2392a731a244c6dfe5e598",
+        "status": "valid"
+      }
+    ]
+  },
+  "HIL_3.4V": {
+    "source_session": "results/HIL_34v_DUT1_relay3_20261202_153014_022865",
+    "supply_connection": "STLINK OUT to Pico 2 W VSYS; GND to GND",
+    "warmup": {
+      "requested_seconds": 180.0,
+      "temperature_before_C": 33.7,
+      "temperature_after_C": 35.0
+    },
+    "repeats": [
+      {
+        "repeat": 1,
+        "samples": 30000,
+        "samples_sha256": "cc1bc66458a55eedd64d96d79d96af5d814ed8700562896cc7d5aaa69a82c57a",
+        "status": "valid"
+      },
+      {
+        "repeat": 2,
+        "samples": 30000,
+        "samples_sha256": "ed5d49613183dec2c582ac90d5b903d323e0d9becf237cd257239da806b79fb9",
+        "status": "valid"
+      },
+      {
+        "repeat": 3,
+        "samples": 30000,
+        "samples_sha256": "347285161234b3a8b0391e6d317568a4ac5560bee2ca2ae7f69e0b08774fdbb7",
+        "status": "valid"
+      },
+      {
+        "repeat": 4,
+        "samples": 30000,
+        "samples_sha256": "4ced1995e68a637e0d8442e199a78ea80fc8076c0cb0bee2b54be3a3ce7e3646",
+        "status": "valid"
+      },
+      {
+        "repeat": 5,
+        "samples": 30000,
+        "samples_sha256": "4d768794513ccc61627535bf4636ef548078f33247bd2f1fc16b80cefbcde6f5",
+        "status": "valid"
+      },
+      {
+        "repeat": 6,
+        "samples": 30000,
+        "samples_sha256": "659e8aeff642ec9cada38edc7087c62b632e70671600ea517e18d8240f25c9d8",
+        "status": "valid"
+      },
+      {
+        "repeat": 7,
+        "samples": 30000,
+        "samples_sha256": "263e39adcd2dd09b13855fb1c951df3a60e5f4948678978b349a3b96162503a8",
+        "status": "valid"
+      },
+      {
+        "repeat": 8,
+        "samples": 30000,
+        "samples_sha256": "610fd4d898377093d9c1c590380fc1f3974e0b9a793ca483f66a860215fd1ef7",
+        "status": "valid"
+      },
+      {
+        "repeat": 9,
+        "samples": 30000,
+        "samples_sha256": "9f13b2d26a0eae52fa735cf735acfd8aecfce019822f80691db1a8ae29ceb849",
+        "status": "valid"
+      },
+      {
+        "repeat": 10,
+        "samples": 30000,
+        "samples_sha256": "9fc7850db9d8584ff70b5cc1d159ae802af392ecc769e9a3c55dc7d6185bf00c",
+        "status": "valid"
+      },
+      {
+        "repeat": 11,
+        "samples": 30000,
+        "samples_sha256": "dd3973d006b12f2972184a8eb067dea971771fe80e48c91864f93e931176a634",
+        "status": "valid"
+      },
+      {
+        "repeat": 12,
+        "samples": 30000,
+        "samples_sha256": "399159a35d0bf4c03f65cfb53dacf6335815a3ccaaf7856a4f1bdb9018b09747",
+        "status": "valid"
+      },
+      {
+        "repeat": 13,
+        "samples": 30000,
+        "samples_sha256": "d89d59be17874ef48b9bc818b80bcb4cdd7b3b5753fe1bbdb629c1f4b08ac8e0",
+        "status": "valid"
+      },
+      {
+        "repeat": 14,
+        "samples": 30000,
+        "samples_sha256": "e72aab8c9afa0aaed1920e98529e3ce731b08d8042f8c81a32fbe841ba842d44",
+        "status": "valid"
+      },
+      {
+        "repeat": 15,
+        "samples": 30000,
+        "samples_sha256": "4fa3eae9c73f0376b906f4eaae12afa7e5c6e3f583d0345a79a16be75d3271cd",
+        "status": "valid"
+      },
+      {
+        "repeat": 16,
+        "samples": 30000,
+        "samples_sha256": "873fb642c6fe2afe18435e55e4083d1970158c2b524f76bfeeacfaa841b63ccb",
+        "status": "valid"
+      },
+      {
+        "repeat": 17,
+        "samples": 30000,
+        "samples_sha256": "5957218900b1b335c0aa7f27b94ecda4b9b4143174e0b7718cb0ea871c3999a4",
+        "status": "valid"
+      },
+      {
+        "repeat": 18,
+        "samples": 30000,
+        "samples_sha256": "674af79628ab8183aa02b398ea820a775e75ada35828ad8f3152650af310d53e",
+        "status": "valid"
+      },
+      {
+        "repeat": 19,
+        "samples": 30000,
+        "samples_sha256": "6f76bee717b8dbe98a27f1e54a60026c2a07ffb64806315150e353eb46f03a81",
+        "status": "valid"
+      },
+      {
+        "repeat": 20,
+        "samples": 30000,
+        "samples_sha256": "19ddff485f94fec75efb4d745e49f1478915d6b68ad7522dd981e25eaa6b078d",
+        "status": "valid"
+      },
+      {
+        "repeat": 21,
+        "samples": 30000,
+        "samples_sha256": "4f36782aee47b9dd3deaf5b78f03bf54b96b74c6dc923381c039f7fd9a51869d",
+        "status": "valid"
+      },
+      {
+        "repeat": 22,
+        "samples": 30000,
+        "samples_sha256": "75e6fe637077520b4be83bd3d2c7e65633856d84f5ad0b2b35e1299d8e857920",
+        "status": "valid"
+      },
+      {
+        "repeat": 23,
+        "samples": 30000,
+        "samples_sha256": "fc1861e9efb8372a221a50d81f22d3003a9b315bea23e779089cee7acb879095",
+        "status": "valid"
+      },
+      {
+        "repeat": 24,
+        "samples": 30000,
+        "samples_sha256": "8404e7e5495db5cd94db0a9e16eb866b14e33d438ba70657cb6211b319b35100",
+        "status": "valid"
+      },
+      {
+        "repeat": 25,
+        "samples": 30000,
+        "samples_sha256": "faaa7f7cb98567e65f35e965dd2c3ba6d07a345eb0883e5255cf60818bc09e1c",
+        "status": "valid"
+      },
+      {
+        "repeat": 26,
+        "samples": 30000,
+        "samples_sha256": "f2d6639e605ec4003bd52c3dc82280beff94c83e352a8b8b0cde2dd826d46606",
+        "status": "valid"
+      },
+      {
+        "repeat": 27,
+        "samples": 30000,
+        "samples_sha256": "9ef3419b94b582a0149829f0f746ac552075cb5b7534944846eff495ef5474a8",
+        "status": "valid"
+      },
+      {
+        "repeat": 28,
+        "samples": 30000,
+        "samples_sha256": "30a7d59861588b8f3eea19b4e944236dec50dd320c30167908ec4887f2ba40f2",
+        "status": "valid"
+      },
+      {
+        "repeat": 29,
+        "samples": 30000,
+        "samples_sha256": "832e3686d47d87d6f8e195701eb7bf4bd40cc22b920cc50944bbcf5f24fe6eb5",
+        "status": "valid"
+      },
+      {
+        "repeat": 30,
+        "samples": 30000,
+        "samples_sha256": "e48f311da8046b808f6bfecf5f856819be1e89921ab9c189505d11b0b19e48bc",
+        "status": "valid"
+      }
+    ]
+  },
+  "HIL_3.5V": {
+    "source_session": "results/HIL_35v_DUT1_relay3_20261202_155752_341235",
+    "supply_connection": "STLINK OUT to Pico 2 W VSYS; GND to GND",
+    "warmup": {
+      "requested_seconds": 180.0,
+      "temperature_before_C": 36.0,
+      "temperature_after_C": 36.2
+    },
+    "repeats": [
+      {
+        "repeat": 1,
+        "samples": 30000,
+        "samples_sha256": "8f0c2e16053110b354a7d15dd336883394aa8e32d10220b2463809e1ea1ebd8d",
+        "status": "valid"
+      },
+      {
+        "repeat": 2,
+        "samples": 30000,
+        "samples_sha256": "b11176e622d7eb8d29b492676d64f0bd403ea30c402c7aeb0e8f763d481a2db5",
+        "status": "valid"
+      },
+      {
+        "repeat": 3,
+        "samples": 30000,
+        "samples_sha256": "c4f5656aec6d4d3ffbc3033315f939a8a33d18292f60183bea62bb1884c9cc12",
+        "status": "valid"
+      },
+      {
+        "repeat": 4,
+        "samples": 30000,
+        "samples_sha256": "085422f1a38be41b2246311b00593a86547d09f4dc647375574fac1140ccc5f5",
+        "status": "valid"
+      },
+      {
+        "repeat": 5,
+        "samples": 30000,
+        "samples_sha256": "ef78ca2e12e9e545f6561255c07d78deeb3265b150eef08260fef037d0422e72",
+        "status": "valid"
+      },
+      {
+        "repeat": 6,
+        "samples": 30000,
+        "samples_sha256": "0e3267268aabb33533671433ab17439f4d39527596e3762c7823cb61b3be63df",
+        "status": "valid"
+      },
+      {
+        "repeat": 7,
+        "samples": 30000,
+        "samples_sha256": "ab2cb3a2babb6a1f97824cd4ee872334b07fefef2276a3a6356d92d697b1bb3f",
+        "status": "valid"
+      },
+      {
+        "repeat": 8,
+        "samples": 30000,
+        "samples_sha256": "22e152b3240f8dffb8207da7a4eef69b7f3f31222c8727cec4ca3b349066c572",
+        "status": "valid"
+      },
+      {
+        "repeat": 9,
+        "samples": 30000,
+        "samples_sha256": "a3c8bc3b0744e8e68a4e6d8500af2966dd5d972157cc03f8668d1fcb211b52b4",
+        "status": "valid"
+      },
+      {
+        "repeat": 10,
+        "samples": 30000,
+        "samples_sha256": "cec29d8c322ce7f6bee726c34e87079b6f824cb7e2bfa3db25c6132ab758ea12",
+        "status": "valid"
+      },
+      {
+        "repeat": 11,
+        "samples": 30000,
+        "samples_sha256": "2d1743cb74ca2d683d77d7f9d8fa11ac5b1512548fae4afc2e96e883b47db783",
+        "status": "valid"
+      },
+      {
+        "repeat": 12,
+        "samples": 30000,
+        "samples_sha256": "da27334dbe96c112f5abaa8cacc5ecb346e3a025419ea8258bf89409a8f7ca10",
+        "status": "valid"
+      },
+      {
+        "repeat": 13,
+        "samples": 30000,
+        "samples_sha256": "3ead910077e9ce6c8d44d9bb81e9fb60384cd797a93f15cddf7a95b879d30fdc",
+        "status": "valid"
+      },
+      {
+        "repeat": 14,
+        "samples": 30000,
+        "samples_sha256": "84b2073a695ee27e330f1f3da85d346a58b04256a107e96ce26533098ff270b5",
+        "status": "valid"
+      },
+      {
+        "repeat": 15,
+        "samples": 30000,
+        "samples_sha256": "a9cc9087cd9e9bca47b0f4fb426ec208e6850645fb04a45ed5dc55209984c65f",
+        "status": "valid"
+      },
+      {
+        "repeat": 16,
+        "samples": 30000,
+        "samples_sha256": "6274d4111ec180cd4774d809688b21bcf790ec44d44a1490035b965301eea94e",
+        "status": "valid"
+      },
+      {
+        "repeat": 17,
+        "samples": 30000,
+        "samples_sha256": "6d15e7a745bf81f8fac90ec4c56682f27b9d7611ad6eaa9d5e932811fae75acd",
+        "status": "valid"
+      },
+      {
+        "repeat": 18,
+        "samples": 30000,
+        "samples_sha256": "dda8468309d2d9ca83ce92c13a62ca778c3e6a26dde18375399a4659996f0ad2",
+        "status": "valid"
+      },
+      {
+        "repeat": 19,
+        "samples": 30000,
+        "samples_sha256": "cb976b84d41ce41328f5432aa704e5f67ddad9a2dbcf3419d600d505f5b254f8",
+        "status": "valid"
+      },
+      {
+        "repeat": 20,
+        "samples": 30000,
+        "samples_sha256": "bd4cd86c1f9444d34ef8ea69c3901329d731ed1d48c605957e0ed0db12f36d24",
+        "status": "valid"
+      },
+      {
+        "repeat": 21,
+        "samples": 30000,
+        "samples_sha256": "3fa3babc97dfe422a298d6cf1751e3672dba245a263218c247eb2a048b03478a",
+        "status": "valid"
+      },
+      {
+        "repeat": 22,
+        "samples": 30000,
+        "samples_sha256": "79103fe2518a75c2b1ba2859929120f7343acfcafebf90be27723fddf24b838f",
+        "status": "valid"
+      },
+      {
+        "repeat": 23,
+        "samples": 30000,
+        "samples_sha256": "f76631a556418f647404d5c6da8398b5df8fdebe97b9cb506b02b7d8598ca516",
+        "status": "valid"
+      },
+      {
+        "repeat": 24,
+        "samples": 30000,
+        "samples_sha256": "68a5d0c23334fedb54dfd8ad7f3e03b697c0cfb0bf996bc197298d9aee308a37",
+        "status": "valid"
+      },
+      {
+        "repeat": 25,
+        "samples": 30000,
+        "samples_sha256": "761d59c7ab709bcedc458f2d9390ef5548cfc96f2c71e1b3f55dda14e7ab69e3",
+        "status": "valid"
+      },
+      {
+        "repeat": 26,
+        "samples": 30000,
+        "samples_sha256": "863e4a5765371d43eebc5e430625912c2156f84219c7787f22d73849ba3c9f7f",
+        "status": "valid"
+      },
+      {
+        "repeat": 27,
+        "samples": 30000,
+        "samples_sha256": "c999f9030b1ef7a84d6554f19ae0e54ebfa494f1144a809124f6f6a572640743",
+        "status": "valid"
+      },
+      {
+        "repeat": 28,
+        "samples": 30000,
+        "samples_sha256": "df685101e9e69102e9a3a2873f01e07a26611c1cce20b4a7b8b25fe8998c47f2",
+        "status": "valid"
+      },
+      {
+        "repeat": 29,
+        "samples": 30000,
+        "samples_sha256": "5836e03f7645075d974e980a9aad9e5f08bea9ae0f6dd67f03d5fcec326bd7b0",
+        "status": "valid"
+      },
+      {
+        "repeat": 30,
+        "samples": 30000,
+        "samples_sha256": "6061c646d64b9da82c8bd1b5c567bd1176947cd036ec211161c28f604c053500",
+        "status": "valid"
+      }
+    ]
+  }
+}

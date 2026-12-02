@@ -84,6 +84,69 @@ def generate_usb_check():
     plt.close(fig)
 
 
+def generate_vsys():
+    colors = {'Reference': '#246ba2', 'HIL': '#e38122'}
+    generate(1, stem='dut1_vsys', colors=colors,
+             title='DUT1 · Pico 2 W powered through VSYS · Reference vs HIL')
+
+    with (ROOT / 'data/dut1_vsys_repeats.csv').open(newline='', encoding='utf-8') as file:
+        rows = list(csv.DictReader(file))
+    fig, ax = plt.subplots(figsize=(9, 5.2))
+    for i, (mode, color) in enumerate(colors.items()):
+        means = np.array([float(r['mean_mA']) for r in rows if r['mode'] == mode])
+        jitter = np.linspace(-.10, .10, len(means))
+        ax.scatter(i + jitter, means, color=color, s=22, alpha=.8)
+        ax.errorbar(i, means.mean(), yerr=means.std(ddof=1), fmt='o', color=color,
+                    markeredgecolor='black', markersize=9, capsize=7, lw=2)
+        ax.text(.02, .04 + (1-i)*.055,
+                f'{mode}: {means.mean():.4f} ± {means.std(ddof=1):.4f} mA (n={len(means)})',
+                transform=fig.transFigure, color=color, fontsize=10)
+    ax.set(xticks=range(2), xticklabels=['Reference\nOUT → VSYS', 'HIL\nOUT → VSYS'],
+           ylabel='Mean current [mA]',
+           title='DUT1 · repeat means and session mean ± sample SD')
+    ax.grid(axis='y', alpha=.22)
+    fig.subplots_adjust(bottom=.24, left=.10, right=.97, top=.88)
+    for extension in ('png', 'svg'):
+        fig.savefig(ROOT / f'dut1_vsys_statistics.{extension}', dpi=180)
+    plt.close(fig)
+
+
+def generate_vsys_sweep():
+    with (ROOT / 'data/dut1_vsys_voltage_sweep.csv').open(newline='', encoding='utf-8') as file:
+        rows = list(csv.DictReader(file))
+    reference = next(row for row in rows if row['mode'] == 'Reference_VSYS')
+    hil = sorted((row for row in rows if row['mode'].startswith('HIL_')),
+                 key=lambda row: float(row['voltage_V']))
+    color_ref, color_hil = '#246ba2', '#e38122'
+    fig, (current_ax, power_ax) = plt.subplots(2, 1, figsize=(9, 7), sharex=True)
+    for ax, value_key, sd_key, ylabel in (
+        (current_ax, 'mean_current_mA', 'sd_current_mA', 'Mean input current [mA]'),
+        (power_ax, 'mean_output_power_mW', 'sd_output_power_mW', 'STLINK-estimated output power [mW]'),
+    ):
+        x = [float(row['voltage_V']) for row in hil]
+        y = [float(row[value_key]) for row in hil]
+        yerr = [float(row[sd_key]) for row in hil]
+        ax.errorbar(x, y, yerr=yerr, marker='o', color=color_hil, capsize=5,
+                    linewidth=1.8, label='HIL setpoint sweep')
+        ref_x, ref_y = float(reference['voltage_V']), float(reference[value_key])
+        ref_err = float(reference[sd_key])
+        ax.errorbar([ref_x], [ref_y], yerr=[ref_err], marker='D', color=color_ref,
+                    markeredgecolor='black', capsize=5, linewidth=1.8,
+                    label='Reference at 3.3 V')
+        ax.set_ylabel(ylabel)
+        ax.grid(alpha=.22)
+    current_ax.set_title('DUT1 · HIL VSYS voltage sweep vs 3.3 V Reference')
+    power_ax.set_xlabel('STLINK OUT setpoint [V]')
+    power_ax.set_xticks([3.3, 3.4, 3.5])
+    current_ax.legend(frameon=False, loc='best')
+    fig.text(.5, .015, 'Error bars: sample SD between 30 repeat means. Reference was measured only at 3.3 V.',
+             ha='center', fontsize=9, color='#526171')
+    fig.tight_layout(rect=(0, .04, 1, 1))
+    for extension in ('png', 'svg'):
+        fig.savefig(ROOT / f'dut1_vsys_voltage_sweep.{extension}', dpi=180)
+    plt.close(fig)
+
+
 if __name__ == '__main__':
     for dut in (1, 2, 3):
         generate(dut)
@@ -92,3 +155,5 @@ if __name__ == '__main__':
                      'A2: returned': '#a64caa'},
              title='DUT1 · direct STLINK connection · A → B → A')
     generate_usb_check()
+    generate_vsys()
+    generate_vsys_sweep()

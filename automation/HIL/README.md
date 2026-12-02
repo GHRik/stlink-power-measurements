@@ -23,12 +23,12 @@ flowchart LR
 
     RELAY -->|Control| CONTACTS
 
-    R1 ==>|3V3 + GND| DUT1
-    R2 ==>|3V3 + GND| DUT2
-    R3 ==>|3V3 + GND| DUT3
+    R1 ==>|OUT + GND| DUT1
+    R2 ==>|OUT + GND| DUT2
+    R3 ==>|OUT + GND| DUT3
 ```
 
-Dashed lines: USB firmware upload. Thick lines: measurement supply and return. Each relay branch switches both OUT and GND, requiring two contacts per DUT. Relay labels 1–3 identify physical branches; configuration channels are zero-based. Hub 1 keeps the meter and relay controller connected while Hub 2 switches the DUT USB connections.
+Dashed lines: USB firmware upload. Thick lines: measurement supply and return. Connect OUT to the DUT's supply input (NodeMCU: **3V3**; Raspberry Pi Pico 2 W: **VSYS**), and connect GND to GND. Each relay branch switches both OUT and GND, requiring two contacts per DUT. Relay labels 1–3 identify physical branches; configuration channels are zero-based. Hub 1 keeps the meter and relay controller connected while Hub 2 switches the DUT USB connections.
 
 Flash 1–3 ESP8266 boards through YKUSH, then measure each board through a separate relay channel (Numato or LCUS-2). The existing STLINK capture script is unchanged. USB hub and relay drivers are selected independently.
 
