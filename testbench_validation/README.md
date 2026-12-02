@@ -74,7 +74,7 @@ All sessions contain 30 repeats. [DUT2 repeat statistics](data/dut2_on_dut1_repe
 
 **Conclusion:** The earlier smoothness came from comparing measurements made with the incorrect 3V3 supply connection. With corrected VSYS wiring, the DUT1 between-repeat SDs are similar: 0.0310 mA for Reference and 0.0374 mA for HIL. HIL still has a higher mean and a larger sampled startup peak.
 
-**Action:** For Pico 2 W, connect OUT → VSYS and GND → GND. Keep the 3V3-fed results as historical data; do not combine them with VSYS results. The board schematic lists 47 µF and 100 nF on VSYS and two 47 µF capacitors on 3V3, so a missing onboard decoupling capacitor is not supported by the design. ([Pico 2 W schematic](https://pip-assets.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w/documents/RP-008306-DS-1-pico-2-w-schematic.pdf#page=1))
+**Action:** For Pico 2 W, connect OUT → VSYS and GND → GND. Keep the 3V3-fed results as historical data; do not combine them with VSYS results.
 
 | DUT | Reference mean ± SD [mA] | HIL mean ± SD [mA] | HIL − Reference [mA] | Difference |
 |---|---:|---:|---:|---:|
