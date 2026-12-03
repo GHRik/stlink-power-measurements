@@ -4,7 +4,12 @@ Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Ref
 
 ## Summary
 
-This page compares direct STLINK measurements with the relay-based HIL path on Raspberry Pi Pico 2 W. A–B–A and USB connection checks showed that DUT position and a connected USB hub can affect readings; the corrected Pico supply connection is OUT → VSYS, and the DUT USB hub is disconnected during capture. With an empty sketch, HIL measured 2.0105 mA (9.68%) above Reference, while the 150 Ω resistor comparison stayed within 0.51%, suggesting the offset depends on the Pico or its interaction with the setup. At 20 kHz, the STLINK API reported the same 607 mA startup maximum for Reference and HIL; lower sampling rates missed the brief peak. In the DeepSleep sketch, the LED and sleep-entry sequence raise the full 10 s mean above 6 mA, while steady-state current settles near 0.7 mA. The DUT1 GUM budgets combine repeat scatter with typical STLINK accuracy figures, so they are indicative rather than guaranteed uncertainty limits.
+- **Scope:** Direct STLINK Reference vs. relay-based HIL measurements on Raspberry Pi Pico 2 W.
+- **Setup effects:** A–B–A and USB checks showed that DUT position and a connected USB hub can affect readings. The corrected supply connection is OUT → VSYS; DUT USB is disconnected during capture.
+- **Empty sketch:** HIL measured 2.0105 mA (9.68%) above Reference. The 150 Ω resistor comparison stayed within 0.51%, suggesting the offset depends on the Pico or its interaction with the setup.
+- **Startup peaks:** At 20 kHz, the STLINK API reported a 607 mA maximum for both Reference and HIL. Lower sampling rates missed the brief peak.
+- **DeepSleep:** The LED and sleep-entry sequence raise the full 10 s mean above 6 mA; steady-state current settles near 0.7 mA.
+- **GUM:** DUT1 budgets combine repeat scatter with typical STLINK accuracy figures. They are indicative, not guaranteed uncertainty limits.
 
 ## Contents
 
