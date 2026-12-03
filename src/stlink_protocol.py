@@ -14,6 +14,9 @@ from .events import emit, check_stop
 from .live_current import LiveCurrentPreview
 
 SAMPLE = re.compile(r"^(\d{4})([+-])(\d{1,2})$")
+SUMMARY_CURRENT = re.compile(
+    r"^(?i:Current\s+)(min|max):\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(nA|uA|µA|μA|mA|A|kA|MA)\s*$",
+)
 SOURCE = "https://www.st.com/resource/en/user_manual/um3291-getting-started-with-stlinkv3pwr-firmware-stmicroelectronics.pdf"
 
 
@@ -27,6 +30,18 @@ def decode_sample(line):
         return None
     mantissa, sign, exponent = match.groups()
     return int(mantissa) * 10.0 ** (int(exponent) * (1 if sign == "+" else -1))
+
+
+def decode_summary_current_mA(line):
+    """Decode an STLINK ASCII summary current, preserving SI prefix case."""
+    match = SUMMARY_CURRENT.fullmatch(normalize_line(line))
+    if not match:
+        return None
+    name, number, unit = match.groups()
+    scale_to_mA = {"nA": 1e-6, "uA": 1e-3, "µA": 1e-3, "μA": 1e-3,
+                   "mA": 1.0, "A": 1e3, "kA": 1e6, "MA": 1e9}
+    return name.lower(), float(number) * scale_to_mA[unit]
+
 
 class Device:
     def __init__(self, port):
@@ -142,6 +157,7 @@ def capture_one(device, directory, args, identity, repeat):
     count = 0
     preview = LiveCurrentPreview(args.name, repeat, args.hz)
     ended = False
+    end_clock = None
     started_ack = False
     start_clock = time.monotonic()
     stop_sent = False
@@ -149,6 +165,9 @@ def capture_one(device, directory, args, identity, repeat):
     next_progress = start_clock + 5
     energy = 0.0
     fatal = None
+    summary_started = False
+    summary_complete = False
+    summary_values = {}
     controller_path = getattr(args, "controller", None)
     controller = MeasurementController(controller_path, directory, args.seconds) if controller_path else None
     try:
@@ -193,13 +212,26 @@ def capture_one(device, directory, args, identity, repeat):
                     controller.check()
                 if now > start_clock + args.seconds + 30:
                     raise RuntimeError("Timeout: the required sample count and end marker were not received.")
-                if stop_sent and now > stop_clock + 10:
+                if stop_sent and not ended and now > stop_clock + 10:
                     raise RuntimeError("Timeout after stop: missing end marker.")
+                if ended and end_clock is not None and now > end_clock + 2:
+                    break
                 raw = device.line()
                 if raw is None:
                     continue
                 raw_out.write(raw)
                 line = normalize_line(raw.decode("ascii", errors="strict"))
+                if line.lower() == "summary beg":
+                    summary_started = True
+                    continue
+                if summary_started:
+                    if line.lower() == "summary end":
+                        summary_complete = True
+                        break
+                    decoded = decode_summary_current_mA(line)
+                    if decoded:
+                        summary_values[decoded[0]] = decoded[1]
+                    continue
                 value = decode_sample(line)
                 if value is not None:
                     if count < n_target:
@@ -244,7 +276,7 @@ def capture_one(device, directory, args, identity, repeat):
                 elif line == "end":
                     emit("meter_power", enabled=False)
                     ended = True
-                    break
+                    end_clock = time.monotonic()
                 elif line and not (line.startswith("pwr ") or line.startswith("summary")):
                     # Unknown metadata is retained; do not silently parse as current.
                     metadata["issues"].append(f"Unknown protocol line: {line[:160]}")
@@ -256,6 +288,11 @@ def capture_one(device, directory, args, identity, repeat):
             metadata["issues"].append(f"Incomplete capture: {count}/{n_target} samples.")
         if not started_ack:
             metadata["issues"].append("Missing start acknowledgement; check stream.bin.")
+        metadata["stlink_api_summary_status"] = "complete" if summary_complete else "missing"
+        if summary_complete and "max" in summary_values:
+            metadata["stlink_api_max_current_mA"] = summary_values["max"]
+        if summary_complete and "min" in summary_values:
+            metadata["stlink_api_min_current_mA"] = summary_values["min"]
         metadata["temperature_after_C"] = read_temperature(device)
     except BaseException as exc:
         fatal = exc

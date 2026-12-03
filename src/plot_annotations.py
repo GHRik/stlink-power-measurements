@@ -81,18 +81,23 @@ def trace_captions(groups, split, language="eng"):
         blocks = []
         for configuration, runs in groups:
             records = []
-            for label, color, x, y in runs:
+            for run in runs:
+                label, color, x, y = run[:4]
+                api_max = run[4] if len(run) > 4 else None
                 mask = (x < split) & (x >= 0) if startup else x >= split
-                records.append((label, color, extrema(x[mask], y[mask])))
-            present = [limits for _, _, limits in records if limits is not None]
+                records.append((label, color, extrema(x[mask], y[mask]), api_max))
+            present = [limits for _, _, limits, _ in records if limits is not None]
             blocks.append(text_box(textwrap.fill(configuration, 52), bold=True))
             if not present:
                 blocks.append(text_box("Brak próbek" if language == "pl" else "No samples"))
                 continue
             minimum = min(limits[0][1] for limits in present)
             maximum = max(limits[1][1] for limits in present)
-            blocks.extend(range_row(label, limits, minimum, maximum, language, color)
-                          for label, color, limits in records)
+            for label, color, limits, api_max in records:
+                blocks.append(range_row(label, limits, minimum, maximum, language, color))
+                if startup and api_max is not None:
+                    blocks.append(text_box(f"Max STLINK API: {number(api_max)} mA",
+                                           color=color, bold=True))
             if len(records) > 1:
                 blocks.append(range_summary(minimum, maximum, "mA", language))
         title = (("Prawy panel — rozruch" if startup else "Lewy panel — po rozruchu")

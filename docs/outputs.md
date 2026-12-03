@@ -13,6 +13,8 @@
 | `session_config.json`, `warmup.json` | Setup and warm-up temperatures |
 | `excluded_runs.json` | Excluded measurements and reasons |
 
+For new captures, `metadata.json` stores the STLINK API acquisition summary, including its minimum and maximum current. The individual `current.*` plot labels the API maximum separately from the maximum among samples saved by this tool.
+
 Plots are saved as PNG and SVG. CSV uses semicolons and decimal points. New result directories are ignored by Git; the documented [baseline dataset](../firmware/nodemcu_led_cycles/README.md) is explicitly included. Back up raw measurements separately.
 
 ## Optional controller output

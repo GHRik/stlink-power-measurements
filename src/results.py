@@ -80,7 +80,7 @@ def overview_trace(ax, x, y, end, label=None, color=None, language="eng"):
                     ha="center", va="center")
 
 
-def finish_startup(overview, zoom, peaks, language="eng", annotate=True):
+def finish_startup(overview, zoom, peaks, language="eng", annotate=True, api_max_current_mA=None):
     zoom.set(xlim=(0, STARTUP_END_S), xlabel=("Czas od rozpoczęcia pomiaru [s]" if language == "pl"
                                  else "Time from acquisition start [s]"),
              ylabel="Prąd [mA]" if language == "pl" else "Current [mA]",
@@ -99,6 +99,11 @@ def finish_startup(overview, zoom, peaks, language="eng", annotate=True):
     low = min((pair[1] for pair in peaks), key=lambda peak: peak[1])
     mark_extrema(zoom, (low[:2], high[:2]), language,
                  scope="0–0,2 s" if language == "pl" else "0–0.2 s")
+    if api_max_current_mA is not None:
+        zoom.text(0.97, 0.78, f"Max STLINK API: {api_max_current_mA:.3f} mA",
+                  transform=zoom.transAxes, ha="right", va="top", fontsize=9,
+                  fontweight="bold",
+                  bbox=dict(facecolor=MAX_COLOR, edgecolor="none", alpha=0.95, pad=4))
 
 
 def save_report_plot(fig, base, footer, handles, captions=None):
@@ -168,6 +173,7 @@ def analyze_run(directory, begin, end):
         "mean_current_mA": float(np.mean(current)),
         "min_current_mA": float(np.min(current)),
         "max_current_mA": float(np.max(current)),
+        "stlink_api_max_current_mA": meta.get("stlink_api_max_current_mA"),
         "within_run_sd_mA": float(np.std(current, ddof=1)) if len(current) > 1 else None,
         "mean_power_mW": float(np.mean(current) * meta["voltage_V"]),
         "energy_estimate_J": float(np.sum(current) / 1000 * meta["voltage_V"] / hz),
@@ -189,7 +195,8 @@ def plot_current(directory, meta, row, data):
     ax.grid(alpha=0.25)
     selected = data["time_s"] >= STARTUP_END_S
     mark_extrema(ax, extrema(data["time_s"][selected], current[selected]))
-    finish_startup(ax, zoom, [startup_trace(ax, zoom, data["time_s"], current)])
+    finish_startup(ax, zoom, [startup_trace(ax, zoom, data["time_s"], current)],
+                   api_max_current_mA=row.get("stlink_api_max_current_mA"))
     save_report_plot(fig, directory / "current",
                      "Display: up to 2500 time bins; calculations use all samples.\n"
                      "The min–max band is not standard deviation or measurement uncertainty.\n"
@@ -326,8 +333,9 @@ def plot_report(root, rows, traces, stats, language):
     for runs in traces.values():
         colors = plt.get_cmap("tab20", max(20, len(runs)))
         caption_groups.append((runs[0][0]["configuration"], [
-            (f"{repeat_label} {n + 1}", colors(n), data["time_s"], data["current_uA"] / 1000)
-            for n, (_, data) in enumerate(runs)]))
+            (f"{repeat_label} {n + 1}", colors(n), data["time_s"],
+             data["current_uA"] / 1000, row.get("stlink_api_max_current_mA"))
+            for n, (row, data) in enumerate(runs)]))
         result_groups.append((runs[0][0]["configuration"], [
             (f"{repeat_label} {n + 1}", colors(n), row) for n, (row, _) in enumerate(runs)]))
     save_report_plot(fig, root / f"comparison_{language}", footer + "\n" + display_note,
