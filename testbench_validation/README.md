@@ -20,6 +20,7 @@ Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Ref
 - [Why did the earlier HIL traces look smoother?](#why-did-the-earlier-hil-traces-look-smoother)
 - [What differences remain with the correct VSYS connection?](#what-differences-remain-with-the-correct-vsys-connection)
   - [How does HIL compare in deep sleep?](#how-does-hil-compare-in-deep-sleep)
+    - [3V3EN captures by analysis window](#3v3en-captures-by-analysis-window)
   - [GUM budget for DeepSleep DUT1](#gum-budget-for-deepsleep-dut1)
   - [GUM budget for Empty DUT1](#gum-budget-for-empty-dut1)
   - [Why did the sampled startup peaks differ?](#why-did-the-sampled-startup-peaks-differ)
@@ -183,6 +184,66 @@ The sketch keeps the built-in LED on for the first second; current is about 31�
 | HIL, DUT3 | 6.5087 ± 0.0032 | +0.4229 | +6.95%* |
 
 *DUT2 and DUT3 are compared with DUT1's Reference, not with board-matched Reference runs. The like-for-like DUT1 comparison is +4.58%. Firmware: [deepSleep.ino](../firmware/raspberryPico2W/DeepSleep/deepSleep/deepSleep.ino).
+
+#### 3V3EN captures by analysis window
+
+Paired sessions: DUT1 Reference/HIL relay 3, DUT2 Reference/HIL relay 2, DUT3 Reference/HIL relay 1. Each session has 10 repeats at 3.3 V and 1 kHz. Values show the HIL mean-current difference relative to Reference. Window start is included; window end is excluded.
+
+**DUT1**
+
+| Window | HIL vs Reference |
+|---|---:|
+| 0–30 s | −0.08% |
+| 2–30 s | +0.07% |
+
+<details>
+<summary>DUT1 — later windows</summary>
+
+| Window | HIL vs Reference |
+|---|---:|
+| 5–30 s | +2.41% |
+| 10–30 s | +4.27% |
+| 20–30 s | +4.93% |
+
+</details>
+
+**DUT2**
+
+| Window | HIL vs Reference |
+|---|---:|
+| 0–30 s | +8.06% |
+| 2–30 s | +23.24% |
+
+<details>
+<summary>DUT2 — later windows</summary>
+
+| Window | HIL vs Reference |
+|---|---:|
+| 5–30 s | +27.16% |
+| 10–30 s | +33.07% |
+| 20–30 s | +30.78% |
+
+</details>
+
+**DUT3**
+
+| Window | HIL vs Reference |
+|---|---:|
+| 0–30 s | −1.21% |
+| 2–30 s | −2.61% |
+
+<details>
+<summary>DUT3 — later windows</summary>
+
+| Window | HIL vs Reference |
+|---|---:|
+| 5–30 s | +4.64% |
+| 10–30 s | +5.08% |
+| 20–30 s | +3.51% |
+
+</details>
+
+The 0–30 s means include power-on, LED activity, and sleep entry. Late sample excursions are most visible on DUT2 in both paths (up to 1.61 mA Reference and 1.70 mA HIL after 5 s; the other sessions peak around 1.0–1.12 mA). These captures do not identify USB noise as the cause; USB state was not isolated from DUT behavior or other path effects.
 
 #### GUM budget for DeepSleep DUT1
 
