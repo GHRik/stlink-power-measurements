@@ -1,0 +1,32 @@
+{
+  "description": "Reference and HIL measurements of a 150 ohm, 0.25 W resistor.",
+  "conditions": {
+    "out_setpoint_V": 3.3,
+    "sampling_Hz": 10000,
+    "duration_s": 3.0,
+    "repeats": 10,
+    "measurement": "STLINK OUT current; Reference is direct, HIL is routed through the listed Numato relay channel."
+  },
+  "sources": [
+    {
+      "setup": "Reference",
+      "session": "results/Ref_10k_150Ohm_20261203_130730_814473",
+      "runs_summary_sha256": "93A21EDF100F44BC687DFF70C1D125CF7A8CF063AD432D2B68C346770BF8554C"
+    },
+    {
+      "setup": "HIL relay 1",
+      "session": "results/HIL_10k_150Ohm_relay1_20261203_130017_905719",
+      "runs_summary_sha256": "FBDC98990EA8DFAA35A490E3674CE094ACD76CE71AA07D708AE45964E93B4006"
+    },
+    {
+      "setup": "HIL relay 2",
+      "session": "results/HIL_10k_150Ohm_relay2_20261203_125649_280324",
+      "runs_summary_sha256": "FEE7D0E2D7A63DCC0D77FFA9D75FF9367EE551B4646797BDC93816EF895FD09B"
+    },
+    {
+      "setup": "HIL relay 3",
+      "session": "results/HIL_10k_150Ohm_relay3_20261203_125319_088032",
+      "runs_summary_sha256": "12DE1792E7EF3379C11B0040ADE863ACBF9041B43AF9EB32ABA6B2E406D65633"
+    }
+  ]
+}

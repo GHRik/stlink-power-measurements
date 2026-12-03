@@ -1,0 +1,5 @@
+setup,source_session,repeats,duration_s,voltage_setpoint_V,sampling_Hz,mean_current_mA,between_repeat_sd_mA,mean_sampled_max_mA,mean_stlink_api_max_mA,delta_from_reference_mA,delta_from_reference_percent
+Reference,Ref_10k_150Ohm_20261203_130730_814473,10,3,3.3,10000,22.33442333,0.02218651,22.506,22.47,0,0
+HIL relay 1,HIL_10k_150Ohm_relay1_20261203_130017_905719,10,3,3.3,10000,22.44817113,0.03347180,22.602,22.52,0.11374780,0.509294
+HIL relay 2,HIL_10k_150Ohm_relay2_20261203_125649_280324,10,3,3.3,10000,22.28856697,0.02028290,22.454,22.41,-0.04585637,-0.205317
+HIL relay 3,HIL_10k_150Ohm_relay3_20261203_125319_088032,10,3,3.3,10000,22.29193740,0.02228803,22.454,22.41,-0.04248593,-0.190226
