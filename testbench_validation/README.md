@@ -10,6 +10,8 @@ Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Ref
 - [Why did the earlier HIL traces look smoother?](#why-did-the-earlier-hil-traces-look-smoother)
 - [What differences remain with the correct VSYS connection?](#what-differences-remain-with-the-correct-vsys-connection)
   - [How does HIL compare in deep sleep?](#how-does-hil-compare-in-deep-sleep)
+  - [GUM budget for DeepSleep DUT1](#gum-budget-for-deepsleep-dut1)
+  - [GUM budget for Empty DUT1](#gum-budget-for-empty-dut1)
   - [Why did the sampled startup peaks differ?](#why-did-the-sampled-startup-peaks-differ)
   - [Does a resistive load show the HIL offset?](#does-a-resistive-load-show-the-hil-offset)
   - [Does the Numato USB connection explain the offset?](#does-the-numato-usb-connection-explain-the-offset)
@@ -145,6 +147,37 @@ Same deep-sleep firmware, 3.3 V, 1 kHz, 10 repeats of 10 s. The direct Reference
 | HIL, DUT3 | 6.5087 ± 0.0032 | +0.4229 | +6.95%* |
 
 *DUT2 and DUT3 are compared with DUT1's Reference, not with board-matched Reference runs. The like-for-like DUT1 comparison is +4.58%. Firmware: [deepSleep.ino](../firmware/raspberryPico2W/DeepSleep/deepSleep/deepSleep.ino).
+
+#### GUM budget for DeepSleep DUT1
+
+**Result:** `ΔI = I_HIL − I_Reference`, using `HIL_DeepSleep_20261203_145024_DUT1` and `REF_DeepSleep_DUT1_20261203_140241_574556` (3.3 V, 1 kHz, 10 × 10 s).
+
+Type A describes the scatter across repeats. Type B uses the STLINK accuracy from its manual.
+
+| Component | Calculation | Standard uncertainty [mA] |
+|---|---|---:|
+| A — repeatability | `sqrt((SD_HIL² + SD_Reference²) / 10)` | 0.000534 |
+| B — STLINK accuracy | Range 3; rectangular limits, independent between series | 0.049912 |
+| Combined, `u_c` | `sqrt(u_A² + u_B²)` | **0.049915** |
+| Expanded, `U` | `2 × u_c` (`k = 2`) | **0.099831** |
+
+The measured difference is **+0.278735 mA**; with the assumptions above: **`ΔI = (0.279 ± 0.100) mA`, `k = 2`**. For Type A, SD is calculated from the 10 repeat means in each session, not from individual samples. [ST's UM3097, Table 13](https://www.st.com/resource/en/user_manual/um3097-source-measurement-unit-smu-and-debuggerprogrammer-for-stm32-microcontrollers-stmicroelectronics.pdf) gives typical Range 3 accuracy as `±(0.5% of reading + 30 µA)`. The calculation treats these limits as rectangular and independent between sessions (`ρ = 0`). ST describes the figures as typical, not guaranteed; this is an estimate, not a guaranteed uncertainty interval.
+
+#### GUM budget for Empty DUT1
+
+**Result:** `ΔI = I_HIL − I_Reference`. These sessions use the empty firmware, OUT → VSYS, DUT USB disconnected, 3.3 V, 5 kHz and 30 × 10 s:
+`HIL_DUT1_relay3_20261203_100438_556427` and `REF_DUT1_20261203_094606_366512`.
+
+Type A describes the scatter across repeats. Type B uses the STLINK accuracy from its manual.
+
+| Component | Calculation | Standard uncertainty [mA] |
+|---|---|---:|
+| A — repeatability | `sqrt((SD_HIL² + SD_Reference²) / 30)` | 0.017304 |
+| B — STLINK accuracy | Range 4; rectangular limits, independent between series | 0.216643 |
+| Combined, `u_c` | `sqrt(u_A² + u_B²)` | **0.217333** |
+| Expanded, `U` | `2 × u_c` (`k = 2`) | **0.434667** |
+
+The measured difference is **+1.573611 mA (+7.50%)**; with the assumptions above: **`ΔI = (1.574 ± 0.435) mA`, `k = 2`**. For Type A, SD is calculated from the 30 repeat means in each session, not from individual samples. ST's UM3097, Table 13, gives typical Range 4 accuracy as `±(0.3% of reading + 200 µA)`. The calculation treats these limits as rectangular and independent between sessions (`ρ = 0`). ST describes the figures as typical, not guaranteed; this is an estimate, not a guaranteed uncertainty interval.
 
 #### Startup at 1 kHz and 10 kHz
 
