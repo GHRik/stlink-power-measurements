@@ -244,26 +244,22 @@ class Hardware:
 
 
 def sequence(config, hardware):
-    """All relays off -> all USB off -> flash each -> measure each -> all off."""
-    hub_disconnected = False
+    """All relays off -> all USB on -> flash and disconnect each DUT -> measure."""
     try:
         hardware.open()
         for channel in range(config["relay_controller"]["channels"]):
             hardware.relay(channel, False)
             hardware.pause()
         for port in config["hub"]["ports"]:
-            hardware.usb(port, False)
+            hardware.usb(port, True)
             hardware.pause()
         for board in config["connected_boards"]:
-            hardware.usb(board["ykush_usb_port"], True)
-            hardware.pause()
             hardware.wait_port(board["com"])
             hardware.flash(board)
             hardware.pause()
             hardware.usb(board["ykush_usb_port"], False)
             hardware.pause()
         hardware.disconnect_hub()
-        hub_disconnected = True
         for board in config["connected_boards"]:
             hardware.relay(board["relay"], True)
             hardware.pause()
@@ -273,9 +269,7 @@ def sequence(config, hardware):
             hardware.pause()
     finally:
         failures = []
-        for kind, channels in (("relay", range(config["relay_controller"]["channels"])), ("usb", config["hub"]["ports"])):
-            if kind == "usb" and hub_disconnected:
-                continue  # Ports were already disabled before physical disconnection.
+        for kind, channels in (("relay", range(config["relay_controller"]["channels"])),):
             for channel in channels:
                 try:
                     getattr(hardware, kind)(channel, False)

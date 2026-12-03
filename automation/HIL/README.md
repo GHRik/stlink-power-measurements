@@ -53,7 +53,7 @@ Three settings need distinguishing:
 - `relay_controller.channel_digits`: number formatting only: `1` sends channel `0`, `2` sends `00`, `3` sends `000`. It is not the relay count; use `1` for the standard 4-channel USB relay module.
 - `stlink.measurement.off_seconds`: STLINK OUT power-off time after calibration and before each repeat. At `1`, the meter waits one second with OUT off, then starts acquisition with automatic OUT power-on. USB/relay switching delays are configured separately under `timing`.
 
-Each board defines its own `upload_profile` and maps `ykush_usb_port` (**1–3**) to an upload `com` and a physical `relay` channel (**zero-based**). Names, USB ports, board COM ports and relay assignments must be unique. Example: three boards use relays 0, 1, 2 while relay 3 is still disabled at startup and cleanup. Replace example COM ports with actual values; the script cannot infer the physical mapping.
+Each board defines its own `upload_profile` and maps `ykush_usb_port` (**1–3**) to an upload `com` and a physical `relay` channel (**zero-based**). Names, USB ports, board COM ports and relay assignments must be unique. Example: three boards use relays 0, 1, 2 while relay 3 remains unused. Replace example COM ports with actual values; the script cannot infer the physical mapping.
 
 The `nodemcu` profile in [board_profiles.json](board_profiles.json) selects NodeMCU 1.0, 80 MHz, full flash erase and 115200 baud upload. Add profiles to this JSON file; the automation configuration only selects a profile. Profiles remain in `automation/HIL/board_profiles.json` and are resolved from the package location, independently of the working directory. The shared uploader is [backend/upload.py](../backend/upload.py). Install **ESP8266 Core 3.1.2** in Arduino CLI before running; the script does not install packages. `ESP.deepSleep(0)` sleeps indefinitely until reset or a power cycle; no periodic wakeup is configured.
 
@@ -93,10 +93,10 @@ stlink-hil --config automation/HIL/config.local.jsonc
 Sequence (2 s delay after each switching/upload/measurement step):
 
 1. Switch off **every relay channel**. Numato verifies readback; LCUS-2 accepts successful write and flush as completion.
-2. Switch off configured YKUSH ports, verifying states with `-g` through the selected hub driver.
-3. For each board: USB on → wait for upload COM → compile/upload using `upload.py` → USB off.
+2. Switch on all configured YKUSH ports, verifying states with `-g` through the selected hub driver.
+3. For each board: wait for its upload COM → compile/upload using `upload.py` → switch that board's USB port off.
 4. For each board: relay on → run STLINK capture → relay off.
-5. On completion, failure or Ctrl+C: attempt to switch off all configured relays and USB ports. Cleanup failures are reported.
+5. On completion, failure or Ctrl+C: attempt to switch off all configured relays. USB ports keep their last state: successfully uploaded DUTs are off; ports without a completed upload remain on.
 
 Only one board is connected to STLINK OUT during measurement. Use **normally open** relay contacts to disconnect each board's OUT supply during USB upload. Keep the hub and relay controller available independently of the switched downstream ports. With VBUS-only YKUSH models, data lines remain connected: this script does not provide additional USB isolation.
 
