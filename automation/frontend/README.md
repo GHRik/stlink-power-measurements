@@ -61,6 +61,8 @@ During a desktop Run, confirmed STLINK OUT, hub-port and relay-channel events up
 
 The remaining-time counter is displayed prominently. CLI output stays collapsed under **Show more**; this read-only log can be expanded during a Run.
 
+Capture startup failures and unexpected measurement interruptions open a blocking **OK** dialog with an audible alert. A STOP requested from the GUI remains a normal, silent cancellation; other GUI and hardware errors stay in the status line.
+
 ## Live current
 
 The local canvas shows the last 30 seconds of the active acquisition, resetting for each repeat and DUT. The mean line and minimum–maximum envelope use approximately 50 ms bins (one sample per bin at low rates), delivered about every 0.5 seconds. Full-resolution samples and report statistics are unaffected. The final trace stays visible after completion or STOP.
@@ -84,6 +86,8 @@ Enter **From / To**, or click **Use visible range** after zooming, then **Apply 
 Open [index.html](index.html) in a browser by double-clicking the local file. No installation or server is required. Browser file pickers expose filenames only; native full-path selection requires the desktop launcher.
 
 Use **Light / Dark** in the page header to select a theme. The browser remembers the choice when local storage is available.
+
+The desktop launcher saves and restores the last configuration in the user's application data, including measurement fields, selected layout, device choices, board profiles and firmware/controller paths. Browser preview uses local storage. Hardware switch states are not restored; they are checked against the connected devices.
 
 In the desktop launcher, opening a COM selector rescans serial ports and device descriptions. Choose each device explicitly; no roles are assigned automatically. Existing choices are retained, and disconnected choices are marked until reconnected or replaced. Discovery does not open serial ports. Browser preview keeps sample COM ports.
 

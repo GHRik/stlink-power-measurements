@@ -17,6 +17,7 @@ from .results_gallery import ResultsGallery
 from .comparison import ComparisonService
 from .upload import load_profiles
 from .dialogs import disconnect_hub_dialog
+from .preferences import load_preferences, save_preferences
 
 
 class DesktopApi:
@@ -33,6 +34,12 @@ class DesktopApi:
 
     def _bind_window(self, window):
         self._picker._window = window
+
+    def load_gui_preferences(self):
+        return load_preferences()
+
+    def save_gui_preferences(self, settings):
+        return save_preferences(settings)
 
     def pick_file(self, kind):
         return self._picker.pick_file(kind)

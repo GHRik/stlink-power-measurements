@@ -3,6 +3,7 @@ let relaySequenceRunning = false;
 let relaySequenceCancelled = false;
 
 async function startOneRelayCapture() {
+  window.userRequestedStop = false;
   const api = window.pywebview.api;
   const config = standaloneConfiguration();
   const driver = document.querySelector('#relay-model').value;
@@ -55,7 +56,11 @@ async function startOneRelayCapture() {
         await pause();
         const measurement = {...config, name: `${config.name.trim()}_relay${relayChannelNumber(channel,driver)}`};
         log(`Measuring ${measurement.name}...`);
-        await api.start_capture(measurement);
+        try { await api.start_capture(measurement); }
+        catch (error) {
+          showCriticalAlert(`Could not start capture: ${error.message || error}`, 'Measurement could not start');
+          throw error;
+        }
         captureInProgress = true;
         displayMeterPower(null);
         while (true) {
@@ -70,7 +75,17 @@ async function startOneRelayCapture() {
             captureInProgress = false;
             displayMeterPower(result.returncode === 0 ? false : null);
             checkStop();
-            if (result.returncode !== 0) throw new Error(`Capture exited with code ${result.returncode}. See the log below.`);
+            const activeBoard = runProgress?.boards.find(board => board.name === runProgress.current);
+            const incomplete = result.returncode === 0
+              && activeBoard && activeBoard.completed < activeBoard.repeats;
+            if (result.returncode !== 0 || incomplete) {
+              const message = incomplete
+                ? 'Measurement ended before all configured repeats completed.'
+                : `Capture exited with code ${result.returncode}. See the log below.`;
+              const interrupted = incomplete || result.returncode === 130 || result.stopping;
+              if (interrupted) showCriticalAlert(message, 'Measurement interrupted');
+              throw new Error(message);
+            }
             break;
           }
           await new Promise(resolve => setTimeout(resolve, 500));

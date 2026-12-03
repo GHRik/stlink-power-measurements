@@ -2,6 +2,7 @@
 let captureInProgress = false;
 let captureCursor = 0;
 let captureCompletion = null;
+window.userRequestedStop = false;
 
 function standaloneConfiguration() {
   const value = id => document.querySelector(`#${id}`).value;
@@ -14,6 +15,7 @@ function standaloneConfiguration() {
 }
 
 async function startStandaloneCapture(preserveLog = false, config = standaloneConfiguration(), startMethod = 'start_capture', onComplete = null) {
+  window.userRequestedStop = false;
   captureCompletion = onComplete;
   if (!preserveLog) beginRunProgress(config, startMethod === 'start_hil'
     ? config.boards.map(board => `${config.name.trim()}_${board.upload_profile}-relay${relayChannelNumber(board.relay,config.relay.driver)}`) : [config.name], startMethod === 'start_hil');
@@ -43,6 +45,7 @@ async function startStandaloneCapture(preserveLog = false, config = standaloneCo
     updateMeterControls();
     status.classList.add('error');
     status.textContent = `Could not start capture: ${error.message || error}`;
+    showCriticalAlert(status.textContent, 'Measurement could not start');
     finishRunProgress('Failed to start');
     captureCompletion = null;
     onComplete?.({code:1,stopped:false,error});
@@ -62,18 +65,26 @@ async function pollCapture() {
     }
     if (!result.running) {
       const stopped=result.stopping || result.returncode===130;
+      const expectedStop = stopped && window.userRequestedStop;
+      const incomplete = result.returncode === 0 && !stopped
+        && runProgress?.boards.some(board => board.completed < board.repeats);
+      const unexpectedStop = stopped && !expectedStop || Boolean(incomplete);
+      const completionCode = incomplete ? 1 : result.returncode;
       const complete=captureCompletion;captureCompletion=null;
       captureInProgress = false;
       stopButton.disabled = false;
       if (!complete) setRunning(false);
       displayMeterPower(result.returncode === 0 ? false : null);
       updateMeterControls();
-      status.classList.toggle('error', result.returncode !== 0 && !stopped);
-      status.textContent = stopped ? 'Measurement stopped.'
+      status.classList.toggle('error', unexpectedStop || result.returncode !== 0 && !expectedStop);
+      status.textContent = expectedStop ? 'Measurement stopped.'
+        : incomplete ? 'Measurement ended before all configured repeats completed.'
+        : unexpectedStop ? 'Measurement stopped unexpectedly while capture was active.'
         : result.returncode === 0 ? 'Measurement completed. Results location is in the log.'
         : `Capture exited with code ${result.returncode}. See the log below.`;
-      finishRunProgress(stopped ? 'Stopped' : result.returncode === 0 ? 'Completed' : 'Failed');
-      complete?.({code:result.returncode,stopped});
+      if (unexpectedStop) showCriticalAlert(status.textContent, 'Measurement interrupted');
+      finishRunProgress(expectedStop ? 'Stopped' : unexpectedStop || result.returncode !== 0 ? 'Failed' : 'Completed');
+      complete?.({code:completionCode,stopped:expectedStop,unexpectedStop});
       return;
     }
   } catch (error) {

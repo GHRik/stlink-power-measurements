@@ -3,6 +3,7 @@ let oneHubPreparing = false;
 let oneHubCancelled = false;
 
 async function startOneHubCapture(options = {}) {
+  window.userRequestedStop = false;
   const api = window.pywebview.api;
   const config = options.config || standaloneConfiguration();
   const value = id => document.querySelector(`#${id}`).value;

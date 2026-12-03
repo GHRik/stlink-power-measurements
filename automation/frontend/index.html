@@ -733,6 +733,33 @@
     #status.error {
       color: #b83232;
     }
+    #critical-alert-dialog {
+      width: min(560px, calc(100vw - 36px));
+      max-height: 82vh;
+      padding: 24px;
+      overflow: auto;
+      border: 1px solid #bd6262;
+      border-top: 5px solid #c23e3e;
+      border-radius: 8px;
+      color: #182436;
+      background: #fff;
+      box-shadow: 0 18px 60px #0007;
+    }
+    #critical-alert-dialog::backdrop { background: #091321b8; }
+    #critical-alert-dialog h2 { margin: 0 0 10px; font-size: 22px; }
+    #critical-alert-dialog p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #critical-alert-dialog form { display: flex; justify-content: flex-end; margin-top: 22px; }
+    #critical-alert-dialog button {
+      min-width: 100px;
+      padding: 9px 20px;
+      border: 0;
+      border-radius: 4px;
+      color: #fff;
+      background: #a92e34;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    [data-theme="dark"] #critical-alert-dialog { color: #f3e8e8; background: #202a39; border-color: #9c5156; }
     /* Instrument-panel finish: chassis, terminal typography and tactile controls. */
     .page-header {
       border-bottom: 2px solid var(--panel-border);
@@ -930,10 +957,10 @@
                 </details>
               </div>
               <select id="measurement-hz" name="hz">
-                <option>1</option><option>2</option><option>5</option><option>10</option>
-                <option>20</option><option>50</option><option>100</option><option>200</option>
-                <option>500</option><option selected>1000</option><option>2000</option>
-                <option>5000</option><option>10000</option><option>20000</option>
+                <option value="1">1</option><option value="2">2</option><option value="5">5</option><option value="10">10</option>
+                <option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="200">200</option>
+                <option value="500">500</option><option value="1000" selected>1k</option><option value="2000">2k</option>
+                <option value="5000">5k</option><option value="10000">10k</option><option value="20000">20k</option>
               </select>
             </div>
             <div class="device-field">
@@ -1205,6 +1232,11 @@
       <form method="dialog"><button type="submit">Close</button></form>
       <img id="demo-report-image" alt="Synthetic demo report">
     </dialog>
+    <dialog id="critical-alert-dialog" aria-labelledby="critical-alert-title" aria-describedby="critical-alert-message">
+      <h2 id="critical-alert-title">Error</h2>
+      <p id="critical-alert-message" role="alert" aria-live="assertive"></p>
+      <form method="dialog"><button type="submit" autofocus>OK</button></form>
+    </dialog>
   </main>
 <script src="modes.js"></script>
 <script src="sketch-queue.js"></script>
@@ -1227,7 +1259,7 @@
     if (!desktopReady || isRunning) return;
     const profiles = await window.pywebview.api.list_board_profiles();
     document.querySelectorAll('.board-profile').forEach(select => {
-      const selected = select.value;
+      const selected = select.value || savedGuiControlValue(select.id);
       select.replaceChildren(new Option('Select a board profile', ''), ...profiles.map(name => new Option(name, name)));
       select.value = profiles.includes(selected) ? selected : '';
       select.dispatchEvent(new Event('options-updated'));
@@ -1246,7 +1278,7 @@
     catch (error) { status.textContent = `Could not open board profiles: ${error.message || error}`; }
   }));
   // Desktop mode replaces browser uploads with native dialogs returning full paths.
-  window.addEventListener('pywebviewready', () => {
+  window.addEventListener('pywebviewready', async () => {
     if (typeof window.pywebview?.api?.list_ports !== 'function') {
       demoMode = true;
       document.querySelector('link[rel="icon"]').href = 'assets/stlink-demo.png';
@@ -1258,6 +1290,17 @@
       return;
     }
     desktopReady = true;
+    if (typeof window.pywebview.api.load_gui_preferences === 'function') {
+      try {
+        const preferences = await window.pywebview.api.load_gui_preferences();
+        if (preferences?.controls && Object.keys(preferences.controls).length) applyGuiSettings(preferences);
+        else if (savedGuiSettings.controls && Object.keys(savedGuiSettings.controls).length) {
+          applyGuiSettings(savedGuiSettings);
+          persistGuiSettings();
+        }
+      }
+      catch (error) { console.warn('Could not load GUI preferences:', error); }
+    }
     document.querySelectorAll('.board-profile').forEach(select => initializeLiveChoice(select, refreshBoardProfiles));
     refreshBoardProfiles().catch(error => { status.textContent = `Could not load board profiles: ${error.message || error}`; });
     demoMode = false;
@@ -1286,7 +1329,7 @@
       button.setAttribute('aria-label', `Choose ${input.id === 'measurement-controller' ? 'controller script' : 'Arduino sketch'}`);
       const filename = document.createElement('span');
       filename.className = 'selected-file-path';
-      filename.textContent = 'No file selected';
+      filename.textContent = input.dataset.path || 'No file selected';
       filename.setAttribute('aria-live', 'polite');
       picker.append(button, filename);
       input.hidden = true;
@@ -1328,6 +1371,106 @@
   }
   initializeTheme();
 
+  const GUI_SETTINGS_KEY = 'stlink-gui-settings-v1';
+  let savedGuiSettings = {};
+  try { savedGuiSettings = JSON.parse(localStorage.getItem(GUI_SETTINGS_KEY) || '{}'); }
+  catch (_) { savedGuiSettings = {}; }
+  const restoredSettings = new Set();
+  let restoringGuiSettings = false;
+  let guiSettingsObserversStarted = false;
+  let guiPreferenceSaveTimer = null;
+  function persistGuiSettings() {
+    const controls = {};
+    document.querySelectorAll('input[id], textarea[id], select[id]').forEach(control => {
+      const previous = savedGuiSettings.controls?.[control.id];
+      if (control.type === 'file') {
+        if (control.dataset.path || previous?.path) controls[control.id] = {path: control.dataset.path || previous.path};
+      } else if (control.type === 'checkbox') {
+        controls[control.id] = {checked: control.checked};
+      } else if (control.tagName === 'SELECT' && !restoredSettings.has(control.id) && previous) {
+        controls[control.id] = previous;
+      } else {
+        controls[control.id] = {value: control.value};
+      }
+    });
+    savedGuiSettings = {controls, layout: currentLayout};
+    try { localStorage.setItem(GUI_SETTINGS_KEY, JSON.stringify(savedGuiSettings)); }
+    catch (_) { /* Keep settings for this session if storage is unavailable. */ }
+    if (desktopReady && typeof window.pywebview?.api?.save_gui_preferences === 'function') {
+      clearTimeout(guiPreferenceSaveTimer);
+      guiPreferenceSaveTimer = setTimeout(() => {
+        window.pywebview.api.save_gui_preferences(savedGuiSettings).catch(error => {
+          console.warn('Could not save GUI preferences:', error);
+        });
+      }, 200);
+    }
+  }
+  function flushGuiPreferences() {
+    if (!desktopReady || typeof window.pywebview?.api?.save_gui_preferences !== 'function') return;
+    clearTimeout(guiPreferenceSaveTimer);
+    window.pywebview.api.save_gui_preferences(savedGuiSettings).catch(error => {
+      console.warn('Could not save GUI preferences:', error);
+    });
+  }
+  function savedGuiControlValue(id) {
+    return savedGuiSettings.controls?.[id]?.value || '';
+  }
+  function restoreGuiControl(control) {
+    const saved = savedGuiSettings.controls?.[control.id];
+    if (!saved || restoredSettings.has(control.id)) return false;
+    if (control.type === 'file') {
+      if (!saved.path) return false;
+      control.dataset.path = saved.path;
+    } else if (control.type === 'checkbox') {
+      control.checked = Boolean(saved.checked);
+    } else if (control.tagName === 'SELECT') {
+      if (![...control.options].some(option => option.value === saved.value)) return false;
+      control.value = saved.value;
+    } else {
+      control.value = saved.value ?? '';
+    }
+    restoredSettings.add(control.id);
+    control.dispatchEvent(new Event(control.type === 'file' ? 'change' : 'input', {bubbles: true}));
+    if (control.tagName === 'SELECT' || control.type === 'checkbox') {
+      control.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+    return true;
+  }
+  function applyGuiSettings(settings) {
+    savedGuiSettings = settings && typeof settings === 'object' ? settings : {};
+    restoredSettings.clear();
+    restoringGuiSettings = true;
+    const controls = [...document.querySelectorAll('input[id], textarea[id], select[id]')];
+    const priority = ['relay-model', 'relay-count', 'hub1-model', 'hub-model'];
+    controls.sort((a, b) => {
+      const ai = priority.indexOf(a.id), bi = priority.indexOf(b.id);
+      return (ai < 0 ? priority.length : ai) - (bi < 0 ? priority.length : bi);
+    }).forEach(restoreGuiControl);
+    // Apply saved channel assignments after relay and hub models initialize their defaults.
+    controls.filter(control => control.classList.contains('channel-mapping')).forEach(restoreGuiControl);
+    if (savedGuiSettings.layout) {
+      document.querySelector(`.layout-tabs [data-layout="${savedGuiSettings.layout}"]`)?.click();
+    }
+    if (!guiSettingsObserversStarted) {
+      document.querySelectorAll('select[id]').forEach(select => {
+        new MutationObserver(() => restoreGuiControl(select)).observe(select, {childList: true});
+      });
+      guiSettingsObserversStarted = true;
+    }
+    restoringGuiSettings = false;
+  }
+  function restoreGuiSettings() { applyGuiSettings(savedGuiSettings); }
+  document.addEventListener('input', event => {
+    if (!restoringGuiSettings && event.target.matches('input[id], textarea[id]')) persistGuiSettings();
+  });
+  document.addEventListener('change', event => {
+    if (!restoringGuiSettings && event.target.matches('input[id], textarea[id], select[id]')) persistGuiSettings();
+  });
+  window.addEventListener('beforeunload', flushGuiPreferences);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushGuiPreferences();
+  });
+
   // Port controls are separate from board-profile and relay-count selectors.
   const selectors = [...document.querySelectorAll('select[data-default]')];
   const hubSelectors = [document.querySelector('#hub1-serial'), document.querySelector('#hub-serial')];
@@ -1354,6 +1497,51 @@
     updateHubControls();
   }
   const status = document.querySelector('#status');
+  const criticalAlert = document.querySelector('#critical-alert-dialog');
+  const criticalAlertMessage = document.querySelector('#critical-alert-message');
+  let errorAudioContext = null;
+  function prepareErrorAudio() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      errorAudioContext ||= new AudioContext();
+      if (errorAudioContext.state === 'suspended') errorAudioContext.resume();
+    } catch (_) { /* Audio may be unavailable in the current browser. */ }
+  }
+  window.addEventListener('pointerdown', prepareErrorAudio, {once: true});
+  function playErrorSignal() {
+    try {
+      prepareErrorAudio();
+      const audio = errorAudioContext;
+      if (!audio) return;
+      [740, 520].forEach((frequency, index) => {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        const start = audio.currentTime + index * 0.19;
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
+        oscillator.connect(gain); gain.connect(audio.destination);
+        oscillator.start(start); oscillator.stop(start + 0.16);
+      });
+    } catch (_) { /* The modal remains the primary alert if audio is unavailable. */ }
+  }
+  function showCriticalAlert(message, title = 'Error') {
+    const text = String(message || 'An unexpected error occurred.');
+    document.querySelector('#critical-alert-title').textContent = title;
+    if (criticalAlert.open && criticalAlertMessage.textContent.includes(text)) return;
+    if (criticalAlert.open) {
+      criticalAlertMessage.textContent += `\n\n${text}`;
+      playErrorSignal();
+    }
+    else {
+      criticalAlertMessage.textContent = text;
+      playErrorSignal();
+      criticalAlert.showModal();
+    }
+  }
+  criticalAlert.addEventListener('cancel', event => event.preventDefault());
   const relayCount = document.querySelector('#relay-count');
   const runButton = document.querySelector('#run');
   const stopButton = document.querySelector('#stop');
@@ -1531,7 +1719,7 @@
     try {
       const ports = await window.pywebview.api.list_ports();
       selectors.forEach(select => {
-        const selected = select.value;
+        const selected = select.value || savedGuiControlValue(select.id);
         select.replaceChildren(new Option('Select a port', ''));
         ports.forEach(port => {
           select.add(new Option(`${port.device} · ${port.description}`, port.device));
@@ -1562,7 +1750,7 @@
   async function refreshHubs(select = document.querySelector('#hub-serial'), model = document.querySelector('#hub-model')) {
     const driver = model.value;
     if (!driver) throw new Error('Select a hub model first');
-    const selected = select.value;
+    const selected = select.value || savedGuiControlValue(select.id);
     const hubs = await window.pywebview.api.list_hubs(driver);
     if (driver !== model.value) return;
     select.replaceChildren(new Option(hubs.length ? 'Select a hub' : 'No hubs detected', ''));
@@ -1597,7 +1785,7 @@
       document.dispatchEvent(new Event('close-device-menus'));
       document.querySelectorAll('.field-help[open]').forEach(help => { help.open = false; });
       lockedControls = [...document.querySelectorAll('button, input, textarea, select, a, summary')]
-        .filter(control => control !== stopButton && !control.closest('#capture-log, .results-section, #demo-report-dialog'))
+        .filter(control => control !== stopButton && !control.closest('#capture-log, .results-section, #demo-report-dialog, #critical-alert-dialog'))
         .map(control => {
           const previous = {control, disabled: control.disabled, inert: control.inert,
             ariaDisabled: control.getAttribute('aria-disabled')};
@@ -1864,6 +2052,7 @@
 
   runButton.addEventListener('click', handleRun);
   stopButton.addEventListener('click', () => {
+    window.userRequestedStop = true;
     if (demoRunActive) { demoRunCancelled = true; stopButton.disabled = true; return; }
     if (relaySequenceRunning) {
       stopOneRelayCapture();
@@ -1911,6 +2100,10 @@
   window.addEventListener('resize', alignSwitchConnections);
   document.fonts.ready.then(alignSwitchConnections);
   initializeModes();
+  restoreGuiSettings();
+  document.querySelectorAll('.layout-tabs [data-layout]').forEach(tab => {
+    tab.addEventListener('click', () => { if (!isRunning) persistGuiSettings(); });
+  });
   const connectionResizeObserver = new ResizeObserver(alignSwitchConnections);
   document.querySelectorAll('.device-card, .connection-row').forEach(element => connectionResizeObserver.observe(element));
 </script>
