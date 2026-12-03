@@ -195,24 +195,26 @@ For this 3V3EN deep-sleep test, **DUT1 through HIL relay 3 is the working Refere
 
 | Window | DUT1 HIL vs Reference | DUT2 HIL vs Reference | DUT3 HIL vs Reference |
 |---|---:|---:|---:|
-| 0–30 s | −0.08% | +8.06% | −1.21% |
-| 2–30 s | +0.07% | +23.24% | −2.61% |
-| 5–30 s | +2.41% | +27.16% | +4.64% |
-| 10–30 s | +4.27% | +33.07% | +5.08% |
-| 20–30 s | +4.93% | +30.78% | +3.51% |
+| 0–30 s | −0.08% (−1.96 µA) | +8.06% (+187.66 µA) | −1.21% (−27.46 µA) |
+| 2–30 s | +0.07% (+0.46 µA) | +23.24% (+167.44 µA) | −2.61% (−15.04 µA) |
+| 5–30 s | +2.41% (+14.40 µA) | +27.16% (+183.25 µA) | +4.64% (+23.51 µA) |
+| 10–30 s | +4.27% (+24.79 µA) | +33.07% (+212.13 µA) | +5.08% (+24.60 µA) |
+| 20–30 s | +4.93% (+28.57 µA) | +30.78% (+194.57 µA) | +3.51% (+16.93 µA) |
 
 ##### DUT1/relay3 GUM estimate
 
-Measurand: `ΔI = I_HIL − I_Reference` for DUT1 through relay 3, using the 20–30 s window. The measured result is **+0.028573 mA (+4.93%)** from 10 repeats per path.
+Measurand: `ΔI = I_HIL − I_Reference` for DUT1 through relay 3, using the full 0–30 s capture. The measured result is **−0.001956 mA (−1.96 µA; −0.08%)**, based on 10 repeats per path.
 
 | Component | Calculation | Standard uncertainty [mA] |
 |---|---|---:|
-| A — repeatability | `sqrt((SD_HIL² + SD_Reference²) / 10)` | 0.002808 |
-| B — STLINK accuracy | Range 3; `±(0.5% of reading + 30 µA)`; rectangular, independent between sessions | 0.026918 |
-| Combined, `u_c` | `sqrt(u_A² + u_B²)` | **0.027064** |
-| Expanded, `U` | `2 × u_c` (`k = 2`) | **0.054127** |
+| A — repeatability | `sqrt((SD_HIL² + SD_Reference²) / 10)` | 0.004015 |
+| B — STLINK accuracy | Range 4; `±(0.3% of reading + 200 µA)`; rectangular, independent between sessions | 0.169058 |
+| Combined, `u_c` | `sqrt(u_A² + u_B²)` | **0.169106** |
+| Expanded, `U` | `2 × u_c` (`k = 2`) | **0.338211** |
 
-Under these assumptions: **`ΔI = (0.029 ± 0.054) mA`, `k = 2`**. Both window means are below 4 mA, where [UM3097 Table 13](https://www.st.com/resource/en/user_manual/um3097-source-measurement-unit-smu-and-debuggerprogrammer-for-stm32-microcontrollers-stmicroelectronics.pdf) gives the cited Range 3 typical accuracy. The STLINK range is selected automatically. The correlation of Type B errors between the two acquisitions was not measured; this estimate assumes `ρ = 0`, as in the other GUM examples. ST describes the accuracy figures as typical, not guaranteed.
+Under these assumptions: **`ΔI = (−0.002 ± 0.338) mA`, `k = 2`**. The interval includes zero. The startup samples exceed 60 mA, so this full-capture estimate uses the Range 4 typical accuracy from [UM3097 Table 13](https://www.st.com/resource/en/user_manual/um3097-source-measurement-unit-smu-and-debuggerprogrammer-for-stm32-microcontrollers-stmicroelectronics.pdf). The STLINK selects ranges automatically. The correlation of Type B errors between acquisitions was not measured; this estimate assumes `ρ = 0`. ST describes these figures as typical, not guaranteed.
+
+For comparison, the 20–30 s steady-state window gives `ΔI = +0.028573 mA (+28.57 µA; +4.93%)`. Both means are below 4 mA, so that window uses Range 3 accuracy; its expanded uncertainty remains **`U = 0.054127 mA`** (`k = 2`).
 
 The 0–30 s means include power-on, LED activity, and sleep entry. Late sample excursions are most visible on DUT2 in both paths (up to 1.61 mA Reference and 1.70 mA HIL after 5 s; the other sessions peak around 1.0–1.12 mA). These captures do not identify USB noise as the cause; USB state was not isolated from DUT behavior or other path effects.
 
@@ -255,7 +257,7 @@ These are separate GUM budgets for different power paths and analysis windows, s
 |---|---|---:|:---:|
 | [Empty, OUT → VSYS](#gum-budget-for-empty-dut1) | Full 30 s; 5 kHz | +1.574 ± 0.435 mA (+7.50%) | No |
 | [DeepSleep, OUT → VSYS](#gum-budget-for-deepsleep-dut1) | Full 10 s; 1 kHz | +0.279 ± 0.100 mA (+4.58%) | No |
-| [DeepSleep, OUT → 3V3; 3V3_EN → GND](#dut1relay3-gum-estimate) | 20–30 s; 1 kHz | +0.029 ± 0.054 mA (+4.93%) | Yes |
+| [DeepSleep, OUT → 3V3; 3V3_EN → GND](#dut1relay3-gum-estimate) | Full 30 s; 1 kHz | −0.002 ± 0.338 mA (−0.08%) | Yes |
 
 #### Startup at 1 kHz and 10 kHz
 
