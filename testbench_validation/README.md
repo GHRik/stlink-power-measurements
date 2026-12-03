@@ -2,6 +2,10 @@
 
 Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Reference) with the relay-based HIL path. Each investigation follows the same format: question, test, conclusion, and action.
 
+## Summary
+
+This page compares direct STLINK measurements with the relay-based HIL path on Raspberry Pi Pico 2 W. A–B–A and USB connection checks showed that DUT position and a connected USB hub can affect readings; the corrected Pico supply connection is OUT → VSYS, and the DUT USB hub is disconnected during capture. With an empty sketch, HIL measured 2.0105 mA (9.68%) above Reference, while the 150 Ω resistor comparison stayed within 0.51%, suggesting the offset depends on the Pico or its interaction with the setup. At 20 kHz, the STLINK API reported the same 607 mA startup maximum for Reference and HIL; lower sampling rates missed the brief peak. In the DeepSleep sketch, the LED and sleep-entry sequence raise the full 10 s mean above 6 mA, while steady-state current settles near 0.7 mA. The DUT1 GUM budgets combine repeat scatter with typical STLINK accuracy figures, so they are indicative rather than guaranteed uncertainty limits.
+
 ## Contents
 
 - [Test conditions](#test-conditions)
@@ -138,6 +142,8 @@ Startup values are the mean of repeat maxima from 0–0.2 s, sampled at 1 kHz; t
 ### How does HIL compare in deep sleep?
 
 Same deep-sleep firmware, 3.3 V, 1 kHz, 10 repeats of 10 s. The direct Reference is DUT1; HIL was measured on DUT1–3.
+
+The sketch keeps the built-in LED on for the first second; current is about 31–32 mA during that interval. The sleep-entry sequence then remains near 37–39 mA until roughly 1.6 s, before settling to about 0.7 mA by 2 s. The table reports the mean over the full 10 s, so it includes LED operation and sleep entry; the deep-sleep steady-state current is about 0.7 mA.
 
 | Setup | Mean current ± SD [mA] | Δ vs DUT1 Reference [mA] | Difference |
 |---|---:|---:|---:|
