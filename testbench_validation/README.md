@@ -9,6 +9,9 @@ Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Ref
 - [Does a connected DUT USB hub affect the reading?](#does-a-connected-dut-usb-hub-affect-the-reading)
 - [Why did the earlier HIL traces look smoother?](#why-did-the-earlier-hil-traces-look-smoother)
 - [What differences remain with the correct VSYS connection?](#what-differences-remain-with-the-correct-vsys-connection)
+  - [How does HIL compare in deep sleep?](#how-does-hil-compare-in-deep-sleep)
+  - [Why did the sampled startup peaks differ?](#why-did-the-sampled-startup-peaks-differ)
+  - [Does a resistive load show the HIL offset?](#does-a-resistive-load-show-the-hil-offset)
   - [Does the Numato USB connection explain the offset?](#does-the-numato-usb-connection-explain-the-offset)
   - [Does a higher HIL setpoint explain the offset?](#does-a-higher-hil-setpoint-explain-the-offset)
 - [Open questions](#open-questions)
@@ -121,7 +124,7 @@ Startup values are the mean of repeat maxima from 0–0.2 s, sampled at 1 kHz; t
 
 **Conclusion:** At 1 kHz, HIL mean current is 2.0105 mA (9.68%) above Reference, while between-repeat SD is similar. At 10 kHz, the mean offset is 1.7819 mA (8.46%); the largest sampled startup values were 513.3 mA for Reference and 607.3 mA for HIL. Twisting the leads changed the HIL mean by only −0.0418 mA. The unloaded path measured near zero; that does not characterize a loaded path.
 
-**Action:** Compare direct and relay paths using a 150 Ω, 1%, 0.25 W resistor at the DUT connection. Measure the resistor voltage under load and compare STLINK current with V/R. Also measure VSYS-to-GND at the DUT under load in both setups.
+**Action:** The 150 Ω, 0.25 W resistor comparison is complete; see the section below. The remaining offset is specific to the Pico test and needs a DUT-side investigation.
 
 ### Corrected VSYS measurements
 
@@ -130,6 +133,19 @@ Startup values are the mean of repeat maxima from 0–0.2 s, sampled at 1 kHz; t
 | Reference, OUT → VSYS | 20.7655 ± 0.0310 | 2.0558 | 103.72 |
 | HIL, OUT → VSYS | 22.7760 ± 0.0374 | 2.2548 | 184.53 |
 
+### How does HIL compare in deep sleep?
+
+Same deep-sleep firmware, 3.3 V, 1 kHz, 10 repeats of 10 s. The direct Reference is DUT1; HIL was measured on DUT1–3.
+
+| Setup | Mean current ± SD [mA] | Δ vs DUT1 Reference [mA] | Difference |
+|---|---:|---:|---:|
+| Reference, DUT1 | 6.0858 ± 0.0013 | — | — |
+| HIL, DUT1 | 6.3646 ± 0.0011 | +0.2787 | +4.58% |
+| HIL, DUT2 | 6.5019 ± 0.0030 | +0.4160 | +6.84%* |
+| HIL, DUT3 | 6.5087 ± 0.0032 | +0.4229 | +6.95%* |
+
+*DUT2 and DUT3 are compared with DUT1's Reference, not with board-matched Reference runs. The like-for-like DUT1 comparison is +4.58%. Firmware: [deepSleep.ino](../firmware/raspberryPico2W/DeepSleep/deepSleep/deepSleep.ino).
+
 #### Startup at 1 kHz and 10 kHz
 
 At 1 kHz, samples are 1 ms apart; at 10 kHz, they are 0.1 ms apart. The higher rate captures brief startup peaks that the 1 kHz series misses. Across 30 repeats, the largest sample in the first 20 ms was **513.3 mA Reference** and **607.3 mA HIL** at 10 kHz, versus **105.8 mA** and **188.2 mA** at 1 kHz. These are sampled maxima, not continuous-time peak values.
@@ -137,6 +153,24 @@ At 1 kHz, samples are 1 ms apart; at 10 kHz, they are 0.1 ms apart. The higher r
 [![DUT1 startup at 1 kHz and 10 kHz, Reference and HIL](dut1_vsys_startup_sampling.png)](dut1_vsys_startup_sampling.svg)
 
 The shaded area shows the minimum-to-maximum sample range across 30 repeats at each timestamp. The plot is limited to the first 20 ms to make the acquisition-start transient readable.
+
+### Why did the sampled startup peaks differ?
+
+**Question:** Was the lower Reference peak at 10 kHz a real difference from HIL?
+
+**Test:** DUT1 was captured at 20 kHz for five 3 s repeats per path. This halves the sample interval from 100 µs at 10 kHz to 50 µs. The STLINK acquisition summary was saved for each repeat.
+
+| Sampling rate | Reference maximum | HIL maximum | Repeats and duration |
+|---|---:|---:|---|
+| 10 kHz, saved samples | 513.3 mA | 607.3 mA | 30 × 30 s |
+| 20 kHz, saved samples | 607.2–607.3 mA | 607.2 mA | 5 × 3 s |
+| 20 kHz, STLINK API summary | 607.0 mA in all repeats | 607.0 mA in all repeats | 5 × 3 s |
+
+**Conclusion:** The apparent peak-height gap at 10 kHz is consistent with undersampling a brief transient. At 20 kHz, both paths reach the same API-reported maximum and nearly identical sampled maxima. The first samples still have different shapes; these captures do not independently timestamp the DUT's voltage edge, so the remaining timing difference is unresolved.
+
+**Action:** Use at least 20 kHz when comparing these startup peaks. Treat the 10 kHz maxima as sampled values that may miss the narrowest part of the transient.
+
+The 20 kHz follow-up sessions were `HIL_20k_CheckPeak_DUT1_relay3_20261203_105746_036138` and `REF_20k_CheckPeak_DUT1_20261203_105247_921189`.
 
 <details>
 <summary><h3>📊 Corrected VSYS Reference vs HIL · Click to expand</h3></summary>
@@ -148,6 +182,25 @@ The shaded area shows the minimum-to-maximum sample range across 30 repeats at e
 [Repeat statistics](data/dut1_vsys_repeats.csv) · [Plot data](data/dut1_vsys_traces.csv) · [Source sessions and hashes](data/dut1_vsys_sources.json)
 
 </details>
+
+### Does a resistive load show the HIL offset?
+
+**Question:** Does the HIL current path add the roughly 2 mA seen with the Pico 2 W?
+
+**Test:** A 150 Ω, 0.25 W resistor replaced the DUT. Reference was measured directly; HIL used each of the three Numato relay channels. All captures used 3.3 V, 10 kHz and 10 repeats of 3 s.
+
+| Setup | Mean current ± between-repeat SD [mA] | Delta vs Reference | Mean sampled max [mA] | Mean STLINK API max [mA] |
+|---|---:|---:|---:|---:|
+| Reference | 22.3344 ± 0.0222 | — | 22.506 | 22.47 |
+| HIL, relay 1 | 22.4482 ± 0.0335 | +0.51% | 22.602 | 22.52 |
+| HIL, relay 2 | 22.2886 ± 0.0203 | −0.21% | 22.454 | 22.41 |
+| HIL, relay 3 | 22.2919 ± 0.0223 | −0.19% | 22.454 | 22.41 |
+
+**Conclusion:** With this steady resistive load, HIL agrees with direct Reference within 0.51%; relay 2 and 3 are within 0.21%. The test does not show the roughly 2 mA increase seen with the Pico. This points toward the Pico's load or its interaction with the supply and measurement wiring, rather than a fixed offset in the relay path. It does not by itself prove a fault in the microcontroller.
+
+**Action:** Treat the resistor as a path control. Focus the remaining investigation on Pico-specific power and load behavior.
+
+Data: [summary CSV](data/150ohm_resistor_summary.csv) · [source sessions and summary hashes](data/150ohm_resistor_sources.json).
 
 ### 10 kHz follow-up and additional checks
 
@@ -197,8 +250,8 @@ The shaded area shows the minimum-to-maximum sample range across 30 repeats at e
 ## Open questions
 
 1. What electrical path causes the USB-hub connection to change the reading?
-2. What causes the remaining HIL mean-current offset?
-3. What causes the different sampled startup maxima?
+2. Why does HIL read roughly 2 mA higher with the Pico but not with the resistor load?
+3. What causes the remaining differences in the first samples' startup waveform shape?
 
 ## Data and reproduction
 
