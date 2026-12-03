@@ -14,6 +14,7 @@ Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Ref
 ## Contents
 
 - [Test conditions](#test-conditions)
+- [Testbench revisions](#testbench-revisions)
 - [Does DUT position affect the reading?](#does-dut-position-affect-the-reading)
 - [Does a connected DUT USB hub affect the reading?](#does-a-connected-dut-usb-hub-affect-the-reading)
 - [Why did the earlier HIL traces look smoother?](#why-did-the-earlier-hil-traces-look-smoother)
@@ -34,6 +35,30 @@ Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Ref
 - Reference: STLINK OUT and GND connected directly to the DUT.
 - HIL: STLINK OUT and GND routed through the selected relay.
 - Correct Pico supply connection: OUT → VSYS, GND → GND. Do not use the Pico's 3V3 output as a supply input.
+
+## Testbench revisions
+
+### Step 1 — initial layout
+
+[![Initial HIL testbench layout](../docs/hil_testbench/testbench_annotated_landscape_eng.png)](../docs/hil_testbench/testbench_annotated_landscape_eng.png)
+
+### Step 2 — enclosed setup
+
+[![HIL testbench in its enclosure](images/testbench_dc20_enclosure_before_changes.jpg)](images/testbench_dc20_enclosure_before_changes.jpg)
+
+### Step 3 — revised setup in a hermetic case
+
+[![Revised HIL testbench in a hermetic case](images/testbench_034_hermetic_case_after_changes.jpg)](images/testbench_034_hermetic_case_after_changes.jpg)
+
+Changes from Step 2 to Step 3:
+
+- Removed the breadboards.
+- Replaced brass standoffs with nylon standoffs.
+- Twisted the wires between STLINK and Numato.
+- Added a common ground for all three DUTs.
+- On DUT1 relay 3, bridged NO1 to NO2 and C1 to C2.
+- Replaced the leads with Digi mini-grabbers.
+- Disconnect the USB hub from the PC during measurements.
 
 ## Does DUT position affect the reading?
 
