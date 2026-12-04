@@ -4,22 +4,22 @@ Platform: **NodeMCU V3**, Arduino board **NodeMCU 1.0 (ESP-12E Module)**, **ESP8
 
 | Scenario | Key API / Config | Mean Current [mA] | SD [mA] | Energy / 100s [J] |
 | --- | --- | ---: | ---: | ---: |
-| [01 — Empty](01_empty/01_empty.ino) | `Empty setup() / loop()` | 73.776 | 0.404 | 24.346 |
-| [02 — Wi-Fi off](02_wifi_off/02_wifi_off.ino) | `WiFi.mode(WIFI_OFF)` | 73.697 | 0.420 | 24.320 |
-| [03 — Serial off](03_serial_off/03_serial_off.ino) | `Serial.end(); Serial1.end()` | 73.702 | 0.376 | 24.322 |
-| [04 — Wi-Fi and Serial off](04_wifi_and_serial_off/04_wifi_and_serial_off.ino) | `WIFI_OFF + both UARTs off` | 73.938 | 0.425 | 24.400 |
-| [05 — RF disabled](05_RF_disabled/05_RF_disabled.ino) | `RF_MODE(RF_DISABLED)` | 73.758 | 0.346 | 24.340 |
-| [06 — Wi-Fi forced sleep](06_WifiForceSleep/06_WifiForceSleep.ino) | `WiFi.forceSleepBegin(); delay(1)` | 20.826 | 0.016 | 6.872 |
-| [07 — Five-second delay in loop](07_delay_5s_in_loop/07_delay_5s_in_loop.ino) | `delay(5000)` | 16.777 | 0.007 | 5.536 |
-| [08 — Five-second deep sleep from setup](08_deep_sleep_5s_setup/08_deep_sleep_5s_setup.ino) | `ESP.deepSleep(5e6, WAKE_RF_DISABLED)` | 2.842 | 0.005 | 0.938 |
-| [09 — Five-second deep sleep with default RF wakeup](09_deep_sleep_5s_Radio_on/09_deep_sleep_5s_Radio_on.ino) | `ESP.deepSleep(5e6)` | 3.597 | 0.004 | 1.187 |
-| [10 — Automatic modem sleep with a five-second delay](10_modem_sleep_5s/10_modem_sleep_5s.ino) | `WiFi.setSleepMode(WIFI_MODEM_SLEEP); delay(5000)` | 16.804 | 0.003 | 5.545 |
+| [01 — Empty](01_empty.ino) | `Empty setup() / loop()` | 73.776 | 0.404 | 24.346 |
+| [02 — Wi-Fi off](02_wifi_off.ino) | `WiFi.mode(WIFI_OFF)` | 73.697 | 0.420 | 24.320 |
+| [03 — Serial off](03_serial_off.ino) | `Serial.end(); Serial1.end()` | 73.702 | 0.376 | 24.322 |
+| [04 — Wi-Fi and Serial off](04_wifi_and_serial_off.ino) | `WIFI_OFF + both UARTs off` | 73.938 | 0.425 | 24.400 |
+| [05 — RF disabled](05_RF_disabled.ino) | `RF_MODE(RF_DISABLED)` | 73.758 | 0.346 | 24.340 |
+| [06 — Wi-Fi forced sleep](06_WifiForceSleep.ino) | `WiFi.forceSleepBegin(); delay(1)` | 20.826 | 0.016 | 6.872 |
+| [07 — Five-second delay in loop](07_delay_5s_in_loop.ino) | `delay(5000)` | 16.777 | 0.007 | 5.536 |
+| [08 — Five-second deep sleep from setup](08_deep_sleep_5s_setup.ino) | `ESP.deepSleep(5e6, WAKE_RF_DISABLED)` | 2.842 | 0.005 | 0.938 |
+| [09 — Five-second deep sleep with default RF wakeup](09_deep_sleep_5s_Radio_on.ino) | `ESP.deepSleep(5e6)` | 3.597 | 0.004 | 1.187 |
+| [10 — Automatic modem sleep with a five-second delay](10_modem_sleep_5s.ino) | `WiFi.setSleepMode(WIFI_MODEM_SLEEP); delay(5000)` | 16.804 | 0.003 | 5.545 |
 
 Mean current and energy are averages across captures. SD is the sample standard deviation of capture mean currents; energy is estimated per 100 s capture.
 
 ## 01 — Empty
 
-[Sketch](01_empty/01_empty.ino). Empty `setup()` and `loop()`. Arduino runtime remains active.
+[Sketch](01_empty.ino). Empty `setup()` and `loop()`. Arduino runtime remains active.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -29,7 +29,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 02 — Wi-Fi off
 
-[Sketch](02_wifi_off/02_wifi_off.ino). Calls `WiFi.persistent(false)` and `WiFi.mode(WIFI_OFF)`.
+[Sketch](02_wifi_off.ino). Calls `WiFi.persistent(false)` and `WiFi.mode(WIFI_OFF)`.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -39,7 +39,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 03 — Serial off
 
-[Sketch](03_serial_off/03_serial_off.ino). Calls `Serial.end()` and `Serial1.end()`. Boot-ROM output precedes `setup()` and is unaffected.
+[Sketch](03_serial_off.ino). Calls `Serial.end()` and `Serial1.end()`. Boot-ROM output precedes `setup()` and is unaffected.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -49,7 +49,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 04 — Wi-Fi and Serial off
 
-[Sketch](04_wifi_and_serial_off/04_wifi_and_serial_off.ino). Combines scenario 02 with `Serial.end()` and `Serial1.end()`.
+[Sketch](04_wifi_and_serial_off.ino). Combines scenario 02 with `Serial.end()` and `Serial1.end()`.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -59,7 +59,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 05 — RF disabled
 
-[Sketch](05_RF_disabled/05_RF_disabled.ino). Selects `RF_MODE(RF_DISABLED)` before SDK RF initialization; `setup()` and `loop()` are empty.
+[Sketch](05_RF_disabled.ino). Selects `RF_MODE(RF_DISABLED)` before SDK RF initialization; `setup()` and `loop()` are empty.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -69,7 +69,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 06 — Wi-Fi forced sleep
 
-[Sketch](06_WifiForceSleep/06_WifiForceSleep.ino). Calls `WiFi.forceSleepBegin()` and `delay(1)` in `setup()`. CPU continues through an empty `loop()`.
+[Sketch](06_WifiForceSleep.ino). Calls `WiFi.forceSleepBegin()` and `delay(1)` in `setup()`. CPU continues through an empty `loop()`.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -79,7 +79,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 07 — Five-second delay in loop
 
-[Sketch](07_delay_5s_in_loop/07_delay_5s_in_loop.ino). Empty `setup()`; `delay(5000)` on every loop iteration.
+[Sketch](07_delay_5s_in_loop.ino). Empty `setup()`; `delay(5000)` on every loop iteration.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -89,7 +89,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 08 — Five-second deep sleep from setup
 
-[Sketch](08_deep_sleep_5s_setup/08_deep_sleep_5s_setup.ino). Calls `ESP.deepSleep(5e6, WAKE_RF_DISABLED)` in `setup()`: five-second sleep, restart with RF disabled, then sleep again. Timed wakeup requires **D0 / GPIO16 → RST**.
+[Sketch](08_deep_sleep_5s_setup.ino). Calls `ESP.deepSleep(5e6, WAKE_RF_DISABLED)` in `setup()`: five-second sleep, restart with RF disabled, then sleep again. Timed wakeup requires **D0 / GPIO16 → RST**.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -99,7 +99,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 09 — Five-second deep sleep with default RF wakeup
 
-[Sketch](09_deep_sleep_5s_Radio_on/09_deep_sleep_5s_Radio_on.ino). Same cycle as 08, using `ESP.deepSleep(5e6)` with `RF_DEFAULT`. RF initialization on wakeup follows SDK configuration; radio remains off during deep sleep. Timed wakeup requires **D0 / GPIO16 → RST**.
+[Sketch](09_deep_sleep_5s_Radio_on.ino). Same cycle as 08, using `ESP.deepSleep(5e6)` with `RF_DEFAULT`. RF initialization on wakeup follows SDK configuration; radio remains off during deep sleep. Timed wakeup requires **D0 / GPIO16 → RST**.
 
 | Current traces | Summary statistics |
 | --- | --- |
@@ -109,7 +109,7 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 ## 10 — Automatic modem sleep with a five-second delay
 
-[Sketch](10_modem_sleep_5s/10_modem_sleep_5s.ino). Calls `WiFi.setSleepMode(WIFI_MODEM_SLEEP)` in `setup()` and `delay(5000)` in `loop()`. No access-point connection; five seconds is the loop delay, not a fixed radio-sleep interval.
+[Sketch](10_modem_sleep_5s.ino). Calls `WiFi.setSleepMode(WIFI_MODEM_SLEEP)` in `setup()` and `delay(5000)` in `loop()`. No access-point connection; five seconds is the loop delay, not a fixed radio-sleep interval.
 
 | Current traces | Summary statistics |
 | --- | --- |
