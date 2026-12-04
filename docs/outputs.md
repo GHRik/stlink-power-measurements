@@ -26,7 +26,7 @@ When `--controller` is used, each repeat also contains `controller.log` (stdout/
 Run from the repository root; replace the example path with your saved session:
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.stlink_measure analyze --root results/no_code_20261114_183000_123456
+.\.venv\Scripts\python.exe -m src.cli.stlink_measure analyze --root results/no_code_20261114_183000_123456
 ```
 
 Append `--from-s 4 --to-s 8` to select a time window. Reports and plots are regenerated; raw sample CSV files are preserved.

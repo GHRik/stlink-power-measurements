@@ -22,18 +22,20 @@ For **NodeMCU**, connect STLINK OUT to **3V3**. For **Raspberry Pi Pico 2 W**, c
 | `--repeats` | 10 independent captures |
 | `--seconds` | 100 seconds per capture |
 | `--hz` | 1000 samples/second |
+| `--trigger-delay-ms` | 0 ms; STLINK acquisition delay after target power-on (1 ms resolution, maximum 16383 ms) |
 | `--voltage` | 3.3 V |
 | `--warmup-seconds` | 180 seconds with OUT enabled before the series; `0` skips the delay |
 | `--off-seconds` | 1 second with target power off before acquisition |
-| `--controller` | Optional Python script running during each capture; [example and interface](../automation/controllers/README.md) |
+| `--controller` | Optional Python script running during each capture; [example and interface](../src/controllers/README.md) |
 
 Change `--name` and `--notes` to match the flashed sketch. Keep voltage and sampling frequency identical across comparisons.
 
-Optional actions during acquisition: [measurement controllers](../automation/controllers/README.md). Sequential upload and board selection: [automation](../automation/README.md).
+
+Optional actions during acquisition: [measurement controllers](../src/controllers/README.md), shared by CLI, Standalone and HIL. Sequential upload and board selection: [HIL GUI documentation](../src/gui/hil/README.md).
 
 ## Warm-up, calibration, and temperature
 
-**180 s warm-up → calibration with OUT enabled → target power-off → capture from power-on.** Meter temperature is recorded before calibration, before capture, and after capture. Measurements include startup peaks.
+**180 s warm-up → calibration with OUT enabled → target power-off → capture after the configured trigger delay.** Meter temperature is recorded before calibration, before capture, and after capture. Set trigger delay to 0 ms to include startup peaks from the earliest acquisition point.
 
 
 ST recommends leaving **OUT enabled for several minutes before measurement** to limit the effects of meter heating and automatic calibration. The firmware automatically calibrates after a change in the OUT voltage setting or a temperature shift greater than 5°C since the previous calibration. See [ST UM3291, section 2.3, tables 26–27](https://www.st.com/resource/en/user_manual/um3291-getting-started-with-stlinkv3pwr-firmware-stmicroelectronics.pdf#page=11).
@@ -51,10 +53,10 @@ Before each repeat:
 1. Read meter temperature, enable OUT (AUX stays off), and wait one second. The target runs during calibration preparation.
 2. Send `calib` with OUT enabled, allowing up to 30 seconds for acknowledgement. On tested firmware V4.J7.B3.P6, requesting calibration with OUT off returns `error calib`.
 3. Drain trailing firmware messages for one second, check `status`, and read fresh temperature using `temp degc refresh`.
-4. Turn OUT off and wait `--off-seconds` (default: 1), then start acquisition with automatic OUT power-on.
+4. Turn OUT off and wait `--off-seconds` (default: 1), then start acquisition with automatic OUT power-on and the configured `--trigger-delay-ms` (default: 0).
 5. Capture the requested samples, stop acquisition, and read fresh temperature again.
 
-Only the target's OUT supply is switched off; the STLINK remains powered over USB. The recorded window **includes target startup after power-on**, including startup current peaks, as well as subsequent deep-sleep wakeups. The target must not receive power from its own USB connection or another source.
+Only the target's OUT supply is switched off; the STLINK remains powered over USB. The recorded window starts after the configured trigger delay. A nonzero delay excludes that initial interval from saved samples; use 0 ms when startup transients must be captured from the earliest acquisition point. The target must not receive power from its own USB connection or another source.
 
 Each repeat's `metadata.json` stores `temperature_before_calibration_C`, `temperature_before_C`, `temperature_after_C`, and the calibration acknowledgement/status. These are **meter temperatures**, not target temperatures. An acknowledgement and an `ok` status are the readiness checks used by the script; they do not independently prove thermal stability.
 
