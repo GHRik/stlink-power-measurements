@@ -1,0 +1,2122 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HIL testbench</title>
+  <link rel="icon" type="image/png" href="assets/stlink.png">
+  <link rel="stylesheet" href="modes.css">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="sketch-queue.css">
+  <link rel="stylesheet" href="busy.css">
+  <link rel="stylesheet" href="live-current.css">
+  <style>
+    :root {
+      --instrument-font: "Cascadia Mono", "Consolas", "Liberation Mono", monospace;
+      --grid-color: #74869d18;
+      --panel-border: #a8b5c5;
+    }
+    :root[data-theme="dark"] {
+      --grid-color: #91abc415;
+      --panel-border: #43566e;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eef2f6;
+      color: #172538;
+      font: 14px var(--instrument-font);
+    }
+    main {
+      max-width: 1440px;
+      margin: auto;
+      padding: 36px 24px;
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -.6px;
+    }
+    p {
+      color: #5c6c80;
+      margin: 0 0 24px;
+      line-height: 1.6;
+    }
+    .badge {
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 6px 12px;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+    :root { color-scheme: light; }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    #demo-mode {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border: 2px solid #ffb52e;
+      background: #713300;
+      color: #fff4cf;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      animation: demo-mode-pulse 1.8s ease-in-out infinite;
+    }
+    #demo-mode::before {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffd166;
+      box-shadow: 0 0 8px #ffb52e;
+    }
+    @keyframes demo-mode-pulse {
+      0%, 100% { box-shadow: 0 0 3px #ffb52e66; }
+      50% { box-shadow: 0 0 18px #ffb52ecc, inset 0 0 10px #ffb52e44; }
+    }
+    .theme-switch {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+    }
+    .theme-button {
+      padding: 6px 12px;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font: 12px var(--instrument-font);
+    }
+    .theme-button[aria-pressed="true"] {
+      background: #172538;
+      color: white;
+    }
+    .theme-button:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    [data-theme="dark"] body { background: #101722; color: #e4eaf2; }
+    [data-theme="dark"] .diagram-viewport { background: #151e2b; border-color: #36465b; }
+    [data-theme="dark"] .device-card { background: #202c3c; border-color: #43536a; }
+    [data-theme="dark"] p,
+    [data-theme="dark"] .device-card small,
+    [data-theme="dark"] .device-card label,
+    [data-theme="dark"] .state-toggle,
+    [data-theme="dark"] .sketch,
+    [data-theme="dark"] .wiring-legend { color: #adbbce; }
+    [data-theme="dark"] svg text { fill: #adbbce; }
+    [data-theme="dark"] select,
+    [data-theme="dark"] .measurement-fields input,
+    [data-theme="dark"] .sketch::file-selector-button {
+      background: #162131;
+      color: #e4eaf2;
+      border-color: #52647d;
+    }
+    [data-theme="dark"] .power-meter,
+    [data-theme="dark"] .measurement-settings { background: #39252d; border-top-color: #e57379; }
+    [data-theme="dark"] .dut-position-1 { background: #512b85; border-color: #b895ff; }
+    [data-theme="dark"] .dut-position-2 { background: #075568; border-color: #49d4ea; }
+    [data-theme="dark"] .dut-position-3 { background: #7a2856; border-color: #ff95cc; }
+    [data-theme="dark"] .dut small,
+    [data-theme="dark"] .dut label { color: #f0eafa; }
+    [data-theme="dark"] .relay { background: #20392e; border-top-color: #59b78e; }
+    [data-theme="dark"] .upload-hub { background: #21354e; border-top-color: #64a3e4; }
+    [data-theme="dark"] .relay-contacts { background: #382e22; border-color: #896842; }
+    [data-theme="dark"] .relay-channel { color: #efbd82; border-bottom-color: #695139; }
+    [data-theme="dark"] .external-power { background: #3a341e; border-color: #bd9b33; }
+    [data-theme="dark"] .external-power-symbol { color: #f1c232; }
+    [data-theme="dark"] .badge,
+    [data-theme="dark"] .theme-switch { border-color: #52647d; }
+    [data-theme="dark"] .theme-button[aria-pressed="true"] { background: #dce7f5; color: #172538; }
+    [data-theme="dark"] .add-profile { color: #85b9f0; }
+    [data-theme="dark"] .field-help summary { color: #c4d3e5; border-color: #8b9db5; }
+    [data-theme="dark"] #status.error { color: #ff9494; }
+    .relay-settings {
+      margin-top: 14px;
+    }
+    .relay-settings select {
+      width: 100%;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .diagram-viewport {
+      overflow-x: auto;
+      border: 1px solid #d7dfe9;
+      border-radius: 3px;
+      background: white;
+    }
+    .wiring-diagram {
+      position: relative;
+      width: 1360px;
+      height: 1280px;
+      margin: auto;
+    }
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .usb {
+      stroke: #8695aa;
+      stroke-width: 3;
+      fill: none;
+    }
+    .upload {
+      stroke-dasharray: 7 5;
+    }
+    .power {
+      stroke: #d67b22;
+      stroke-width: 4;
+      fill: none;
+    }
+    .flow-dot {
+      stroke: white;
+      stroke-width: 1;
+    }
+    .wiring-connections path {
+      stroke: #b5bdc8;
+      transition: stroke 180ms ease, filter 180ms ease;
+    }
+    .wiring-connections path.is-active {
+      stroke: var(--connection-color);
+      filter: drop-shadow(0 0 3px var(--connection-color));
+    }
+    .wiring-connections path.external-power-wire {
+      stroke: #d4a017;
+      stroke-width: 3;
+      fill: none;
+      animation: external-power-pulse 2s ease-in-out infinite;
+    }
+    @keyframes external-power-pulse {
+      0%, 100% {
+        stroke: #d4a017;
+        filter: drop-shadow(0 0 2px #e9b626);
+      }
+      50% {
+        stroke: #f1c232;
+        filter: drop-shadow(0 0 7px #f1c232);
+      }
+    }
+    .external-power {
+      left: 24px;
+      top: 405px;
+      width: 155px;
+      border-color: #e2ba40;
+      background: #fff7cf;
+    }
+    .external-power-symbol {
+      display: block;
+      margin-bottom: 8px;
+      color: #ad7c00;
+      font-size: 28px;
+      line-height: 1;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #demo-mode { animation: none; }
+      .flow-dot { display: none; }
+      .wiring-connections path.external-power-wire {
+        animation: none;
+        filter: drop-shadow(0 0 3px #e9b626);
+      }
+    }
+    svg text {
+      font: 12px var(--instrument-font);
+      fill: #65758b;
+    }
+    .device-card {
+      position: absolute;
+      width: 190px;
+      padding: 17px;
+      border: 1px solid #d3dce7;
+      border-radius: 3px;
+      background: #fff;
+      box-shadow: 3px 3px 0 #1725380d;
+    }
+    .device-card strong {
+      display: block;
+      font-size: 15px;
+    }
+    .device-card small {
+      display: block;
+      color: #65758b;
+      font-size: 12px;
+      margin: 5px 0 12px;
+    }
+    .device-card label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #65758b;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+    }
+    select {
+      width: 100%;
+      padding: 9px;
+      border-radius: 3px;
+      border: 1px solid #c4cfdd;
+      background: #f8fafc;
+      color: #172538;
+      font: inherit;
+    }
+    select:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    .add-profile {
+      display: inline-block;
+      margin-top: 7px;
+      color: #3479c3;
+      font-size: 12px;
+      text-decoration: none;
+    }
+    .add-profile:hover {
+      text-decoration: underline;
+    }
+    .sketch-label {
+      margin-top: 12px;
+    }
+    .sketch {
+      width: 100%;
+      font: 12px var(--instrument-font);
+      color: #65758b;
+    }
+    .sketch::file-selector-button {
+      display: block;
+      margin-bottom: 6px;
+      padding: 7px 10px;
+      border: 1px solid #c4cfdd;
+      border-radius: 3px;
+      background: #f8fafc;
+      color: #172538;
+      cursor: pointer;
+    }
+    .sketch:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    .native-file-picker {
+      display: grid;
+      gap: 6px;
+    }
+    .native-file-picker button {
+      justify-self: start;
+      padding: 7px 10px;
+      border: 1px solid #8695aa;
+      border-radius: 3px;
+      background: transparent;
+      color: inherit;
+      font: 12px var(--instrument-font);
+      cursor: pointer;
+    }
+    .native-file-picker button:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    .live-choice { position: relative; }
+    .device-card.choosing-device, .meter-stack:has(.choosing-device) { z-index: 30; }
+    .live-choice-button {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #8695aa;
+      border-bottom-width: 2px;
+      border-radius: 3px;
+      background: #f8fafc;
+      color: #172538;
+      font: 12px var(--instrument-font);
+    }
+    .live-choice-button { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .live-choice-button::after { content: ' ▾'; }
+    .live-choice-button {
+      width: 100%;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .live-choice-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      z-index: 40;
+      width: max(100%, 320px);
+      max-height: 230px;
+      overflow: auto;
+      border: 1px solid #8695aa;
+      background: #f8fafc;
+      color: #172538;
+      box-shadow: 3px 3px 0 #17253820;
+    }
+    .live-choice-option { display: block; width: 100%; padding: 10px; border: 0; background: transparent; color: inherit; font: 12px var(--instrument-font); text-align: left; cursor: pointer; }
+    .live-choice-option:hover, .live-choice-option:focus-visible { background: #dce7f5; outline: none; }
+    .live-choice-message { padding: 10px; font-size: 12px; }
+    [data-theme="dark"] .live-choice-button,
+    [data-theme="dark"] .live-choice-menu { background: #162131; color: #e4eaf2; border-color: #52647d; }
+    [data-theme="dark"] .live-choice-option:hover,
+    [data-theme="dark"] .live-choice-option:focus-visible { background: #304763; }
+    .live-choice-button:focus-visible { outline: 3px solid #a8cefc; outline-offset: 2px; }
+    .selected-file-path {
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+    .run {
+      width: 100%;
+      border: 0;
+      border-radius: 3px;
+      padding: 9px;
+      background: #24745f;
+      color: white;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .run:hover {
+      background: #195b49;
+    }
+    .run:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    .stop {
+      margin-top: 8px;
+      background: #b83232;
+    }
+    .stop:hover {
+      background: #922626;
+    }
+    button:disabled, select:disabled, input:disabled,
+    [aria-disabled="true"] {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+    .pc {
+      left: 24px;
+      top: 1000px;
+      width: 300px;
+    }
+    .test-details {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .test-details input, .test-details textarea {
+      width: 100%;
+      border: 1px solid #8695aa;
+      border-bottom-width: 2px;
+      border-radius: 3px;
+      padding: 9px;
+      background: #f8fafc;
+      color: #172538;
+      font: 12px var(--instrument-font);
+    }
+    .test-details textarea {
+      resize: vertical;
+      min-height: 78px;
+    }
+    .capture-log {
+      margin-top: 20px;
+      padding: 16px;
+      border: 1px solid var(--panel-border);
+    }
+    .capture-log h2 { margin: 0 0 12px; font-size: 14px; }
+    #run-time { margin: 12px 0; font-size: clamp(22px, 2.5vw, 32px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; color: #172538; }
+    [data-theme="dark"] #run-time { color: #e4eaf2; }
+    #run-stage { font-size: 20px; font-weight: 700; }
+    #run-stage-time { font-size: 24px; font-weight: 700; color: #e09b32; font-variant-numeric: tabular-nums; }
+    #run-done { list-style: none; padding: 0; }
+    #run-done li { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+    #run-done li > strong { flex-basis: 100%; }
+    .stage-badge { padding: 8px 12px; border: 1px solid; border-radius: 4px; font-weight: 700; }
+    .stage-done { color: #167545; background: #d8f5e4; }
+    .stage-running { color: #523500; background: #ffda78; box-shadow: 0 0 10px #ffbd4266; }
+    .stage-pending { color: #67778a; background: #e9edf3; }
+    #capture-log > summary { cursor: pointer; font-weight: 700; }
+    #capture-log[open] > summary { margin-bottom: 12px; }
+    .capture-log pre {
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 0;
+      font: 12px var(--instrument-font);
+      line-height: 1.6;
+    }
+    .test-details input:focus-visible, .test-details textarea:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    [data-theme="dark"] .test-details input,
+    [data-theme="dark"] .test-details textarea {
+      background: #162131;
+      color: #e4eaf2;
+      border-color: #52647d;
+    }
+    .primary-hub {
+      left: 140px;
+      top: 577px;
+      width: 190px;
+    }
+    .hub-ports {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .state-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      padding: 5px 0;
+      border: 0;
+      background: transparent;
+      color: #65758b;
+      font: 11px var(--instrument-font);
+      text-align: left;
+      cursor: pointer;
+    }
+    .port-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+    }
+    .port-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9aa6b5;
+    }
+    .state-toggle[aria-pressed="true"] .port-led {
+      background: #24a778;
+      box-shadow: 0 0 6px #24a77870;
+    }
+    .state-toggle:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    .meter-stack {
+      position: absolute;
+      left: 405px;
+      top: 195px;
+      width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+    .meter-stack > .device-card {
+      position: relative;
+      left: auto;
+      top: auto;
+      width: 100%;
+      box-shadow: none;
+    }
+    .controller-card {
+      border-color: #c84f55;
+      background: #fff4f4;
+      border-radius: 3px;
+    }
+    .controller-card::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      height: 30px;
+      width: 3px;
+      transform: translateX(-50%);
+      background: #b5bdc8;
+      transition: background 180ms ease, box-shadow 180ms ease;
+    }
+    .meter-stack.has-controller .controller-card::after {
+      background: #c84f55;
+      box-shadow: 0 0 6px #c84f5580;
+    }
+    [data-theme="dark"] .meter-stack.has-controller .controller-card::after {
+      background: #e57379;
+      box-shadow: 0 0 6px #e5737980;
+    }
+    [data-theme="dark"] .controller-card {
+      background: #39252d;
+      border-color: #e57379;
+    }
+    .meter-stack .power-meter {
+      border-radius: 3px;
+    }
+    .power-meter {
+      border-top: 3px solid #c84f55;
+      background: #fff4f4;
+    }
+    .measurement-settings {
+      left: 24px;
+      top: 40px;
+      width: 310px;
+      border-top: 3px solid #c84f55;
+      background: #fff4f4;
+    }
+    .measurement-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .controller-script-field {
+      margin: 0;
+    }
+    .measurement-fields input {
+      width: 100%;
+      padding: 9px;
+      border-radius: 3px;
+      border: 1px solid #c4cfdd;
+      background: #f8fafc;
+      color: #172538;
+      font: inherit;
+    }
+    .measurement-fields input:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    .field-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .field-heading label {
+      margin: 2px 0 0;
+    }
+    .field-help {
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .field-help summary {
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      border: 1px solid #8695aa;
+      border-radius: 50%;
+      color: #52667f;
+      font: 600 11px Georgia, serif;
+      cursor: pointer;
+      list-style: none;
+    }
+    .field-help summary::-webkit-details-marker {
+      display: none;
+    }
+    .field-help summary:focus-visible {
+      outline: 3px solid #a8cefc;
+      outline-offset: 2px;
+    }
+    .field-help .help-text {
+      position: absolute;
+      top: 23px;
+      left: 0;
+      z-index: 10;
+      width: 235px;
+      padding: 12px;
+      border: 1px solid #c4cfdd;
+      border-radius: 3px;
+      background: #172538;
+      color: white;
+      font-size: 12px;
+      line-height: 1.5;
+      box-shadow: 0 4px 14px #17253826;
+    }
+    .relay {
+      left: 405px;
+      top: 535px;
+      border-top: 3px solid #29876a;
+      background: #f1faf5;
+    }
+    .upload-hub {
+      left: 405px;
+      top: 780px;
+      border-top: 3px solid #3479c3;
+      background: #f0f6ff;
+    }
+    .dut {
+      left: 1040px;
+      width: 260px;
+      border-top-width: 3px;
+    }
+    .dut-position-1 {
+      top: 40px;
+      border-color: #7340bb;
+      background: #d9baf5;
+    }
+    .dut-position-2 {
+      top: 460px;
+      border-color: #087f96;
+      background: #8cdae7;
+    }
+    .dut-position-3 {
+      top: 880px;
+      border-color: #ae386f;
+      background: #f0acd0;
+    }
+    .dut small,
+    .dut label {
+      color: #283449;
+    }
+    .relay-contacts {
+      left: 670px;
+      top: 521px;
+      width: 175px;
+      background: #fff9f1;
+      border-color: #e9cda7;
+    }
+    .relay-channel {
+      padding: 9px 0;
+      color: #a45913;
+      font-size: 12px;
+      border-bottom: 1px solid #efdcc3;
+    }
+    .relay-channel:last-child {
+      border: 0;
+    }
+    .connection-row { display: flex; align-items: center; gap: 6px; }
+    .connection-row .channel-mapping { flex: 0 0 45px; width: 45px; padding: 6px 14px 6px 5px; font-size: 12px; background-position: right 4px center; }
+    .connection-row .state-toggle { flex: 1; min-width: 0; }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      align-items: center;
+      margin: 18px 0;
+      color: #65758b;
+      font-size: 12px;
+    }
+    .key::before {
+      content: '';
+      display: inline-block;
+      width: 28px;
+      border-top: 2px solid #8695aa;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    .key.dashed::before {
+      border-top-style: dashed;
+    }
+    .key.orange::before {
+      border-color: #d67b22;
+      border-top-width: 3px;
+    }
+    #status {
+      min-height: 24px;
+      font-size: 13px;
+    }
+    #status.error {
+      color: #b83232;
+    }
+    #critical-alert-dialog {
+      width: min(560px, calc(100vw - 36px));
+      max-height: 82vh;
+      padding: 24px;
+      overflow: auto;
+      border: 1px solid #bd6262;
+      border-top: 5px solid #c23e3e;
+      border-radius: 8px;
+      color: #182436;
+      background: #fff;
+      box-shadow: 0 18px 60px #0007;
+    }
+    #critical-alert-dialog::backdrop { background: #091321b8; }
+    #critical-alert-dialog h2 { margin: 0 0 10px; font-size: 22px; }
+    #critical-alert-dialog p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #critical-alert-dialog form { display: flex; justify-content: flex-end; margin-top: 22px; }
+    #critical-alert-dialog button {
+      min-width: 100px;
+      padding: 9px 20px;
+      border: 0;
+      border-radius: 4px;
+      color: #fff;
+      background: #a92e34;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    [data-theme="dark"] #critical-alert-dialog { color: #f3e8e8; background: #202a39; border-color: #9c5156; }
+    /* Instrument-panel finish: chassis, terminal typography and tactile controls. */
+    .page-header {
+      border-bottom: 2px solid var(--panel-border);
+      margin-bottom: 24px;
+    }
+    h1 {
+      letter-spacing: -1px;
+      font-weight: 700;
+    }
+    .badge {
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 10px;
+    }
+    .diagram-viewport,
+    :root[data-theme="dark"] .diagram-viewport {
+      border: 2px solid var(--panel-border);
+      background-image:
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .device-card {
+      border-width: 2px;
+      border-top-width: 4px;
+    }
+    .device-card strong {
+      font-size: 14px;
+      letter-spacing: -.4px;
+    }
+    .device-card small {
+      font-size: 11px;
+    }
+    select, .measurement-fields input {
+      border-bottom-width: 2px;
+      font-size: 13px;
+      box-shadow: inset 0 1px 2px #0000000a;
+    }
+    select {
+      appearance: none;
+      padding-right: 27px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238695aa' stroke-width='2'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+    }
+    :root[data-theme="dark"] select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b8c9df' stroke-width='2'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+    }
+    .run, .theme-button, .sketch::file-selector-button {
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      font-weight: 600;
+    }
+    .run {
+      border: 1px solid #00000025;
+      border-bottom-width: 3px;
+    }
+    .run:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .theme-switch {
+      border-radius: 3px;
+      border-color: var(--panel-border);
+    }
+    #status {
+      border-top: 1px dashed var(--panel-border);
+      padding-top: 12px;
+    }
+    @media (max-width: 600px) {
+      main {
+        padding: 22px 12px;
+      }
+      header {
+        display: block;
+      }
+      .badge {
+        display: inline-block;
+        margin-bottom: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="testbench-page">
+    <header class="page-header">
+      <div class="page-intro">
+        <h1>Power measurement testbench</h1>
+        <p>Assign serial ports to the meter, relay controller and boards.</p>
+      </div>
+      <div class="header-actions">
+        <div class="theme-switch" role="group" aria-label="Color theme">
+          <button class="theme-button" type="button" data-theme-choice="light" aria-pressed="true">☀ Light</button>
+          <button class="theme-button" type="button" data-theme-choice="dark" aria-pressed="false">☾ Dark</button>
+        </div>
+        <span class="badge" id="demo-mode" hidden>DEMO MODE</span>
+      </div>
+    </header>
+    <nav class="layout-tabs" aria-label="Testbench layout">
+      <button type="button" data-layout="standalone" aria-pressed="true">StandAlone</button>
+      <button type="button" data-layout="one-hub" aria-pressed="false">One hub</button>
+      <button type="button" data-layout="one-relay" aria-pressed="false">One relay</button>
+      <button type="button" data-layout="hil" aria-pressed="false">HIL</button>
+    </nav>
+    <div class="diagram-viewport" tabindex="0" role="region" aria-label="HIL wiring diagram; scroll horizontally on smaller screens">
+      <div class="wiring-diagram">
+        <!-- USB, relay control and switched measurement wiring. -->
+        <svg class="wiring-connections" viewBox="0 0 1360 1280" aria-hidden="true">
+          <path class="external-power-wire" d="M179 465 H240 V577"/>
+          <path class="usb" d="M118 768 H130 V610 H140"/>
+          <path class="usb" d="M330 680 H350 V430 H405"/>
+          <path class="usb" d="M330 715 H370 V610 H405"/>
+          <path class="usb" d="M330 750 H390 V813 H405"/>
+          <text id="pc-usb-label" x="8" y="690" style="font-size: 10px">USB - Data line only</text>
+          <path class="usb" d="M595 610 H670"/>
+          <text id="relay-control-label" x="611" y="599">Control</text>
+          <text id="hub-power-label" hidden>USB · 5 V power</text>
+          <text id="hub-data-label" hidden>USB · data</text>
+          <path class="power" d="M595 420 H745 V521"/>
+          <text id="meter-output-label" x="610" y="408">OUT 3.3 V + GND</text>
+          <g data-dut="1">
+            <path class="power" d="M820 574 H900 V110 H1040"/>
+            <text class="dut-supply-label" x="830" y="562">3.3 V + GND</text>
+            <path class="usb upload" d="M595 948 H650 V915 H940 V175 H1040"/>
+          </g>
+          <g data-dut="2">
+            <path class="power" d="M820 610 H1040"/>
+            <path class="usb upload" d="M595 978 H965 V740 H1040"/>
+          </g>
+          <g data-dut="3">
+            <path class="power" d="M820 646 H875 V950 H1040"/>
+            <path class="usb upload" d="M595 1008 H990 V1015 H1040"/>
+          </g>
+          <text id="upload-label" x="640" y="1050">USB upload · ports 1 / 2 / 3</text>
+        </svg>
+        <!-- Host and upstream USB hub. -->
+        <div class="device-card external-power">
+          <span class="external-power-symbol" aria-hidden="true">⚡</span>
+          <strong>External power</strong>
+          <small>5 V DC · &gt;2 A</small>
+        </div>
+        <div class="device-card pc">
+          <strong>PC</strong>
+          <small>Host</small>
+          <div class="hil-usb-option" id="hil-usb-option" hidden>
+            <label><input id="hil-use-hub" type="checkbox" checked> Connect via USB HUB</label>
+          </div>
+          <div class="test-details">
+            <div class="device-field">
+              <label for="test-name">Test name</label>
+              <input id="test-name" name="test_name" type="text" placeholder="e.g. nodemcu_deep_sleep">
+            </div>
+            <div class="device-field">
+              <label for="test-description">Description (optional)</label>
+              <textarea id="test-description" name="description" rows="3" placeholder="Board, firmware and measurement conditions"></textarea>
+            </div>
+          </div>
+          <button class="run" id="run" type="button">Run</button>
+          <button class="run queue-run" id="run-queue" type="button">Run queue</button>
+          <button class="run stop" id="stop" type="button" hidden>STOP</button>
+        </div>
+        <div class="device-card primary-hub">
+          <strong>Hub 1</strong>
+          <small>YKUSH upstream hub</small>
+          <div class="device-field">
+            <label for="hub1-model">Hub model</label>
+            <select id="hub1-model">
+              <option value="">Select a model</option>
+              <option value="ykush">YKUSH</option>
+              <option value="ykush3">YKUSH3</option>
+              <option value="ykushxs">YKUSH XS</option>
+            </select>
+          </div>
+          <div class="device-field">
+            <label class="sketch-label" for="hub1-serial">Hub serial number</label>
+            <select id="hub1-serial"><option value="">Select a hub</option></select>
+          </div>
+          <div class="hub-ports" aria-label="Hub 1 output ports">
+            <button class="hub-port state-toggle" data-port="1" type="button" aria-pressed="true"><span>1 · STLINK</span><span class="port-indicator"><span class="port-state">ON</span><span class="port-led" aria-hidden="true"></span></span></button>
+            <button class="hub-port state-toggle" data-port="2" type="button" aria-pressed="true"><span>2 · Relay</span><span class="port-indicator"><span class="port-state">ON</span><span class="port-led" aria-hidden="true"></span></span></button>
+            <button class="hub-port state-toggle" data-port="3" type="button" aria-pressed="true"><span>3 · Hub 2</span><span class="port-indicator"><span class="port-state">ON</span><span class="port-led" aria-hidden="true"></span></span></button>
+          </div>
+        </div>
+        <!-- Meter, relay controller and switched upload hub. -->
+        <section class="device-card measurement-settings" aria-labelledby="measurement-settings-title">
+          <strong id="measurement-settings-title">Measurement configuration</strong>
+          <div class="measurement-fields">
+            <div class="device-field">
+              <div class="field-heading">
+                <label for="measurement-hz">Sampling rate [Hz]</label>
+                <details class="field-help">
+                  <summary aria-label="About Sampling rate [Hz]">i</summary>
+                  <span class="help-text">Number of current samples recorded per second. Higher rates resolve shorter events and produce larger files.</span>
+                </details>
+              </div>
+              <select id="measurement-hz" name="hz">
+                <option value="1">1</option><option value="2">2</option><option value="5">5</option><option value="10">10</option>
+                <option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="200">200</option>
+                <option value="500">500</option><option value="1000" selected>1k</option><option value="2000">2k</option>
+                <option value="5000">5k</option><option value="10000">10k</option><option value="20000">20k</option>
+              </select>
+            </div>
+            <div class="device-field">
+              <div class="field-heading">
+                <label for="measurement-seconds">Capture time [s]</label>
+                <details class="field-help">
+                  <summary aria-label="About Capture time [s]">i</summary>
+                  <span class="help-text">Duration of each independent capture, up to 3600 seconds. Duration multiplied by sampling rate must give a whole number of samples.</span>
+                </details>
+              </div>
+              <input id="measurement-seconds" name="seconds" type="number" min="0.00005" max="3600" step="any" value="100">
+            </div>
+            <div class="device-field">
+              <div class="field-heading">
+                <label for="measurement-repeats">Repeats</label>
+                <details class="field-help">
+                  <summary aria-label="About Repeats">i</summary>
+                  <span class="help-text">Number of independent captures per board. Each repeat includes calibration and a target power cycle.</span>
+                </details>
+              </div>
+              <input id="measurement-repeats" name="repeats" type="number" min="1" step="1" value="10">
+            </div>
+            <div class="device-field">
+              <div class="field-heading">
+                <label for="measurement-voltage">OUT voltage [V]</label>
+                <details class="field-help">
+                  <summary aria-label="About OUT voltage [V]">i</summary>
+                  <span class="help-text">Voltage supplied by STLINK OUT to the board: 1.6 to 3.6 V in 0.1 V steps. Choose a voltage suitable for the board supply input.</span>
+                </details>
+              </div>
+              <input id="measurement-voltage" name="voltage" type="number" min="1.6" max="3.6" step="0.1" value="3.3">
+            </div>
+            <div class="device-field">
+              <div class="field-heading">
+                <label for="measurement-warmup">Warm-up [s]</label>
+                <details class="field-help">
+                  <summary aria-label="About Warm-up [s]">i</summary>
+                  <span class="help-text">Time with OUT powered before the measurement series for each board. The board runs during warm-up. Set 0 to skip; maximum 3600 seconds.</span>
+                </details>
+              </div>
+              <input id="measurement-warmup" name="warmup_seconds" type="number" min="0" max="3600" step="any" value="180" title="OUT stays powered during warm-up before the series.">
+            </div>
+            <div class="device-field">
+              <div class="field-heading">
+                <label for="measurement-trigger-delay">Trigger delay [ms]</label>
+                <details class="field-help">
+                  <summary aria-label="About Trigger delay [ms]">i</summary>
+                  <span class="help-text">Delay after STLINK OUT powers on before current acquisition starts. STLINK resolution is 1 ms; 0 starts acquisition without an added delay.</span>
+                </details>
+              </div>
+              <input id="measurement-trigger-delay" name="trigger_delay_ms" type="number" min="0" max="16383" step="1" value="0" title="Delay between target power-on and acquisition, in milliseconds.">
+            </div>
+
+          </div>
+          <small id="measurement-estimate" aria-live="polite">Estimate measurement time: 0min 0sec</small>
+        </section>
+        <div class="meter-stack">
+          <section class="device-card controller-card" aria-label="Controller script">
+            <div class="device-field controller-script-field">
+              <div class="field-heading">
+                <label for="measurement-controller">Controller script (optional)</label>
+                <details class="field-help">
+                  <summary aria-label="About controller script">i</summary>
+                  <span class="help-text">Runs during each acquisition, after warm-up and calibration. Stops when acquisition ends. Leave empty to capture without a controller.</span>
+                </details>
+              </div>
+              <input class="sketch" id="measurement-controller" name="controller" type="file" accept=".py">
+            </div>
+          </section>
+          <section class="device-card power-meter">
+            <strong>STLINK-V3PWR</strong>
+            <small>Current measurement</small>
+
+            <div class="device-field">
+              <label for="meter-port">SMU port</label>
+              <select id="meter-port" data-default="COM18"></select>
+            </div>
+            <button class="state-toggle" id="meter-output" type="button" aria-pressed="false">
+              <span id="meter-output-voltage">OUT 3.3 V + GND</span>
+              <span class="port-indicator">
+                <span class="port-state">OFF</span>
+                <span class="port-led" aria-hidden="true"></span>
+              </span>
+            </button>
+          </section>
+        </div>
+        <section class="device-card relay">
+          <strong>Relay controller</strong>
+          <small>USB relay module</small>
+          <div class="device-field">
+            <label for="relay-model">Relay model</label>
+            <select id="relay-model">
+              <option value="numato">Numato</option>
+              <option value="lcus2">LCUS-2</option>
+            </select>
+          </div>
+          <div class="device-field">
+            <label for="relay-port">Control port</label>
+            <select id="relay-port" data-default="COM19"></select>
+          </div>
+        </section>
+        <div class="device-card upload-hub">
+          <strong>Hub 2</strong>
+          <small>Switched USB ports 1–3</small>
+          <div class="device-field">
+            <label for="hub-model">Hub model</label>
+            <select id="hub-model">
+              <option value="">Select a model</option>
+              <option value="ykush">YKUSH</option>
+              <option value="ykush3">YKUSH3</option>
+              <option value="ykushxs">YKUSH XS</option>
+            </select>
+          </div>
+          <div class="device-field hub-discovery-field">
+            <label class="sketch-label" for="hub-serial">Hub serial number</label>
+            <select id="hub-serial"><option value="">Select a hub</option></select>
+          </div>
+          <div class="hub-ports" aria-label="Hub 2 output ports">
+            <button class="hub-port state-toggle" data-port="1" type="button" aria-pressed="false"><span>1 · DUT 1</span><span class="port-indicator"><span class="port-state">OFF</span><span class="port-led" aria-hidden="true"></span></span></button>
+            <button class="hub-port state-toggle" data-port="2" type="button" aria-pressed="false"><span>2 · DUT 2</span><span class="port-indicator"><span class="port-state">OFF</span><span class="port-led" aria-hidden="true"></span></span></button>
+            <button class="hub-port state-toggle" data-port="3" type="button" aria-pressed="false"><span>3 · DUT 3</span><span class="port-indicator"><span class="port-state">OFF</span><span class="port-led" aria-hidden="true"></span></span></button>
+          </div>
+        </div>
+        <!-- Relay channel count controls DUT cards and wiring visibility. -->
+        <div class="device-card relay-contacts">
+          <strong>Relay contacts</strong>
+          <div class="relay-settings">
+            <div class="device-field">
+              <label for="relay-count">Relay channels</label>
+              <select id="relay-count">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+              </select>
+            </div>
+          </div>
+          <button class="relay-channel state-toggle" data-channel="3" type="button" aria-pressed="false">
+            <span>1 → DUT 1</span>
+            <span class="port-indicator">
+              <span class="port-state">OFF</span>
+              <span class="port-led" aria-hidden="true"></span>
+            </span>
+          </button>
+          <button class="relay-channel state-toggle" data-channel="2" type="button" aria-pressed="false">
+            <span>2 → DUT 2</span>
+            <span class="port-indicator">
+              <span class="port-state">OFF</span>
+              <span class="port-led" aria-hidden="true"></span>
+            </span>
+          </button>
+          <button class="relay-channel state-toggle" data-channel="1" type="button" aria-pressed="false">
+            <span>3 → DUT 3</span>
+            <span class="port-indicator">
+              <span class="port-state">OFF</span>
+              <span class="port-led" aria-hidden="true"></span>
+            </span>
+          </button>
+        </div>
+        <!-- DUT: upload port, board profile and local Arduino sketch. -->
+        <section class="device-card dut dut-position-1">
+          <strong>Device Under Test 1</strong>
+          <small>YKUSH port 1 · relay 1</small>
+          <div class="device-field">
+            <label for="dut1-port">Upload port</label>
+            <select id="dut1-port" data-default="COM7"></select>
+          </div>
+          <div class="device-field">
+            <label class="sketch-label" for="dut1-profile">Board profile</label>
+            <select id="dut1-profile" class="board-profile">
+              <option value="nodemcu">nodemcu</option>
+              <option value="raspberrypico2W">raspberrypico2W</option>
+            </select>
+          </div>
+          <button type="button" class="add-profile">Add profile ↗</button>
+          <div class="device-field">
+            <label class="sketch-label" for="dut1-sketch">Arduino sketch</label>
+            <input class="sketch" id="dut1-sketch" type="file" accept=".ino">
+          </div>
+        </section>
+        <!-- DUT: upload port, board profile and local Arduino sketch. -->
+        <section class="device-card dut dut-position-2">
+          <strong>Device Under Test 2</strong>
+          <small>YKUSH port 2 · relay 2</small>
+          <div class="device-field">
+            <label for="dut2-port">Upload port</label>
+            <select id="dut2-port" data-default="COM8"></select>
+          </div>
+          <div class="device-field">
+            <label class="sketch-label" for="dut2-profile">Board profile</label>
+            <select id="dut2-profile" class="board-profile">
+              <option value="nodemcu">nodemcu</option>
+              <option value="raspberrypico2W">raspberrypico2W</option>
+            </select>
+          </div>
+          <button type="button" class="add-profile">Add profile ↗</button>
+          <div class="device-field">
+            <label class="sketch-label" for="dut2-sketch">Arduino sketch</label>
+            <input class="sketch" id="dut2-sketch" type="file" accept=".ino">
+          </div>
+        </section>
+        <!-- DUT: upload port, board profile and local Arduino sketch. -->
+        <section class="device-card dut dut-position-3">
+          <strong>Device Under Test 3</strong>
+          <small>YKUSH port 3 · relay 3</small>
+          <div class="device-field">
+            <label for="dut3-port">Upload port</label>
+            <select id="dut3-port" data-default="COM9"></select>
+          </div>
+          <div class="device-field">
+            <label class="sketch-label" for="dut3-profile">Board profile</label>
+            <select id="dut3-profile" class="board-profile">
+              <option value="nodemcu">nodemcu</option>
+              <option value="raspberrypico2W">raspberrypico2W</option>
+            </select>
+          </div>
+          <button type="button" class="add-profile">Add profile ↗</button>
+          <div class="device-field">
+            <label class="sketch-label" for="dut3-sketch">Arduino sketch</label>
+            <input class="sketch" id="dut3-sketch" type="file" accept=".ino">
+          </div>
+        </section>
+      </div>
+    </div>
+    <footer class="wiring-legend">
+      <span class="key">USB / control</span>
+      <span class="key dashed">USB firmware upload</span>
+      <span class="key orange">Switched OUT + GND · two contacts per DUT</span>
+    </footer>
+    <p id="status" role="status"> </p>
+    <section id="queue-progress" class="capture-log" aria-label="Sketch queue preview progress" hidden>
+      <h2>Sketch queue</h2>
+      <p id="queue-preview-phase" role="status"></p>
+      <p id="queue-actual-time"></p>
+      <p id="queue-total-time"></p>
+    </section>
+    <section class="live-current" aria-label="Live current preview" hidden>
+      <header><h2>Live current · last 30 seconds</h2><button id="live-current-demo" type="button" hidden>Demo preview</button></header>
+      <p id="live-current-label">Waiting for acquisition</p>
+      <canvas id="live-current-canvas" role="img" aria-label="Live current in milliamps over the last 30 seconds"></canvas>
+      <p class="live-current-legend"><span>Bin mean</span><span class="range">Bin minimum–maximum</span></p>
+      <p><small>Preview: approximately 50 ms bins, or one sample at low sampling rates. Full-resolution samples are saved independently.</small></p>
+    </section>
+    <section class="capture-log" id="run-progress" aria-label="Run progress" hidden>
+      <h2>Run progress</h2>
+      <p id="run-stage" role="status"></p>
+      <p id="run-stage-time" role="timer"></p>
+      <progress id="run-bar" value="0" max="1" style="width:100%"></progress>
+      <p id="run-count"></p>
+      <p id="run-time"></p>
+      <p>
+        <small>Time covers warm-up and acquisition. Upload, calibration, switching, analysis and reports add extra time.</small></p>
+      <ul id="run-done"></ul>
+    </section>
+    <details class="capture-log" id="capture-log" aria-label="Measurement log" hidden>
+      <summary>Show more · CLI output</summary>
+      <pre id="capture-log-output" role="log" aria-live="polite"></pre>
+    </details>
+    <section class="results-section" aria-label="Saved measurement results">
+      <h2>Results</h2>
+      <p id="results-note">Saved plots are available in the desktop launcher.</p>
+      <label for="results-search">Search results</label>
+      <input id="results-search" type="search" placeholder="Session name or date..." autocomplete="off">
+      <p id="results-matches" role="status"></p>
+      <button id="compare-results" type="button" disabled>Compare selected (0)</button>
+      <p id="comparison-status" class="work-status" role="status"></p>
+      <div id="results-gallery"></div>
+    </section>
+    <dialog id="demo-report-dialog" aria-label="Demo plot">
+      <form method="dialog"><button type="submit">Close</button></form>
+      <img id="demo-report-image" alt="Synthetic demo report">
+    </dialog>
+    <dialog id="critical-alert-dialog" aria-labelledby="critical-alert-title" aria-describedby="critical-alert-message">
+      <h2 id="critical-alert-title">Error</h2>
+      <p id="critical-alert-message" role="alert" aria-live="assertive"></p>
+      <form method="dialog"><button type="submit" autofocus>OK</button></form>
+    </dialog>
+  </main>
+<script src="modes.js"></script>
+<script src="sketch-queue.js"></script>
+<script src="queue-preview.js"></script>
+<script src="queue-capture.js"></script>
+<script src="gallery.js"></script>
+<script src="compare.js"></script>
+<script src="live-current.js"></script>
+<script src="../../../gui_demo/frontend/demo.js"></script>
+<script src="progress.js"></script>
+<script src="capture.js"></script>
+<script src="one-hub.js"></script>
+<script src="one-relay.js"></script>
+<script src="hil.js"></script>
+<script src="meter.js"></script>
+<script src="relay.js"></script>
+<script src="mappings.js"></script>
+<script>
+  async function refreshBoardProfiles() {
+    if (!desktopReady || isRunning) return;
+    const profiles = await window.pywebview.api.list_board_profiles();
+    document.querySelectorAll('.board-profile').forEach(select => {
+      const selected = select.value || savedGuiControlValue(select.id);
+      select.replaceChildren(new Option('Select a board profile', ''), ...profiles.map(name => new Option(name, name)));
+      select.value = profiles.includes(selected) ? selected : '';
+      select.dispatchEvent(new Event('options-updated'));
+    });
+  }
+  window.addEventListener('focus', () => {
+    refreshBoardProfiles().catch(error => { status.textContent = `Could not refresh board profiles: ${error.message || error}`; });
+  });
+  document.querySelectorAll('.add-profile').forEach(button => button.addEventListener('click', async () => {
+    if (isRunning) return;
+    if (!desktopReady) {
+      status.textContent = 'Open src/gui/hil/board_profiles.json in a text editor. Desktop mode opens it automatically.';
+      return;
+    }
+    try { await window.pywebview.api.edit_board_profiles(); }
+    catch (error) { status.textContent = `Could not open board profiles: ${error.message || error}`; }
+  }));
+  // Desktop mode replaces browser uploads with native dialogs returning full paths.
+  window.addEventListener('pywebviewready', async () => {
+    const api = window.pywebview?.api;
+    if (await api?.is_demo?.() || typeof api?.list_ports !== 'function') {
+      demoMode = true;
+      document.querySelector('link[rel="icon"]').href = 'assets/stlink-demo.png';
+      document.querySelector('#live-current-demo').hidden = false;
+      document.querySelector('#demo-mode').hidden = false;
+      // Seed virtual devices so all layouts can run without a setup step.
+      for (const [modelId, serialId, serialIndex] of [
+        ['hub-model', 'hub-serial', 0], ['hub1-model', 'hub1-serial', 1],
+      ]) {
+        const model = document.querySelector(`#${modelId}`);
+        model.value = 'ykush3';
+        model.dispatchEvent(new Event('change'));
+        const serial = document.querySelector(`#${serialId}`);
+        serial.value = serial.options[Math.min(serialIndex + 1, serial.options.length - 1)]?.value || '';
+        serial.dispatchEvent(new Event('change'));
+      }
+      seedDemoResults().catch(error => {
+        document.querySelector('#results-note').textContent = `Demo results failed: ${error.message || error}`;
+      });
+      return;
+    }
+    desktopReady = true;
+    if (typeof window.pywebview.api.load_gui_preferences === 'function') {
+      try {
+        const preferences = await window.pywebview.api.load_gui_preferences();
+        if (preferences?.controls && Object.keys(preferences.controls).length) applyGuiSettings(preferences);
+        else if (savedGuiSettings.controls && Object.keys(savedGuiSettings.controls).length) {
+          applyGuiSettings(savedGuiSettings);
+          persistGuiSettings();
+        }
+      }
+      catch (error) { console.warn('Could not load GUI preferences:', error); }
+    }
+    document.querySelectorAll('.board-profile').forEach(select => initializeLiveChoice(select, refreshBoardProfiles));
+    refreshBoardProfiles().catch(error => { status.textContent = `Could not load board profiles: ${error.message || error}`; });
+    demoMode = false;
+    document.querySelector('#live-current-demo').hidden = true;
+    stopLiveDemo();
+    refreshResults();
+    resetRelayStates();
+    updateRelayControls();
+    displayMeterPower(null);
+    updateMeterControls();
+    resetHubPortStates();
+    updateHubControls();
+    // Discard sample assignments before populating real ports; never guess device roles.
+    selectors.forEach(select => { select.replaceChildren(new Option('Select a port', '')); });
+    selectors.forEach(select => initializeLiveChoice(select, refreshSerialPorts));
+    hubSelectors.forEach(select => select.replaceChildren(new Option('Select a hub', '')));
+    initializeLiveChoice(document.querySelector('#hub-serial'), () => refreshHubs());
+    initializeLiveChoice(document.querySelector('#hub1-serial'), () => refreshHubs(document.querySelector('#hub1-serial'), document.querySelector('#hub1-model')));
+    refreshSerialPorts().catch(() => {});
+    document.querySelectorAll('input[type="file"]:not([data-queue-picker])').forEach(input => {
+      const picker = document.createElement('div');
+      picker.className = 'native-file-picker';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Choose file';
+      button.setAttribute('aria-label', `Choose ${input.id === 'measurement-controller' ? 'controller script' : 'Arduino sketch'}`);
+      const filename = document.createElement('span');
+      filename.className = 'selected-file-path';
+      filename.textContent = input.dataset.path || 'No file selected';
+      filename.setAttribute('aria-live', 'polite');
+      picker.append(button, filename);
+      input.hidden = true;
+      input.after(picker);
+      button.addEventListener('click', async () => {
+        if (isRunning) return;
+        const kind = input.id === 'measurement-controller' ? 'controller' : 'sketch';
+        try {
+          const path = await window.pywebview.api.pick_file(kind);
+          if (!path) return;
+          input.dataset.path = path;
+          filename.textContent = path;
+          input.dispatchEvent(new Event('change'));
+          alignSwitchConnections();
+        } catch (error) {
+          status.classList.add('error');
+          status.textContent = `File selection failed: ${error.message || error}`;
+        }
+      });
+    });
+    alignSwitchConnections();
+  });
+
+  // Theme preferences are local to this browser; file:// storage may be restricted.
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll('[data-theme-choice]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme));
+    });
+    try { localStorage.setItem('hil-theme', theme); } catch (_) { /* Keep session-only selection. */ }
+  }
+  function initializeTheme() {
+    let theme = 'dark';
+    try { theme = localStorage.getItem('hil-theme') || theme; } catch (_) { /* Use the default theme. */ }
+    setTheme(theme === 'dark' ? 'dark' : 'light');
+    document.querySelectorAll('[data-theme-choice]').forEach(button => {
+      button.addEventListener('click', () => setTheme(button.dataset.themeChoice));
+    });
+  }
+  initializeTheme();
+
+  const GUI_SETTINGS_KEY = 'stlink-gui-settings-v1';
+  let savedGuiSettings = {};
+  try { savedGuiSettings = JSON.parse(localStorage.getItem(GUI_SETTINGS_KEY) || '{}'); }
+  catch (_) { savedGuiSettings = {}; }
+  const restoredSettings = new Set();
+  let restoringGuiSettings = false;
+  let guiSettingsObserversStarted = false;
+  let guiPreferenceSaveTimer = null;
+  function persistGuiSettings() {
+    const controls = {};
+    document.querySelectorAll('input[id], textarea[id], select[id]').forEach(control => {
+      const previous = savedGuiSettings.controls?.[control.id];
+      if (control.type === 'file') {
+        if (control.dataset.path || previous?.path) controls[control.id] = {path: control.dataset.path || previous.path};
+      } else if (control.type === 'checkbox') {
+        controls[control.id] = {checked: control.checked};
+      } else if (control.tagName === 'SELECT' && !restoredSettings.has(control.id) && previous) {
+        controls[control.id] = previous;
+      } else {
+        controls[control.id] = {value: control.value};
+      }
+    });
+    savedGuiSettings = {controls, layout: currentLayout};
+    try { localStorage.setItem(GUI_SETTINGS_KEY, JSON.stringify(savedGuiSettings)); }
+    catch (_) { /* Keep settings for this session if storage is unavailable. */ }
+    if (desktopReady && typeof window.pywebview?.api?.save_gui_preferences === 'function') {
+      clearTimeout(guiPreferenceSaveTimer);
+      guiPreferenceSaveTimer = setTimeout(() => {
+        window.pywebview.api.save_gui_preferences(savedGuiSettings).catch(error => {
+          console.warn('Could not save GUI preferences:', error);
+        });
+      }, 200);
+    }
+  }
+  function flushGuiPreferences() {
+    if (!desktopReady || typeof window.pywebview?.api?.save_gui_preferences !== 'function') return;
+    clearTimeout(guiPreferenceSaveTimer);
+    window.pywebview.api.save_gui_preferences(savedGuiSettings).catch(error => {
+      console.warn('Could not save GUI preferences:', error);
+    });
+  }
+  function savedGuiControlValue(id) {
+    return savedGuiSettings.controls?.[id]?.value || '';
+  }
+  function restoreGuiControl(control) {
+    const saved = savedGuiSettings.controls?.[control.id];
+    if (!saved || restoredSettings.has(control.id)) return false;
+    if (control.type === 'file') {
+      if (!saved.path) return false;
+      control.dataset.path = saved.path;
+    } else if (control.type === 'checkbox') {
+      control.checked = Boolean(saved.checked);
+    } else if (control.tagName === 'SELECT') {
+      if (![...control.options].some(option => option.value === saved.value)) return false;
+      control.value = saved.value;
+    } else {
+      control.value = saved.value ?? '';
+    }
+    restoredSettings.add(control.id);
+    control.dispatchEvent(new Event(control.type === 'file' ? 'change' : 'input', {bubbles: true}));
+    if (control.tagName === 'SELECT' || control.type === 'checkbox') {
+      control.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+    return true;
+  }
+  function applyGuiSettings(settings) {
+    savedGuiSettings = settings && typeof settings === 'object' ? settings : {};
+    restoredSettings.clear();
+    restoringGuiSettings = true;
+    const controls = [...document.querySelectorAll('input[id], textarea[id], select[id]')];
+    const priority = ['relay-model', 'relay-count', 'hub1-model', 'hub-model'];
+    controls.sort((a, b) => {
+      const ai = priority.indexOf(a.id), bi = priority.indexOf(b.id);
+      return (ai < 0 ? priority.length : ai) - (bi < 0 ? priority.length : bi);
+    }).forEach(restoreGuiControl);
+    // Apply saved channel assignments after relay and hub models initialize their defaults.
+    controls.filter(control => control.classList.contains('channel-mapping')).forEach(restoreGuiControl);
+    if (savedGuiSettings.layout) {
+      document.querySelector(`.layout-tabs [data-layout="${savedGuiSettings.layout}"]`)?.click();
+    }
+    if (!guiSettingsObserversStarted) {
+      document.querySelectorAll('select[id]').forEach(select => {
+        new MutationObserver(() => restoreGuiControl(select)).observe(select, {childList: true});
+      });
+      guiSettingsObserversStarted = true;
+    }
+    restoringGuiSettings = false;
+  }
+  function restoreGuiSettings() { applyGuiSettings(savedGuiSettings); }
+  document.addEventListener('input', event => {
+    if (!restoringGuiSettings && event.target.matches('input[id], textarea[id]')) persistGuiSettings();
+  });
+  document.addEventListener('change', event => {
+    if (!restoringGuiSettings && event.target.matches('input[id], textarea[id], select[id]')) persistGuiSettings();
+  });
+  window.addEventListener('beforeunload', flushGuiPreferences);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushGuiPreferences();
+  });
+
+  // Port controls are separate from board-profile and relay-count selectors.
+  const selectors = [...document.querySelectorAll('select[data-default]')];
+  const hubSelectors = [document.querySelector('#hub1-serial'), document.querySelector('#hub-serial')];
+  const demoHubSerials = ['YK17125', 'YK21493', 'YK30001'];
+
+  function fillDemoHubs(select) {
+    select.replaceChildren(new Option('Select a hub', ''));
+    demoHubSerials.forEach(serial => select.add(new Option(`${serial} · demo`, serial)));
+  }
+
+  // Reserve assigned devices across active cards, without discarding selections.
+  function updateExclusiveChoices() {
+    [activePorts(), hubSelectors.filter(select => !select.closest('.device-card').hidden)].forEach(group => {
+      group.forEach(select => {
+        const reserved = new Set(group.filter(other => other !== select).map(other => other.value).filter(Boolean));
+        [...select.options].forEach(option => {
+          const usedElsewhere = option.value && option.value !== select.value && reserved.has(option.value);
+          option.hidden = Boolean(usedElsewhere);
+          option.disabled = Boolean(usedElsewhere) || option.dataset.disconnected === 'true';
+        });
+        select.dispatchEvent(new Event('options-updated'));
+      });
+    });
+    updateHubControls();
+  }
+  const status = document.querySelector('#status');
+  const criticalAlert = document.querySelector('#critical-alert-dialog');
+  const criticalAlertMessage = document.querySelector('#critical-alert-message');
+  let errorAudioContext = null;
+  function prepareErrorAudio() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      errorAudioContext ||= new AudioContext();
+      if (errorAudioContext.state === 'suspended') errorAudioContext.resume();
+    } catch (_) { /* Audio may be unavailable in the current browser. */ }
+  }
+  window.addEventListener('pointerdown', prepareErrorAudio, {once: true});
+  function playErrorSignal() {
+    try {
+      prepareErrorAudio();
+      const audio = errorAudioContext;
+      if (!audio) return;
+      [740, 520].forEach((frequency, index) => {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        const start = audio.currentTime + index * 0.19;
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
+        oscillator.connect(gain); gain.connect(audio.destination);
+        oscillator.start(start); oscillator.stop(start + 0.16);
+      });
+    } catch (_) { /* The modal remains the primary alert if audio is unavailable. */ }
+  }
+  function showCriticalAlert(message, title = 'Error') {
+    const text = String(message || 'An unexpected error occurred.');
+    document.querySelector('#critical-alert-title').textContent = title;
+    if (criticalAlert.open && criticalAlertMessage.textContent.includes(text)) return;
+    if (criticalAlert.open) {
+      criticalAlertMessage.textContent += `\n\n${text}`;
+      playErrorSignal();
+    }
+    else {
+      criticalAlertMessage.textContent = text;
+      playErrorSignal();
+      criticalAlert.showModal();
+    }
+  }
+  criticalAlert.addEventListener('cancel', event => event.preventDefault());
+  const relayCount = document.querySelector('#relay-count');
+  const runButton = document.querySelector('#run');
+  const stopButton = document.querySelector('#stop');
+  const outputVoltage = document.querySelector('#measurement-voltage');
+  let isRunning = false;
+  let lockedControls = [];
+  let refreshingPorts = false;
+  let portScan = null;
+  let desktopReady = false;
+  let switchingHub = false;
+
+  function selectedHubAvailable() {
+    return hubConfigured(document.querySelector('.upload-hub'));
+  }
+
+  function hubConfigured(card) {
+    const model = card.querySelector('select[id$="model"]');
+    const serial = card.querySelector('select[id$="serial"]');
+    return ['ykush', 'ykush3', 'ykushxs'].includes(model.value) && Boolean(serial.value)
+      && !serial.selectedOptions[0]?.disabled
+      && !hubSelectors.some(other => other !== serial && !other.closest('.device-card').hidden && other.value === serial.value);
+  }
+
+  function hubPortCount(card) {
+    return card.querySelector('select[id$="model"]').value === 'ykushxs' ? 1 : 3;
+  }
+
+  function resetHubPortStates(card = document.querySelector('.upload-hub')) {
+    card.querySelectorAll('.hub-port').forEach(port => {
+      port.setAttribute('aria-pressed', desktopReady ? 'mixed' : 'false');
+      port.querySelector('.port-state').textContent = desktopReady ? '?' : 'OFF';
+      port.title = desktopReady ? 'State unknown until a switching command is confirmed' : 'Simulated port state';
+    });
+    updateConnectionFlows();
+  }
+
+  function updateHubControls() {
+    document.querySelectorAll('.primary-hub, .upload-hub').forEach(card => {
+      const configured = hubConfigured(card);
+      card.querySelectorAll('.hub-port').forEach((port, index) => {
+        port.hidden = index >= hubPortCount(card)
+          || (card.classList.contains('upload-hub') && index >= modeDutCount());
+        port.disabled = isRunning || switchingHub || !configured;
+      });
+    });
+    document.querySelector('.upload-hub > small').textContent = hubPortCount(document.querySelector('.upload-hub')) === 1
+      ? 'Single switched USB port' : 'Switched USB ports 1–3';
+    updateChannelMappings();
+  }
+
+  async function switchHubPort(port) {
+    const card = port.closest('.device-card');
+    if (isRunning || switchingHub || !hubConfigured(card)) return;
+    const serial = card.querySelector('select[id$="serial"]').value;
+    const driver = card.querySelector('select[id$="model"]').value;
+    const socket = Number(port.dataset.port);
+    const enabled = port.getAttribute('aria-pressed') !== 'true';
+    switchingHub = true;
+    document.dispatchEvent(new Event('close-device-menus'));
+    const locked = [...document.querySelectorAll('.primary-hub button, .primary-hub select, .upload-hub button, .upload-hub select'), runButton]
+      .map(control => ({control, disabled: control.disabled}));
+    locked.forEach(({control}) => { control.disabled = true; });
+    port.setAttribute('aria-busy', 'true');
+    status.classList.remove('error');
+    status.textContent = `${serial}: switching USB port ${socket} ${enabled ? 'ON' : 'OFF'}…`;
+    try {
+      const result = await window.pywebview.api.set_hub_port(driver, serial, socket, enabled);
+      port.setAttribute('aria-pressed', String(result.enabled));
+      port.querySelector('.port-state').textContent = result.enabled ? 'ON' : 'OFF';
+      port.title = `Confirmed state for ${serial}, USB port ${socket}`;
+      status.textContent = `${serial}: USB port ${socket} confirmed ${result.enabled ? 'ON' : 'OFF'}.`;
+    } catch (error) {
+      port.setAttribute('aria-pressed', 'mixed');
+      port.querySelector('.port-state').textContent = '?';
+      status.classList.add('error');
+      status.textContent = `Hub switch failed: ${error.message || error}`;
+    } finally {
+      switchingHub = false;
+      port.removeAttribute('aria-busy');
+      locked.forEach(({control, disabled}) => { control.disabled = disabled; });
+      runButton.disabled = isRunning || refreshingPorts || meterBusy || relayBusy;
+      updateHubControls();
+      updateConnectionFlows();
+    }
+  }
+
+  // Custom menus stay open while asynchronous discovery updates their options.
+  function initializeLiveChoice(select, loadOptions) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'live-choice';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'live-choice-button';
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', `${select.id}-choices`);
+    button.setAttribute('aria-label', select.labels[0]?.textContent || 'Choose device');
+    const menu = document.createElement('div');
+    menu.id = `${select.id}-choices`;
+    menu.className = 'live-choice-menu';
+    menu.hidden = true;
+    wrapper.append(button, menu);
+    select.hidden = true;
+    select.after(wrapper);
+    const card = select.closest('.device-card');
+    function updateButton() {
+      button.textContent = select.selectedOptions[0]?.textContent || 'Select a device';
+    }
+    function close() {
+      menu.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      card.classList.remove('choosing-device');
+    }
+    async function open() {
+      if (isRunning) return;
+      menu.hidden = false;
+      menu.replaceChildren();
+      const message = document.createElement('div');
+      message.className = 'live-choice-message';
+      message.textContent = 'Scanning devices…';
+      menu.append(message);
+      button.setAttribute('aria-expanded', 'true');
+      card.classList.add('choosing-device');
+      try {
+        await loadOptions();
+        if (menu.hidden || isRunning) { close(); return; }
+        menu.replaceChildren();
+        [...select.options].filter(option => !option.hidden).forEach(option => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'live-choice-option';
+          item.textContent = option.textContent;
+          item.disabled = option.disabled;
+          item.addEventListener('click', () => {
+            select.value = option.value;
+            select.dispatchEvent(new Event('change'));
+            close();
+            button.focus();
+          });
+          menu.append(item);
+        });
+      } catch (error) {
+        message.textContent = error.message || String(error);
+      }
+      updateButton();
+    }
+    button.addEventListener('click', () => menu.hidden ? open() : close());
+    button.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown') { event.preventDefault(); open().then(() => menu.querySelector('button:not(:disabled)')?.focus()); }
+    });
+    wrapper.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); close(); button.focus(); }
+      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.target !== button) {
+        event.preventDefault();
+        const items = [...menu.querySelectorAll('button:not(:disabled)')];
+        const index = items.indexOf(document.activeElement);
+        items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      }
+    });
+    document.addEventListener('pointerdown', event => { if (!wrapper.contains(event.target)) close(); });
+    document.addEventListener('close-device-menus', close);
+    select.addEventListener('change', updateButton);
+    select.addEventListener('options-updated', updateButton);
+    updateButton();
+  }
+
+  function refreshSerialPorts() {
+    if (isRunning) return Promise.resolve();
+    if (!portScan) portScan = discoverSerialPorts().finally(() => { portScan = null; });
+    return portScan;
+  }
+
+  async function discoverSerialPorts() {
+    refreshingPorts = true;
+    runButton.disabled = true;
+    try {
+      const ports = await window.pywebview.api.list_ports();
+      selectors.forEach(select => {
+        const selected = select.value || savedGuiControlValue(select.id);
+        select.replaceChildren(new Option('Select a port', ''));
+        ports.forEach(port => {
+          select.add(new Option(`${port.device} · ${port.description}`, port.device));
+        });
+        if (selected && !ports.some(port => port.device === selected)) {
+          const missing = new Option(`${selected} · disconnected`, selected);
+          missing.disabled = true;
+          missing.dataset.disconnected = 'true';
+          select.add(missing);
+        }
+        select.value = selected;
+        select.dispatchEvent(new Event('options-updated'));
+      });
+      updateExclusiveChoices();
+      updateMeterControls();
+      updateRelayControls();
+      validatePorts();
+    } catch (error) {
+      status.classList.add('error');
+      status.textContent = error.message || String(error);
+      throw error;
+    } finally {
+      refreshingPorts = false;
+      runButton.disabled = isRunning || switchingHub || meterBusy || relayBusy;
+    }
+  }
+
+  async function refreshHubs(select = document.querySelector('#hub-serial'), model = document.querySelector('#hub-model')) {
+    const driver = model.value;
+    if (!driver) throw new Error('Select a hub model first');
+    const selected = select.value || savedGuiControlValue(select.id);
+    const hubs = await window.pywebview.api.list_hubs(driver);
+    if (driver !== model.value) return;
+    select.replaceChildren(new Option(hubs.length ? 'Select a hub' : 'No hubs detected', ''));
+    hubs.forEach(hub => select.add(new Option(hub.serial, hub.serial)));
+    if (selected && !hubs.some(hub => hub.serial === selected)) {
+      const missing = new Option(`${selected} · disconnected`, selected);
+      missing.disabled = true;
+      missing.dataset.disconnected = 'true';
+      select.add(missing);
+    }
+    select.value = selected;
+    updateExclusiveChoices();
+    select.dispatchEvent(new Event('options-updated'));
+    if (!selectedHubAvailable()) resetHubPortStates();
+    updateHubControls();
+  }
+
+  function updateSupplyLabels() {
+    const voltage = outputVoltage.valueAsNumber;
+    const label = Number.isFinite(voltage) ? `${voltage} V + GND` : '— V + GND';
+    document.querySelectorAll('.dut-supply-label').forEach(element => {
+      element.textContent = label;
+    });
+    document.querySelector('#meter-output-label').textContent = `OUT ${label}`;
+    document.querySelector('#meter-output-voltage').textContent = `OUT ${label}`;
+  }
+
+  function setRunning(running) {
+    if (running === isRunning) return;
+    isRunning = running;
+    if (running) {
+      document.dispatchEvent(new Event('close-device-menus'));
+      document.querySelectorAll('.field-help[open]').forEach(help => { help.open = false; });
+      lockedControls = [...document.querySelectorAll('button, input, textarea, select, a, summary')]
+        .filter(control => control !== stopButton && !control.closest('#capture-log, .results-section, #demo-report-dialog, #critical-alert-dialog'))
+        .map(control => {
+          const previous = {control, disabled: control.disabled, inert: control.inert,
+            ariaDisabled: control.getAttribute('aria-disabled')};
+          if ('disabled' in control) control.disabled = true;
+          control.inert = true;
+          control.setAttribute('aria-disabled', 'true');
+          return previous;
+        });
+    } else {
+      lockedControls.forEach(({control, disabled, inert, ariaDisabled}) => {
+        if ('disabled' in control) control.disabled = disabled;
+        control.inert = inert;
+        if (ariaDisabled === null) control.removeAttribute('aria-disabled');
+        else control.setAttribute('aria-disabled', ariaDisabled);
+      });
+      lockedControls = [];
+    }
+    stopButton.hidden = !running;
+    if (running) stopButton.focus();
+    else runButton.focus();
+  }
+
+  // Animated dots visualize simulated connections, not measured current.
+  const connectionFlows = [];
+  const hub1Switches = [...document.querySelectorAll('.primary-hub .state-toggle')];
+  const hub2Switches = [...document.querySelectorAll('.upload-hub .state-toggle')];
+  const relaySwitches = [...document.querySelectorAll('.relay-channel')];
+  const meterOutput = document.querySelector('#meter-output');
+  const isOn = button => button.getAttribute('aria-pressed') === 'true';
+
+  function initializeConnectionFlows() {
+    const svg = document.querySelector('.wiring-connections');
+    const namespace = 'http://www.w3.org/2000/svg';
+    function addFlow(path, color, active, relayIndex = null, hubIndex = null, uploadIndex = null) {
+      const line = [...svg.querySelectorAll('path')].find(element => element.getAttribute('d') === path);
+      line.style.setProperty('--connection-color', color);
+      const dot = document.createElementNS(namespace, 'circle');
+      dot.setAttribute('class', 'flow-dot');
+      dot.setAttribute('r', '4');
+      dot.setAttribute('fill', color);
+      const motion = document.createElementNS(namespace, 'animateMotion');
+      motion.setAttribute('path', path);
+      motion.setAttribute('dur', '3s');
+      motion.setAttribute('repeatCount', 'indefinite');
+      dot.append(motion);
+      svg.append(dot);
+      connectionFlows.push({dot, line, motion, active, relayIndex, hubIndex, uploadIndex});
+    }
+    const usbColor = '#8695aa';
+    const powerColor = '#d67b22';
+    addFlow('M118 768 H130 V610 H140', usbColor, () => hub1Switches.some(isOn));
+    addFlow('M330 680 H350 V430 H405', '#c84f55', () => isOn(hub1Switches[0]), null, 0);
+    addFlow('M330 715 H370 V610 H405', '#29876a', () => isOn(hub1Switches[1]), null, 1);
+    addFlow('M330 750 H390 V813 H405', '#3479c3', () => isOn(hub1Switches[2]), null, 2);
+    addFlow('M595 610 H670', usbColor, () => isOn(hub1Switches[1]));
+    const relayActive = index => index < Number(relayCount.value)
+      && isOn(relaySwitches[index]) && isOn(hub1Switches[0]) && isOn(meterOutput);
+    addFlow('M595 420 H745 V521', powerColor, () => isOn(hub1Switches[0]) && isOn(meterOutput));
+    const powerPaths = ['M820 574 H900 V110 H1040', 'M820 610 H1040', 'M820 646 H875 V950 H1040'];
+    const uploadHeights = [175, 740, 1015];
+    const uploadStarts = [948, 978, 1008];
+    const uploadLanes = [940, 965, 990];
+    powerPaths.forEach((path, index) => {
+      addFlow(path, powerColor, () => relayActive(index), index);
+      const uploadPath = index === 0
+        ? 'M595 948 H650 V915 H940 V175 H1040'
+        : `M595 ${uploadStarts[index]} H${uploadLanes[index]} V${uploadHeights[index]} H1040`;
+      addFlow(uploadPath, usbColor,
+        () => index < Number(relayCount.value) && isOn(hub1Switches[2]) && isOn(hub2Switches[index]), null, null, index);
+    });
+  }
+
+  function updateConnectionFlows() {
+    alignSwitchConnections();
+    connectionFlows.forEach(({dot, line, active, modeVisible}, index) => {
+      const enabled = modeVisible && modeConnectionActive(index, active);
+      dot.style.visibility = enabled ? 'visible' : 'hidden';
+      line.classList.toggle('is-active', enabled);
+    });
+  }
+
+  function alignSwitchConnections() {
+    routeModeConnections();
+  }
+
+  // Only visible DUTs participate in port validation.
+  function activePorts() {
+    return selectors.filter(select => !select.closest('.device-card')?.hidden
+      && !(['one-relay', 'standalone'].includes(currentLayout) && select.closest('.dut')));
+  }
+
+  // Synchronize relay rows, DUT cards and their SVG connections.
+  function updateMeasurementEstimate() {
+    const seconds = Number(document.querySelector('#measurement-seconds').value);
+    const repeats = Number(document.querySelector('#measurement-repeats').value);
+    const warmup = Number(document.querySelector('#measurement-warmup').value);
+    const triggerDelay = Number(document.querySelector('#measurement-trigger-delay').value) / 1000;
+    const total = Math.max(0, Math.ceil(modeDutCount() * (repeats * (seconds + triggerDelay) + warmup)));
+    document.querySelector('#measurement-estimate').textContent =
+      `Estimate measurement time: ${Math.floor(total / 60)}min ${total % 60}sec`;
+  }
+  ['#measurement-seconds', '#measurement-repeats', '#measurement-warmup', '#measurement-trigger-delay'].forEach(selector => {
+    document.querySelector(selector).addEventListener('input', updateMeasurementEstimate);
+  });
+
+  function updateDeviceCount() {
+    const count = modeDutCount();
+    updateMeasurementEstimate();
+    document.querySelectorAll('.dut').forEach((dut, index) => { dut.hidden = index >= count; });
+    document.querySelectorAll('.relay-channel').forEach((contact, index) => { contact.hidden = index >= count; });
+    document.querySelectorAll('[data-dut]').forEach(group => {
+      group.style.display = Number(group.dataset.dut) <= count ? '' : 'none';
+    });
+    document.querySelectorAll('.upload-hub .hub-port[data-port]').forEach((port, index) => {
+      port.hidden = index >= count;
+    });
+    document.querySelector('#upload-label').textContent = `USB upload · ${count === 1 ? 'port' : 'ports'} ${Array.from({length: count}, (_, index) => index + 1).join(' / ')}`;
+    validatePorts();
+    updateExclusiveChoices();
+    // Mapping wrappers must be visible before measuring their switch anchors.
+    updateConnectionFlows();
+  }
+
+  function validatePorts() {
+    const ports = activePorts();
+    const assigned = ports.map(select => select.value).filter(Boolean);
+    const disconnected = ports.filter(select => select.value && select.selectedOptions[0]?.disabled);
+    const duplicates = [...new Set(assigned.filter((port, index) => assigned.indexOf(port) !== index))];
+    status.classList.toggle('error', duplicates.length > 0 || disconnected.length > 0);
+    status.textContent = disconnected.length
+      ? `Disconnected ports: ${disconnected.map(select => select.value).join(', ')}. Open a port selector to rescan or choose another device.`
+      : duplicates.length
+      ? `Port assigned more than once: ${duplicates.join(', ')}. Choose a separate port for each device.`
+      : `${assigned.length} of ${ports.length} serial ports assigned.`;
+  }
+
+  function initializePortSelectors() {
+    selectors.forEach(select => {
+      select.add(new Option('Select a port', ''));
+      for (let number = 1; number <= 32; number++) {
+        const port = `COM${number}`;
+        select.add(new Option(port, port));
+      }
+      select.value = select.dataset.default;
+      select.addEventListener('change', () => {
+        updateExclusiveChoices();
+        validatePorts();
+      });
+    });
+  }
+
+  function handleRun() {
+    if (isRunning || refreshingPorts || switchingHub || meterBusy || relayBusy) return;
+    validatePorts();
+    if (status.classList.contains('error')) return;
+    if (activePorts().some(select => !select.value)) {
+      status.classList.add('error');
+      status.textContent = 'Select a serial port for each device before running.';
+      return;
+    }
+    if ((desktopReady || demoMode) && currentLayout === 'standalone') {
+      startStandaloneCapture();
+      return;
+    }
+    if ((desktopReady || demoMode) && currentLayout === 'one-hub') {
+      startOneHubCapture();
+      return;
+    }
+    if ((desktopReady || demoMode) && currentLayout === 'one-relay') {
+      startOneRelayCapture();
+      return;
+    }
+    if ((desktopReady || demoMode) && currentLayout === 'hil') {
+      startHilCapture();
+      return;
+    }
+    setRunning(true);
+    status.textContent = 'Running (prototype). Controls are locked. Press STOP to unlock; no hardware actions are started.';
+  }
+
+  // Initialize the local prototype and register UI events.
+  initializePortSelectors();
+  document.querySelector('#meter-port').addEventListener('change', () => {
+    if (desktopReady) displayMeterPower(null);
+    updateMeterControls();
+    refreshMeterPower();
+  });
+  setInterval(refreshMeterPower, 5000);
+  document.querySelector('#relay-port').addEventListener('change', () => {
+    resetRelayStates();
+    updateRelayControls();
+    refreshHardwareStates();
+  });
+  hubSelectors.forEach(select => {
+    fillDemoHubs(select);
+    select.addEventListener('change', updateExclusiveChoices);
+  });
+  updateExclusiveChoices();
+  function resetHubSelection() {
+    const hubSerial = document.querySelector('#hub-serial');
+    hubSerial.replaceChildren(new Option('Select a hub', ''));
+    if (!desktopReady) fillDemoHubs(hubSerial);
+    hubSerial.dispatchEvent(new Event('options-updated'));
+    resetHubPortStates();
+    updateHubControls();
+    updateExclusiveChoices();
+    updateDeviceCount();
+  }
+  document.querySelector('#hub1-model').addEventListener('change', () => {
+    const select = document.querySelector('#hub1-serial');
+    if (desktopReady) select.replaceChildren(new Option('Select a hub', ''));
+    else fillDemoHubs(select);
+    resetHubOneStates();
+    updateExclusiveChoices();
+    updateDeviceCount();
+  });
+  function resetHubOneStates() {
+    resetHubPortStates(document.querySelector('.primary-hub'));
+    updateHubControls();
+  }
+  document.querySelector('#hub1-serial').addEventListener('change', resetHubOneStates);
+  document.querySelector('#hub1-serial').addEventListener('change', refreshHardwareStates);
+  document.querySelector('#hub-model').addEventListener('change', resetHubSelection);
+  document.querySelector('#hub-serial').addEventListener('change', () => {
+    resetHubPortStates();
+    updateHubControls();
+    refreshHardwareStates();
+  });
+  setInterval(refreshHardwareStates, 5000);
+  const controllerScript = document.querySelector('#measurement-controller');
+  function updateControllerConnection() {
+    document.querySelector('.meter-stack').classList.toggle('has-controller', Boolean(controllerScript.dataset.path) || controllerScript.files.length > 0);
+  }
+  controllerScript.addEventListener('change', updateControllerConnection);
+  updateControllerConnection();
+  outputVoltage.addEventListener('input', updateSupplyLabels);
+  outputVoltage.addEventListener('change', updateSupplyLabels);
+  updateSupplyLabels();
+  initializeConnectionFlows();
+  initializeChannelMappings();
+  // Both desktop hubs share the same backend call; the clicked card supplies its serial.
+  document.querySelectorAll('.state-toggle').forEach(port => {
+    port.addEventListener('click', () => {
+      if (isRunning) return;
+      if (desktopReady && port.id === 'meter-output') {
+        switchMeterPower();
+        return;
+      }
+      if (desktopReady && port.classList.contains('relay-channel')) {
+        switchRelay(port);
+        return;
+      }
+      if (port.classList.contains('hub-port') && !hubConfigured(port.closest('.device-card'))) return;
+      if (desktopReady && port.classList.contains('hub-port')) {
+        switchHubPort(port);
+        return;
+      }
+      const enabled = port.getAttribute('aria-pressed') !== 'true';
+      port.setAttribute('aria-pressed', String(enabled));
+      port.querySelector('.port-state').textContent = enabled ? 'ON' : 'OFF';
+      updateConnectionFlows();
+    });
+  });
+
+  runButton.addEventListener('click', handleRun);
+  stopButton.addEventListener('click', () => {
+    window.userRequestedStop = true;
+    if (relaySequenceRunning) {
+      stopOneRelayCapture();
+      return;
+    }
+    if (oneHubPreparing) {
+      stopOneHubPreparation();
+      return;
+    }
+    if (captureInProgress) {
+      stopStandaloneCapture();
+      return;
+    }
+    setRunning(false);
+    status.textContent = 'Stopped (prototype). Controls are unlocked.';
+  });
+  relayCount.addEventListener('change', updateDeviceCount);
+  function updateRelayCapacity() {
+    const limit = document.querySelector('#relay-model').value === 'lcus2' ? 2 : 3;
+    [...relayCount.options].forEach(option => {
+      option.hidden = Number(option.value) > limit;
+      option.disabled = Number(option.value) > limit;
+    });
+    if (Number(relayCount.value) > limit) relayCount.value = String(limit);
+    updateDeviceCount();
+  }
+  document.querySelector('#relay-model').addEventListener('change', () => {
+    const lcus = document.querySelector('#relay-model').value === 'lcus2';
+    relaySwitches.forEach((button, index) => {
+      const channel = lcus ? index % 2 : 3 - index;
+      button.dataset.channel = String(channel);
+      button.parentElement.querySelector('select').value = String(relayChannelNumber(channel));
+    });
+    updateRelayCapacity();
+  });
+  document.querySelector('#relay-model').addEventListener('change', () => {
+    resetRelayStates();
+    updateRelayControls();
+    refreshHardwareStates();
+  });
+  updateRelayCapacity();
+  updateDeviceCount();
+  resetHubOneStates();
+  updateHubControls();
+  window.addEventListener('resize', alignSwitchConnections);
+  document.fonts.ready.then(alignSwitchConnections);
+  initializeModes();
+  restoreGuiSettings();
+  document.querySelectorAll('.layout-tabs [data-layout]').forEach(tab => {
+    tab.addEventListener('click', () => { if (!isRunning) persistGuiSettings(); });
+  });
+  const connectionResizeObserver = new ResizeObserver(alignSwitchConnections);
+  document.querySelectorAll('.device-card, .connection-row').forEach(element => connectionResizeObserver.observe(element));
+</script>
+</body>
+</html>

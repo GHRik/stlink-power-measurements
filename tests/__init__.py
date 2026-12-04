@@ -1,1 +1,1 @@
-"""Tests for measurement capture, controllers, upload and automation."""
+"""Tests for measurement capture, controllers, upload and HIL orchestration."""

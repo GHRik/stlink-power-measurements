@@ -3,17 +3,23 @@ name: Frontend tests
 on:
   push:
     paths:
-      - "automation/frontend/**"
-      - "tests/frontend/**"
-      - "scripts/test.py"
-      - "scripts/run_frontend_tests.cjs"
+      - "src/gui/standalone/frontend/**"
+      - "src/gui_demo/frontend/**"
+      - "tests/gui/frontend/**"
+      - "tests/gui_demo/frontend/**"
+      - "src/gui_demo/backend/**"
+      - "tests/test.py"
+      - "tests/gui/frontend/run_frontend_tests.cjs"
       - ".github/workflows/frontend-tests.yml"
   pull_request:
     paths:
-      - "automation/frontend/**"
-      - "tests/frontend/**"
-      - "scripts/test.py"
-      - "scripts/run_frontend_tests.cjs"
+      - "src/gui/standalone/frontend/**"
+      - "src/gui_demo/frontend/**"
+      - "tests/gui/frontend/**"
+      - "tests/gui_demo/frontend/**"
+      - "src/gui_demo/backend/**"
+      - "tests/test.py"
+      - "tests/gui/frontend/run_frontend_tests.cjs"
       - ".github/workflows/frontend-tests.yml"
   workflow_dispatch:
 
@@ -22,8 +28,46 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Run frontend tests
-        run: node scripts/run_frontend_tests.cjs
+      - name: Run matching frontend test groups
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && ! "$BASE_SHA" =~ ^0+$ ]]; then
+            changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          else
+            changed='all'
+          fi
+          gui=0
+          demo=0
+          if [[ "$changed" == 'all' ]]; then
+            gui=1
+            demo=1
+          fi
+          while IFS= read -r file; do
+            case "$file" in
+              tests/gui/frontend/run_frontend_tests.cjs|tests/test.py|.github/workflows/frontend-tests.yml)
+                gui=1
+                demo=1 ;;
+              src/gui/standalone/frontend/*)
+                gui=1
+                demo=1 ;;
+              tests/gui/frontend/*)
+                gui=1 ;;
+              src/gui_demo/frontend/*|src/gui_demo/backend/*|tests/gui_demo/frontend/*)
+                demo=1 ;;
+            esac
+          done <<< "$changed"
+          if [[ $gui -eq 1 ]]; then
+            node tests/gui/frontend/run_frontend_tests.cjs gui
+          fi
+          if [[ $demo -eq 1 ]]; then
+            node tests/gui/frontend/run_frontend_tests.cjs demo
+          fi

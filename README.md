@@ -4,7 +4,7 @@ Capture board current with **STLINK-V3PWR** through the CLI or [desktop GUI](#de
 
 [![Example: NodeMCU deep-sleep current traces](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)
 
-**[Testbench validation](testbench_validation/README.md)** — Reference vs HIL measurements on Raspberry Pi Pico 2 W.
+**[Testbench validation](docs/testbench_validation/README.md)** — Reference vs HIL measurements on Raspberry Pi Pico 2 W.
 
 ## Desktop GUI
 
@@ -20,7 +20,7 @@ stlink-gui --demo  # Try the interface without hardware.
 
 [![GUI demo: wiring, live current and generated reports](docs/images/gui-demo.gif)](docs/images/gui-demo.gif)
 
-Recorded in demo mode with synthetic data. See the [GUI documentation](automation/frontend/README.md).
+Recorded in demo mode with synthetic data. See the [GUI documentation](src/gui/README.md).
 
 ## Quick Start
 
@@ -79,19 +79,30 @@ stlink-measure analyze --root results/no_code_20261114_183000_123456
 - [Output file formats](docs/outputs.md)
 - [Interpreting the plots](docs/interpretation.md)
 
+## Code layout
+
+- `src/stlink/` — shared capture protocol, storage, analysis and measurement helpers.
+- `src/cli/` — command-line entry point for `stlink-measure`.
+- `src/gui/standalone/` — desktop frontend and its Python bridge.
+- `src/gui/hil/` — HIL sequencing, hub/relay adapters and board profiles.
+- `src/controllers/` — measurement-time scripts usable from Standalone, HIL or the CLI.
+- `tests/` — Python backend and browser frontend checks.
+
+See the [GUI and HIL overview](src/gui/README.md) for entry points and component links.
+
 Firmware and results: [idle scenarios](firmware/nodemcu_nocode_cycles/README.md) · [LED cycles](firmware/nodemcu_led_cycles/README.md).
 
-Automation: [upload and measurement sequence](automation/README.md) · [scripts running during acquisition](automation/controllers/README.md).
+GUI and HIL: [desktop interface](src/gui/README.md) · [measurement controllers](src/controllers/README.md).
 
 ## FAQ
 
 **How can I run custom actions during a STLINK measurement?**
 
-Use `--controller` to run a Python script alongside each capture. See the [controller README](automation/controllers/README.md).
+Use `--controller` to run a Python script alongside each capture. The same controller interface is available from Standalone and HIL. See the [measurement controller README](src/controllers/README.md).
 
 **How can I automate firmware uploads and switch between boards for measurement?**
 
-Use `stlink-hil --config automation/HIL/config.local.jsonc` for batch measurements or `arduino-upload nodemcu COM22 path/to/sketch.ino` for an upload. See [automation](automation/README.md) for configuration, USB hub control and relay switching.
+Use `stlink-hil --config src/gui/hil/config.local.jsonc` for batch measurements or `arduino-upload nodemcu COM22 path/to/sketch.ino` for an upload. See the [GUI and HIL documentation](src/gui/README.md) for configuration, USB hub control and relay switching.
 
 ## Citation
 

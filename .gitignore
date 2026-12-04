@@ -239,6 +239,8 @@ __marimo__/
 !/results/wifi_modem_sleep_5s_flash_all_20261117_200057_785780/
 /test_results/
 /tmp_agent/
-/automation/HIL/config.local.json
-/automation/HIL/config.local.jsonc
 /demo_results/
+
+# Local HIL configuration
+/src/gui/hil/config.local.json
+/src/gui/hil/config.local.jsonc

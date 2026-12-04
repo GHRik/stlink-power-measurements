@@ -15,18 +15,20 @@ gui = ["pywebview>=6", "mplcursors>=0.6,<1"]
 dev = ["pre-commit>=4,<5", "ruff==0.17.6"]
 
 [project.scripts]
-stlink-measure = "src.stlink_measure:main"
-stlink-hil = "automation.HIL.run:cli"
-arduino-upload = "automation.backend.upload:main"
-stlink-gui = "automation.backend.launcher:main"
+stlink-measure = "src.cli.stlink_measure:main"
+stlink-hil = "src.gui.hil.run:cli"
+arduino-upload = "src.gui.hil.backend.upload:main"
+stlink-gui = "src.gui.standalone.backend.launcher:main"
 
 [tool.setuptools.packages.find]
-include = ["src", "automation", "automation.*"]
+include = ["src", "src.*"]
 
 [tool.setuptools.package-data]
-"automation.HIL" = ["board_profiles.json", "config.example.jsonc", "config.lcus2.json", "example/*.ino"]
-"automation.frontend" = ["index.html", "modes.js", "modes.css", "sketch-queue.css", "sketch-queue.js", "queue-preview.js", "queue-capture.js", "capture.js", "meter.js", "relay.js", "mappings.js", "one-hub.js", "one-relay.js", "hil.js", "progress.js", "gallery.js", "gallery.css", "live-current.js", "live-current.css", "demo.js", "compare.js", "busy.css", "assets/*.ico", "assets/*.png", "assets/*.svg"]
-"automation.backend" = ["config.json"]
+"src.gui.hil" = ["board_profiles.json", "config.example.jsonc", "config.lcus2.json", "example/*.ino"]
+"src.gui.standalone.frontend" = ["*.html", "*.js", "*.css", "assets/*.ico", "assets/*.png", "assets/*.svg"]
+"src.gui.standalone.backend" = ["config.json"]
+"src.gui_demo" = ["README.md"]
+"src.gui_demo.frontend" = ["*.js"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
