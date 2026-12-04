@@ -1,4 +1,4 @@
-// Run with: node --test tests/test_gui_one_hub.cjs
+// Run with: node scripts/run_frontend_tests.cjs
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

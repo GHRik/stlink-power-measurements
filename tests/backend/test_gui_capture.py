@@ -1,4 +1,5 @@
 """GUI capture delegates arguments and diagnostics to the measurement CLI."""
+
 import io
 from pathlib import Path
 import sys
@@ -12,9 +13,17 @@ from automation.backend.api import DesktopApi
 
 
 def configuration():
-    return {"port": "COM18", "name": "sleep_test", "description": "NodeMCU; deep sleep",
-            "repeats": "10", "seconds": "100", "hz": "1000", "voltage": "3.3",
-            "warmup_seconds": "180", "off_seconds": "1"}
+    return {
+        "port": "COM18",
+        "name": "sleep_test",
+        "description": "NodeMCU; deep sleep",
+        "repeats": "10",
+        "seconds": "100",
+        "hz": "1000",
+        "voltage": "3.3",
+        "warmup_seconds": "180",
+        "off_seconds": "1",
+    }
 
 
 class CaptureCommandTests(unittest.TestCase):
@@ -25,18 +34,61 @@ class CaptureCommandTests(unittest.TestCase):
         api._meter_power = Mock()
         api.start_upload("nodemcu", "COM22", "C:/my sketches/example.ino")
         api._meter_power.close.assert_called_once()
-        api._capture.start.assert_called_once_with({}, command=[sys.executable, "-u", "-m",
-            "automation.backend.upload", "nodemcu", "COM22", "C:/my sketches/example.ino"])
+        api._capture.start.assert_called_once_with(
+            {},
+            command=[
+                sys.executable,
+                "-u",
+                "-m",
+                "automation.backend.upload",
+                "nodemcu",
+                "COM22",
+                "C:/my sketches/example.ino",
+            ],
+        )
 
     def test_maps_gui_fields_to_existing_cli_arguments(self):
         command = capture_command(configuration())
-        self.assertEqual(command[:5], [sys.executable, "-u", "-m", "automation.backend.capture_worker", "capture"])
-        self.assertEqual(command[5:], ["--port", "COM18", "--name", "sleep_test", "--notes",
-                         "NodeMCU; deep sleep", "--repeats", "10", "--seconds", "100",
-                         "--hz", "1000", "--voltage", "3.3", "--warmup-seconds", "180", "--off-seconds", "1"])
+        self.assertEqual(
+            command[:5],
+            [
+                sys.executable,
+                "-u",
+                "-m",
+                "automation.backend.capture_worker",
+                "capture",
+            ],
+        )
+        self.assertEqual(
+            command[5:],
+            [
+                "--port",
+                "COM18",
+                "--name",
+                "sleep_test",
+                "--notes",
+                "NodeMCU; deep sleep",
+                "--repeats",
+                "10",
+                "--seconds",
+                "100",
+                "--hz",
+                "1000",
+                "--voltage",
+                "3.3",
+                "--warmup-seconds",
+                "180",
+                "--off-seconds",
+                "1",
+            ],
+        )
 
     def test_controller_path_and_description_remain_single_arguments(self):
-        config = dict(configuration(), controller="C:/folder with spaces/control.py", description='test; "quoted"')
+        config = dict(
+            configuration(),
+            controller="C:/folder with spaces/control.py",
+            description='test; "quoted"',
+        )
         command = capture_command(config)
         self.assertEqual(command[-2:], ["--controller", config["controller"]])
         self.assertEqual(command[command.index("--notes") + 1], 'test; "quoted"')
@@ -56,7 +108,9 @@ class CaptureProcessTests(unittest.TestCase):
         self.assertEqual(result["returncode"], 1)
         self.assertEqual(result["lines"], ["CLI error"])
         self.assertEqual(result["cursor"], 2)
-        self.assertEqual(popen.call_args.kwargs["cwd"], Path(__file__).resolve().parents[1])
+        self.assertEqual(
+            popen.call_args.kwargs["cwd"], Path(__file__).resolve().parents[1]
+        )
         self.assertNotIn("shell", popen.call_args.kwargs)
 
     @patch("automation.backend.capture.Thread")
@@ -97,11 +151,16 @@ capture_worker.measure_main = fake_measurement
 sys.exit(capture_worker.main())
 """
         runner = CaptureProcess()
-        with patch("automation.backend.capture.capture_command", return_value=[sys.executable, "-u", "-c", code]):
+        with patch(
+            "automation.backend.capture.capture_command",
+            return_value=[sys.executable, "-u", "-c", code],
+        ):
             runner.start(configuration())
         try:
             deadline = time.monotonic() + 15
-            while "READY" not in runner.status()["lines"] and time.monotonic() < deadline:
+            while (
+                "READY" not in runner.status()["lines"] and time.monotonic() < deadline
+            ):
                 time.sleep(0.05)
             self.assertIn("READY", runner.status()["lines"])
             runner.stop()
@@ -113,7 +172,7 @@ sys.exit(capture_worker.main())
             runner.close()
 
     def test_window_close_stops_capture_and_its_controller(self):
-        code = '''import sys,time,os
+        code = """import sys,time,os
 from pathlib import Path
 from automation.backend import capture_worker
 from src.measurement_controller import MeasurementController
@@ -130,23 +189,26 @@ def measure():
         outcome=controller.close()
         print('CONTROLLER_CLOSED',outcome['returncode'],outcome['forced_stop'],flush=True)
 sys.exit(capture_worker.main(measure))
-'''
-        runner=CaptureProcess()
-        runner.start({},command=[sys.executable,'-u','-c',code])
+"""
+        runner = CaptureProcess()
+        runner.start({}, command=[sys.executable, "-u", "-c", code])
         try:
-            deadline=time.monotonic()+15
-            while 'READY' not in runner.status()['lines'] and time.monotonic()<deadline:
-                time.sleep(.05)
-            self.assertIn('READY',runner.status()['lines'])
+            deadline = time.monotonic() + 15
+            while (
+                "READY" not in runner.status()["lines"] and time.monotonic() < deadline
+            ):
+                time.sleep(0.05)
+            self.assertIn("READY", runner.status()["lines"])
             self.assertTrue(runner.close())
             self.assertFalse(runner._thread.is_alive())
             self.assertIsNotNone(runner._process.poll())
-            self.assertIn('CONTROLLER_CLOSED 0 False',runner.status()['lines'])
+            self.assertIn("CONTROLLER_CLOSED 0 False", runner.status()["lines"])
         finally:
             runner.close()
 
     def test_close_escalates_when_worker_ignores_stop(self):
         from unittest.mock import Mock
+
         runner = CaptureProcess()
         runner._running = True
         runner._process = Mock()
@@ -155,16 +217,20 @@ sys.exit(capture_worker.main(measure))
         runner._thread = Mock()
         runner._thread.is_alive.return_value = True
         with tempfile.TemporaryDirectory() as directory:
-            runner._stop_file = Path(directory) / 'stop'
+            runner._stop_file = Path(directory) / "stop"
+
             def joined(timeout):
                 if timeout == 5:
                     runner._running = False
+
             runner._thread.join.side_effect = joined
-            with patch('automation.backend.capture.subprocess.run') as terminate:
+            with patch("automation.backend.capture.subprocess.run") as terminate:
                 self.assertTrue(runner.close())
-            if sys.platform == 'win32':
-                self.assertEqual(terminate.call_args.args[0],
-                                 ['taskkill', '/PID', '12345', '/T', '/F'])
+            if sys.platform == "win32":
+                self.assertEqual(
+                    terminate.call_args.args[0],
+                    ["taskkill", "/PID", "12345", "/T", "/F"],
+                )
             else:
                 runner._process.kill.assert_called_once()
             runner._process.wait.assert_called_once_with(timeout=10)

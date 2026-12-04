@@ -1,4 +1,5 @@
 """Serial discovery and desktop API checks without attached devices."""
+
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -47,4 +48,6 @@ class SerialPortTests(unittest.TestCase):
     def test_switch_uses_backend_default_command(self, control):
         api = DesktopApi(Mock())
         api.set_hub_port("ykush", "YK17125", 2, False)
-        control.return_value.set_port.assert_called_once_with("ykush", "ykushcmd", "YK17125", 2, False)
+        control.return_value.set_port.assert_called_once_with(
+            "ykush", "ykushcmd", "YK17125", 2, False
+        )

@@ -15,8 +15,8 @@
 ## Check without hardware
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
+.\.venv\Scripts\python.exe scripts/test.py
 .\.venv\Scripts\python.exe -m src.stlink_measure demo
 ```
 
-Demo creates **synthetic data** in `demo_results/`.
+The test runner executes backend and frontend suites. Install Node.js 20+ for frontend tests; see [tests/README.md](../tests/README.md). Demo creates **synthetic data** in `demo_results/`.

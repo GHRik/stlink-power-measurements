@@ -9,14 +9,19 @@ from unittest.mock import patch
 
 from src.measurement_controller import MeasurementController
 from src import stlink_protocol
-from tests.test_stlink_measure import FakeDevice
+from tests.backend.test_stlink_measure import FakeDevice
 
 
 class ControllerTests(unittest.TestCase):
     def test_example_process_records_events_and_stops(self):
         with tempfile.TemporaryDirectory(prefix="controller test ") as folder:
             root = Path(folder)
-            controller = MeasurementController(Path(__file__).resolve().parents[1] / "automation/controllers/example.py", root, 10)
+            controller = MeasurementController(
+                Path(__file__).resolve().parents[1]
+                / "automation/controllers/example.py",
+                root,
+                10,
+            )
             controller.start()
             try:
                 deadline = time.monotonic() + 5
@@ -25,7 +30,7 @@ class ControllerTests(unittest.TestCase):
                     controller.check()
                     if time.monotonic() > deadline:
                         self.fail("Example controller did not produce events")
-                    time.sleep(.02)
+                    time.sleep(0.02)
             finally:
                 outcome = controller.close()
             self.assertEqual(outcome["returncode"], 0)
@@ -65,12 +70,27 @@ class ControllerTests(unittest.TestCase):
 
     def test_capture_lifecycle_and_interruption(self):
         for interruption in (False, True):
-            with self.subTest(interruption=interruption), tempfile.TemporaryDirectory() as folder:
-                device = FakeDevice([b"ack start\r\n"] + [b"1000-05\r\n"] * 10 + [b"end\r\n"])
-                args = argparse.Namespace(seconds=.1, hz=100, name="test", voltage=3.3,
-                                          off_seconds=1, notes="fake", controller="example.py")
+            with (
+                self.subTest(interruption=interruption),
+                tempfile.TemporaryDirectory() as folder,
+            ):
+                device = FakeDevice(
+                    [b"ack start\r\n"] + [b"1000-05\r\n"] * 10 + [b"end\r\n"]
+                )
+                args = argparse.Namespace(
+                    seconds=0.1,
+                    hz=100,
+                    name="test",
+                    voltage=3.3,
+                    off_seconds=1,
+                    notes="fake",
+                    controller="example.py",
+                )
                 path = Path(folder) / "repeat"
-                with patch.object(stlink_protocol, "MeasurementController") as factory, patch.object(stlink_protocol.time, "sleep"):
+                with (
+                    patch.object(stlink_protocol, "MeasurementController") as factory,
+                    patch.object(stlink_protocol.time, "sleep"),
+                ):
                     controller = factory.return_value
                     controller.process = None
 
@@ -81,14 +101,19 @@ class ControllerTests(unittest.TestCase):
                         controller.process = object()
 
                     controller.start.side_effect = start
-                    controller.close.return_value = {"returncode": 0, "forced_stop": False}
+                    controller.close.return_value = {
+                        "returncode": 0,
+                        "forced_stop": False,
+                    }
                     if interruption:
                         controller.check.side_effect = KeyboardInterrupt
                     original_send = device.send
+
                     def send(command):
                         if command == "stop":
                             controller.request_stop.assert_called()
                         return original_send(command)
+
                     device.send = send
                     if interruption:
                         with self.assertRaises(KeyboardInterrupt):
@@ -98,19 +123,35 @@ class ControllerTests(unittest.TestCase):
                     controller.start.assert_called_once()
                     controller.close.assert_called_once()
                 metadata = json.loads((path / "metadata.json").read_text())
-                self.assertEqual(metadata["status"], "invalid" if interruption else "valid")
+                self.assertEqual(
+                    metadata["status"], "invalid" if interruption else "valid"
+                )
 
     def test_calibration_failure_does_not_start_controller(self):
         with tempfile.TemporaryDirectory() as folder:
             device = FakeDevice([])
             original = device.command
-            device.command = lambda command, **kw: "error calib" if command == "calib" else original(command, **kw)
-            args = argparse.Namespace(seconds=.1, hz=100, name="test", voltage=3.3,
-                                      off_seconds=1, notes="fake", controller="example.py")
-            with patch.object(stlink_protocol, "MeasurementController") as factory, patch.object(stlink_protocol.time, "sleep"):
+            device.command = lambda command, **kw: (
+                "error calib" if command == "calib" else original(command, **kw)
+            )
+            args = argparse.Namespace(
+                seconds=0.1,
+                hz=100,
+                name="test",
+                voltage=3.3,
+                off_seconds=1,
+                notes="fake",
+                controller="example.py",
+            )
+            with (
+                patch.object(stlink_protocol, "MeasurementController") as factory,
+                patch.object(stlink_protocol.time, "sleep"),
+            ):
                 factory.return_value.close.return_value = None
                 with self.assertRaises(RuntimeError):
-                    stlink_protocol.capture_one(device, Path(folder) / "repeat", args, {}, 1)
+                    stlink_protocol.capture_one(
+                        device, Path(folder) / "repeat", args, {}, 1
+                    )
                 factory.return_value.start.assert_not_called()
 
 

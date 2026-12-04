@@ -1,4 +1,5 @@
 """Native file picker bridge checks without opening desktop windows."""
+
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -16,15 +17,22 @@ class FilePickerTests(unittest.TestCase):
 
     def test_sketch_returns_full_path(self):
         self.api._window.create_file_dialog.return_value = ("board/example.ino",)
-        self.assertEqual(self.api.pick_file("sketch"), str(Path("board/example.ino").resolve()))
+        self.assertEqual(
+            self.api.pick_file("sketch"), str(Path("board/example.ino").resolve())
+        )
         self.api._window.create_file_dialog.assert_called_once_with(
-            "open", allow_multiple=False, file_types=("Arduino sketch (*.ino)",))
+            "open", allow_multiple=False, file_types=("Arduino sketch (*.ino)",)
+        )
 
     def test_controller_filter(self):
         self.api._window.create_file_dialog.return_value = ("controller.py",)
-        self.assertEqual(self.api.pick_file("controller"), str(Path("controller.py").resolve()))
-        self.assertEqual(self.api._window.create_file_dialog.call_args.kwargs["file_types"],
-                         ("Python script (*.py)",))
+        self.assertEqual(
+            self.api.pick_file("controller"), str(Path("controller.py").resolve())
+        )
+        self.assertEqual(
+            self.api._window.create_file_dialog.call_args.kwargs["file_types"],
+            ("Python script (*.py)",),
+        )
 
     def test_cancel_returns_none(self):
         self.api._window.create_file_dialog.return_value = None
@@ -39,9 +47,10 @@ class FilePickerTests(unittest.TestCase):
 class DesktopAppTests(unittest.TestCase):
     def test_cancel_exit_keeps_measurement_and_windows_open(self):
         from automation.backend.api import DesktopApi
+
         api = DesktopApi.__new__(DesktopApi)
         api._capture = Mock()
-        api._capture.status.return_value = {'running': True}
+        api._capture.status.return_value = {"running": True}
         api._picker = Mock()
         api._picker._window.create_confirmation_dialog.return_value = False
         api._comparisons = Mock()
@@ -52,9 +61,10 @@ class DesktopAppTests(unittest.TestCase):
     def test_confirm_exit_stops_measurement_before_closing(self):
         from automation.backend.api import DesktopApi
         from threading import Lock
+
         api = DesktopApi.__new__(DesktopApi)
         api._capture = Mock()
-        api._capture.status.return_value = {'running': True}
+        api._capture.status.return_value = {"running": True}
         api._capture.close.return_value = True
         api._picker = Mock()
         api._picker._window.create_confirmation_dialog.return_value = True
@@ -66,27 +76,46 @@ class DesktopAppTests(unittest.TestCase):
         api._on_closing(confirm=False)
         api._picker._window.create_confirmation_dialog.assert_not_called()
 
-    @patch('automation.backend.app.ctypes')
-    @patch('automation.backend.api.DesktopApi')
+    @patch("automation.backend.app.ctypes")
+    @patch("automation.backend.api.DesktopApi")
     def test_windows_taskbar_groups_real_and_demo_separately(self, api, native):
-        with patch('automation.backend.app.sys.platform', 'win32'):
+        with patch("automation.backend.app.sys.platform", "win32"):
             run_desktop(MagicMock(), demo=False)
             run_desktop(MagicMock(), demo=True)
-        self.assertEqual([call.args[0] for call in native.windll.shell32.SetCurrentProcessExplicitAppUserModelID.call_args_list],
-                         ['GHRik.STLINK.PowerMeasurements', 'GHRik.STLINK.PowerMeasurements.Demo'])
+        self.assertEqual(
+            [
+                call.args[0]
+                for call in native.windll.shell32.SetCurrentProcessExplicitAppUserModelID.call_args_list
+            ],
+            ["GHRik.STLINK.PowerMeasurements", "GHRik.STLINK.PowerMeasurements.Demo"],
+        )
 
     @patch("automation.backend.api.DesktopApi")
     def test_demo_exposes_only_temporary_results_without_hardware(self, api):
         webview = MagicMock()
         run_desktop(webview, demo=True)
         api.assert_not_called()
-        demo = webview.create_window.call_args.kwargs['js_api']
+        demo = webview.create_window.call_args.kwargs["js_api"]
         self.assertTrue(callable(demo.compare_results))
-        self.assertFalse(any(hasattr(demo, name) for name in ('list_ports','start_capture','start_upload','set_meter_power','set_hub_port','set_relay')))
+        self.assertFalse(
+            any(
+                hasattr(demo, name)
+                for name in (
+                    "list_ports",
+                    "start_capture",
+                    "start_upload",
+                    "set_meter_power",
+                    "set_hub_port",
+                    "set_relay",
+                )
+            )
+        )
         self.assertFalse(demo._root.exists())
         self.assertIn("Demo", webview.create_window.call_args.args[0])
-        self.assertEqual(Path(webview.start.call_args.kwargs['icon']).name, 'stlink-demo.ico')
-        self.assertTrue(Path(webview.start.call_args.kwargs['icon']).is_file())
+        self.assertEqual(
+            Path(webview.start.call_args.kwargs["icon"]).name, "stlink-demo.ico"
+        )
+        self.assertTrue(Path(webview.start.call_args.kwargs["icon"]).is_file())
 
     @patch("automation.backend.launcher.run_desktop")
     def test_demo_option_reaches_window_launcher(self, run):
@@ -99,10 +128,16 @@ class DesktopAppTests(unittest.TestCase):
         webview = MagicMock()
         run_desktop(webview)
         options = webview.create_window.call_args.kwargs
-        self.assertEqual(Path(options["url"]),
-                         Path(__file__).resolve().parents[1] / "automation/frontend/index.html")
+        self.assertEqual(
+            Path(options["url"]),
+            Path(__file__).resolve().parents[1] / "automation/frontend/index.html",
+        )
         self.assertTrue(Path(options["url"]).is_file())
         self.assertTrue(options["maximized"])
-        self.assertIs(options["js_api"]._picker._window, webview.create_window.return_value)
-        self.assertEqual(Path(webview.start.call_args.kwargs['icon']).name, 'stlink.ico')
-        self.assertTrue(Path(webview.start.call_args.kwargs['icon']).is_file())
+        self.assertIs(
+            options["js_api"]._picker._window, webview.create_window.return_value
+        )
+        self.assertEqual(
+            Path(webview.start.call_args.kwargs["icon"]).name, "stlink.ico"
+        )
+        self.assertTrue(Path(webview.start.call_args.kwargs["icon"]).is_file())

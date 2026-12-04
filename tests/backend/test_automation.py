@@ -69,27 +69,36 @@ class FakeHardware:
 class AutomationTests(unittest.TestCase):
     def test_disconnect_hub_waits_for_matching_gui_confirmation(self):
         with tempfile.TemporaryDirectory() as folder:
-            event_file = Path(folder) / 'events.jsonl'
-            confirmation = event_file.with_suffix('.confirm')
+            event_file = Path(folder) / "events.jsonl"
+            confirmation = event_file.with_suffix(".confirm")
+
             def acknowledge(kind, **details):
-                self.assertEqual(kind, 'confirmation')
-                confirmation.write_text(details['request_id'])
-            with patch.dict('os.environ', {'STLINK_GUI_EVENT_FILE': str(event_file)}), \
-                    patch.object(run, 'emit', side_effect=acknowledge):
+                self.assertEqual(kind, "confirmation")
+                confirmation.write_text(details["request_id"])
+
+            with (
+                patch.dict("os.environ", {"STLINK_GUI_EVENT_FILE": str(event_file)}),
+                patch.object(run, "emit", side_effect=acknowledge),
+            ):
                 run.Hardware(self.config(), None).disconnect_hub()
 
     def test_disconnect_hub_wait_can_be_stopped(self):
         with tempfile.TemporaryDirectory() as folder:
-            with patch.dict('os.environ', {'STLINK_GUI_EVENT_FILE': str(Path(folder) / 'events.jsonl')}), \
-                    patch.object(run, 'emit'), \
-                    patch.object(run, 'check_stop', side_effect=KeyboardInterrupt):
+            with (
+                patch.dict(
+                    "os.environ",
+                    {"STLINK_GUI_EVENT_FILE": str(Path(folder) / "events.jsonl")},
+                ),
+                patch.object(run, "emit"),
+                patch.object(run, "check_stop", side_effect=KeyboardInterrupt),
+            ):
                 with self.assertRaises(KeyboardInterrupt):
                     run.Hardware(self.config(), None).disconnect_hub()
 
     def test_gui_stop_waits_for_measurement_cleanup(self):
         with tempfile.TemporaryDirectory() as folder:
-            stop = Path(folder) / 'stop'
-            cleaned = Path(folder) / 'cleaned'
+            stop = Path(folder) / "stop"
+            cleaned = Path(folder) / "cleaned"
             script = """
 import sys, time
 from pathlib import Path
@@ -103,46 +112,64 @@ except KeyboardInterrupt:
 finally:
     Path(sys.argv[1]).write_text('OUT off')
 """
-            timer = Timer(.5, stop.touch)
-            with patch.dict('os.environ', {'STLINK_GUI_STOP_FILE': str(stop)}):
+            timer = Timer(0.5, stop.touch)
+            with patch.dict("os.environ", {"STLINK_GUI_STOP_FILE": str(stop)}):
                 timer.start()
                 try:
                     with self.assertRaises(KeyboardInterrupt):
-                        run.run_command([sys.executable, '-c', script, str(cleaned),
-                                         'automation.backend.capture_worker'], 5, cwd=run.ROOT)
+                        run.run_command(
+                            [
+                                sys.executable,
+                                "-c",
+                                script,
+                                str(cleaned),
+                                "automation.backend.capture_worker",
+                            ],
+                            5,
+                            cwd=run.ROOT,
+                        )
                 finally:
                     timer.cancel()
                     timer.join()
-            self.assertEqual(cleaned.read_text(), 'OUT off')
+            self.assertEqual(cleaned.read_text(), "OUT off")
 
     def test_warmup_stop_turns_out_off(self):
         from unittest.mock import Mock
         from src.stlink_protocol import warm_up
+
         device = Mock()
         with tempfile.TemporaryDirectory() as folder:
-            stop = Path(folder) / 'stop'
+            stop = Path(folder) / "stop"
             stop.touch()
-            with patch.dict('os.environ', {'STLINK_GUI_STOP_FILE': str(stop)}), \
-                    patch('src.stlink_protocol.read_temperature', return_value=25):
+            with (
+                patch.dict("os.environ", {"STLINK_GUI_STOP_FILE": str(stop)}),
+                patch("src.stlink_protocol.read_temperature", return_value=25),
+            ):
                 with self.assertRaises(KeyboardInterrupt):
                     warm_up(device, 180)
-        self.assertEqual(device.command.call_args_list[-1].args, ('pwr off',))
+        self.assertEqual(device.command.call_args_list[-1].args, ("pwr off",))
 
     def test_board_notes_are_optional(self):
-        config = run.read_config(run.ROOT / 'automation/HIL/config.example.jsonc')
-        for board in config['connected_boards']:
-            board.pop('notes')
+        config = run.read_config(run.ROOT / "automation/HIL/config.example.jsonc")
+        for board in config["connected_boards"]:
+            board.pop("notes")
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / 'config.json'
+            path = Path(directory) / "config.json"
             path.write_text(json.dumps(config))
             loaded = run.load_config(path)
-        self.assertTrue(all(board['notes'] == '' for board in loaded['connected_boards']))
+        self.assertTrue(
+            all(board["notes"] == "" for board in loaded["connected_boards"])
+        )
 
     def test_config_comments_do_not_change_string_values(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "config.jsonc"
-            path.write_text('// Description\n{\n  // Another comment\n  "value": "https://example.org/a//b"\n}\n')
-            self.assertEqual(run.read_config(path), {"value": "https://example.org/a//b"})
+            path.write_text(
+                '// Description\n{\n  // Another comment\n  "value": "https://example.org/a//b"\n}\n'
+            )
+            self.assertEqual(
+                run.read_config(path), {"value": "https://example.org/a//b"}
+            )
 
     def config(self):
         return run.load_config(run.ROOT / "automation/HIL/config.example.jsonc")
@@ -150,8 +177,11 @@ finally:
     def test_legacy_numato_config_remains_supported(self):
         data = run.read_config(run.ROOT / "automation/HIL/config.example.jsonc")
         relay = data.pop("relay_controller")
-        data["numato"] = dict(controller_port=relay["port"], ports=relay["channels"],
-                              channel_digits=relay["channel_digits"])
+        data["numato"] = dict(
+            controller_port=relay["port"],
+            ports=relay["channels"],
+            channel_digits=relay["channel_digits"],
+        )
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "config.json"
             path.write_text(json.dumps(data))
@@ -164,16 +194,22 @@ finally:
                 config["connected_boards"] = config["connected_boards"][:count]
                 hardware = FakeHardware()
                 run.sequence(config, hardware)
-                self.assertEqual(hardware.events[1:5], [("relay", n, False) for n in range(4)])
+                self.assertEqual(
+                    hardware.events[1:5], [("relay", n, False) for n in range(4)]
+                )
                 flashes = [i for i, e in enumerate(hardware.events) if e[0] == "flash"]
-                measurements = [i for i, e in enumerate(hardware.events) if e[0] == "measure"]
+                measurements = [
+                    i for i, e in enumerate(hardware.events) if e[0] == "measure"
+                ]
                 self.assertEqual(len(flashes), count)
                 self.assertEqual(len(measurements), count)
                 self.assertLess(max(flashes), min(measurements))
                 confirmation = hardware.events.index(("disconnect_hub",))
                 self.assertLess(max(flashes), confirmation)
                 self.assertLess(confirmation, min(measurements))
-                self.assertFalse(any(e[0] == "usb" for e in hardware.events[confirmation + 1:]))
+                self.assertFalse(
+                    any(e[0] == "usb" for e in hardware.events[confirmation + 1 :])
+                )
                 self.assertFalse(any(hardware.relays.values()))
                 self.assertFalse(any(hardware.ports.values()))
 
@@ -191,8 +227,16 @@ finally:
 
     def test_config_rejects_duplicate_or_out_of_range_mappings(self):
         base = self.config()
-        for field, value in (("relay", 4), ("relay", 1), ("ykush_usb_port", 2), ("com", "COM18")):
-            with self.subTest(field=field, value=value), tempfile.TemporaryDirectory() as folder:
+        for field, value in (
+            ("relay", 4),
+            ("relay", 1),
+            ("ykush_usb_port", 2),
+            ("com", "COM18"),
+        ):
+            with (
+                self.subTest(field=field, value=value),
+                tempfile.TemporaryDirectory() as folder,
+            ):
                 config = copy.deepcopy(base)
                 config["connected_boards"][0][field] = value
                 path = Path(folder) / "config.json"
@@ -204,7 +248,9 @@ finally:
         config = self.config()
         config["hub"]["model_argument"] = "ykush"
         with tempfile.TemporaryDirectory() as folder:
-            with patch.object(run, "run_command", side_effect=["", "Downstream port 2 is OFF"]) as command:
+            with patch.object(
+                run, "run_command", side_effect=["", "Downstream port 2 is OFF"]
+            ) as command:
                 hardware = run.Hardware(config, Path(folder))
                 hardware.usb(2, False)
             expected = [config["hub"]["cmd"], "ykush", "-s", config["hub"]["serial"]]
@@ -222,7 +268,9 @@ finally:
             path.write_text(json.dumps(data))
             config = run.load_config(path)
             self.assertEqual(config["hub"]["driver"], "ykush3")
-            with patch.object(run, "run_command", side_effect=["", "Downstream port 1 is ON"]) as command:
+            with patch.object(
+                run, "run_command", side_effect=["", "Downstream port 1 is ON"]
+            ) as command:
                 hardware = run.Hardware(config, Path(folder))
                 hardware.usb(1, True)
             self.assertEqual(command.call_args_list[0].args[0][1], "ykush3")
@@ -234,9 +282,13 @@ finally:
         hardware = FakeHardware()
         hardware.relays = {0: True, 1: True}
         run.sequence(config, hardware)
-        self.assertEqual(hardware.events[1:3], [("relay", 0, False), ("relay", 1, False)])
-        self.assertEqual([event for event in hardware.events if event[0] == "relay" and event[2]],
-                         [("relay", 0, True)])
+        self.assertEqual(
+            hardware.events[1:3], [("relay", 0, False), ("relay", 1, False)]
+        )
+        self.assertEqual(
+            [event for event in hardware.events if event[0] == "relay" and event[2]],
+            [("relay", 0, True)],
+        )
 
     def test_automation_calls_standalone_uploader(self):
         config = self.config()
@@ -245,7 +297,17 @@ finally:
             with patch.object(run, "run_command") as command:
                 hardware.flash(config["connected_boards"][0])
             args = command.call_args.args[0]
-            self.assertEqual(args[:6], [sys.executable, "-u", str(run.ROOT / "automation/backend/upload.py"), "nodemcu", "COM7", config["connected_boards"][0]["sketch"]])
+            self.assertEqual(
+                args[:6],
+                [
+                    sys.executable,
+                    "-u",
+                    str(run.ROOT / "automation/backend/upload.py"),
+                    "nodemcu",
+                    "COM7",
+                    config["connected_boards"][0]["sketch"],
+                ],
+            )
 
     def test_measurement_uses_src_module_from_repository_root(self):
         config = self.config()
@@ -253,8 +315,10 @@ finally:
             hardware = run.Hardware(config, Path(folder))
             with patch.object(run, "run_command") as command:
                 hardware.measure(config["connected_boards"][0])
-            self.assertEqual(command.call_args.args[0][:5],
-                             [sys.executable, "-u", "-m", "src.stlink_measure", "capture"])
+            self.assertEqual(
+                command.call_args.args[0][:5],
+                [sys.executable, "-u", "-m", "src.stlink_measure", "capture"],
+            )
             self.assertEqual(command.call_args.kwargs["cwd"], run.ROOT)
 
     def test_sketch_is_selected_and_resolved_per_board(self):
@@ -269,8 +333,13 @@ finally:
             with patch.object(run, "run_command") as command:
                 for board in config["connected_boards"][:2]:
                     hardware.flash(board)
-            self.assertEqual([call.args[0][5] for call in command.call_args_list],
-                             [str(Path(folder) / "first/first.ino"), str(Path(folder) / "second/second.ino")])
+            self.assertEqual(
+                [call.args[0][5] for call in command.call_args_list],
+                [
+                    str(Path(folder) / "first/first.ino"),
+                    str(Path(folder) / "second/second.ino"),
+                ],
+            )
 
     def test_upload_profile_is_selected_per_board(self):
         config = self.config()
@@ -280,8 +349,10 @@ finally:
             with patch.object(run, "run_command") as command:
                 for board in config["connected_boards"][:2]:
                     hardware.flash(board)
-            self.assertEqual([call.args[0][3] for call in command.call_args_list],
-                             ["nodemcu", "second_profile"])
+            self.assertEqual(
+                [call.args[0][3] for call in command.call_args_list],
+                ["nodemcu", "second_profile"],
+            )
 
     def test_subprocess_failure_stops_sequence(self):
         with self.assertRaisesRegex(RuntimeError, "Command failed"):
@@ -289,7 +360,7 @@ finally:
 
     def test_subprocess_timeout_terminates_process(self):
         with self.assertRaises(subprocess.TimeoutExpired):
-            run.run_command([sys.executable, "-c", "import time; time.sleep(60)"], .2)
+            run.run_command([sys.executable, "-c", "import time; time.sleep(60)"], 0.2)
 
 
 if __name__ == "__main__":
