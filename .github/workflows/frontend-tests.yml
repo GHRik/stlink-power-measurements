@@ -1,0 +1,29 @@
+name: Frontend tests
+
+on:
+  push:
+    paths:
+      - "automation/frontend/**"
+      - "tests/frontend/**"
+      - "scripts/test.py"
+      - "scripts/run_frontend_tests.cjs"
+      - ".github/workflows/frontend-tests.yml"
+  pull_request:
+    paths:
+      - "automation/frontend/**"
+      - "tests/frontend/**"
+      - "scripts/test.py"
+      - "scripts/run_frontend_tests.cjs"
+      - ".github/workflows/frontend-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run frontend tests
+        run: node scripts/run_frontend_tests.cjs
