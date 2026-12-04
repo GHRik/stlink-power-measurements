@@ -1,4 +1,5 @@
 """Desktop settings kept outside the operator interface."""
+
 import json
 from pathlib import Path
 

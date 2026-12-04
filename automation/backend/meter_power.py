@@ -1,4 +1,5 @@
 """Manual STLINK OUT control using the existing meter protocol."""
+
 import re
 from src.stlink_protocol import Device, identify_device
 

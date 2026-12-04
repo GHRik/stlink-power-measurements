@@ -1,4 +1,5 @@
 """Relay drivers. Public channel numbers are zero-based for both devices."""
+
 from abc import ABC, abstractmethod
 import re
 
@@ -90,15 +91,21 @@ class Lcus2Relay(Relay):
         address, state = channel + 1, int(enabled)
         packet = bytes([0xA0, address, state, (0xA0 + address + state) & 0xFF])
         self.write(packet)
-        self.event("lcus2", channel=channel, enabled=enabled,
-                   command_hex=packet.hex(" "), confirmation="write_and_flush")
+        self.event(
+            "lcus2",
+            channel=channel,
+            enabled=enabled,
+            command_hex=packet.hex(" "),
+            confirmation="write_and_flush",
+        )
 
 
 def create_relay(config, event=None):
     driver = config["driver"]
     if driver == "numato":
-        return NumatoRelay(config["port"], config["channels"],
-                           config.get("channel_digits", 1), event)
+        return NumatoRelay(
+            config["port"], config["channels"], config.get("channel_digits", 1), event
+        )
     if driver == "lcus2":
         return Lcus2Relay(config["port"], config["channels"], event)
     raise ValueError(f"Unknown relay driver: {driver!r}; use numato or lcus2")

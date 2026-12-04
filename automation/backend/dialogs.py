@@ -1,4 +1,5 @@
 """Attention dialogs for hardware steps that require a physical action."""
+
 import os
 
 
@@ -11,7 +12,7 @@ def disconnect_hub_dialog(window):
         "Disconnect the DUT hub for measurements without this USB influence.\n\n"
         "Click OK to continue. You may leave the hub connected if this is intentional."
     )
-    if os.name != 'nt':
+    if os.name != "nt":
         previous = window.on_top
         try:
             window.on_top = True
@@ -19,7 +20,8 @@ def disconnect_hub_dialog(window):
             window.show()
             # JavaScript alert provides a single OK button on other desktop backends.
             import json
-            window.evaluate_js(f'alert({json.dumps(heading + chr(10) + chr(10) + explanation)})')
+
+            window.evaluate_js(f"alert({json.dumps(heading + chr(10) + chr(10) + explanation)})")
             return True
         finally:
             window.on_top = previous
@@ -44,19 +46,33 @@ def disconnect_hub_dialog(window):
             owner.BringToFront()
             owner.Activate()
             winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
-            dialog = ctypes.WinDLL('comctl32').TaskDialog
-            dialog.argtypes = [wintypes.HWND, wintypes.HINSTANCE, wintypes.LPCWSTR,
-                               wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT,
-                               ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+            dialog = ctypes.WinDLL("comctl32").TaskDialog
+            dialog.argtypes = [
+                wintypes.HWND,
+                wintypes.HINSTANCE,
+                wintypes.LPCWSTR,
+                wintypes.LPCWSTR,
+                wintypes.LPCWSTR,
+                wintypes.UINT,
+                ctypes.c_void_p,
+                ctypes.POINTER(ctypes.c_int),
+            ]
             dialog.restype = ctypes.c_long
             button = ctypes.c_int()
-            result = dialog(owner.Handle.ToInt64(), None, "HIL — disconnect USB hub",
-                            heading, explanation, 0x0001,
-                            # MAKEINTRESOURCEW(-1) is TD_WARNING_ICON. Keep it
-                            # as a 16-bit resource ID, not an all-bits-set pointer.
-                            ctypes.c_void_p(0xFFFF), ctypes.byref(button))
+            result = dialog(
+                owner.Handle.ToInt64(),
+                None,
+                "HIL — disconnect USB hub",
+                heading,
+                explanation,
+                0x0001,
+                # MAKEINTRESOURCEW(-1) is TD_WARNING_ICON. Keep it
+                # as a 16-bit resource ID, not an all-bits-set pointer.
+                ctypes.c_void_p(0xFFFF),
+                ctypes.byref(button),
+            )
             if result < 0:
-                raise OSError(f'TaskDialog failed: {result}')
+                raise OSError(f"TaskDialog failed: {result}")
             accepted = button.value == 1
         finally:
             owner.TopMost = previous

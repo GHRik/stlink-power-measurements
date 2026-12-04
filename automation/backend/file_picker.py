@@ -1,4 +1,5 @@
 """Native file selection exposed to the trusted local frontend."""
+
 from pathlib import Path
 
 
@@ -21,12 +22,16 @@ class FilePicker:
         return str(Path(paths[0]).resolve()) if paths else None
 
     def pick_sketches(self):
-        paths = self._window.create_file_dialog(self._webview.FileDialog.OPEN,
-            allow_multiple=True, file_types=('Arduino sketch (*.ino)',))
+        paths = self._window.create_file_dialog(
+            self._webview.FileDialog.OPEN,
+            allow_multiple=True,
+            file_types=("Arduino sketch (*.ino)",),
+        )
         return [str(Path(path).resolve()) for path in paths] if paths else []
 
     def validate_sketches(self, paths):
-        if not paths: raise ValueError('No sketches selected for active DUTs')
+        if not paths:
+            raise ValueError("No sketches selected for active DUTs")
         for path in paths:
-            if not Path(path).is_file() or Path(path).suffix.lower() != '.ino':
-                raise ValueError(f'Sketch not found or not an .ino file: {path}')
+            if not Path(path).is_file() or Path(path).suffix.lower() != ".ino":
+                raise ValueError(f"Sketch not found or not an .ino file: {path}")

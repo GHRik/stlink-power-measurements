@@ -1,4 +1,5 @@
 """Launch the existing capture CLI and stream its output to the desktop UI."""
+
 from collections import deque
 import os
 import json
@@ -11,10 +12,28 @@ from threading import Lock, Thread
 
 def capture_command(config):
     notes = config.get("description", "")
-    command = [sys.executable, "-u", "-m", "automation.backend.capture_worker", "capture",
-               "--port", config["port"], "--name", config["name"].strip(), "--notes", notes]
-    flags = {"repeats": "--repeats", "seconds": "--seconds", "hz": "--hz",
-             "voltage": "--voltage", "warmup_seconds": "--warmup-seconds", "off_seconds": "--off-seconds", "out": "--out"}
+    command = [
+        sys.executable,
+        "-u",
+        "-m",
+        "automation.backend.capture_worker",
+        "capture",
+        "--port",
+        config["port"],
+        "--name",
+        config["name"].strip(),
+        "--notes",
+        notes,
+    ]
+    flags = {
+        "repeats": "--repeats",
+        "seconds": "--seconds",
+        "hz": "--hz",
+        "voltage": "--voltage",
+        "warmup_seconds": "--warmup-seconds",
+        "off_seconds": "--off-seconds",
+        "out": "--out",
+    }
     for key, flag in flags.items():
         if key in config:
             command.extend([flag, str(config[key])])
@@ -56,20 +75,33 @@ class CaptureProcess:
             self._event_file = Path(stop_directory.name) / "events.jsonl"
             try:
                 self._process = subprocess.Popen(
-                    command, cwd=self._directory, stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, encoding="utf-8", errors="replace",
-                    env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1",
-                             STLINK_GUI_STOP_FILE=str(self._stop_file),
-                             STLINK_GUI_EVENT_FILE=str(self._event_file)),
+                    command,
+                    cwd=self._directory,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    env=dict(
+                        os.environ,
+                        PYTHONIOENCODING="utf-8",
+                        PYTHONUNBUFFERED="1",
+                        STLINK_GUI_STOP_FILE=str(self._stop_file),
+                        STLINK_GUI_EVENT_FILE=str(self._event_file),
+                    ),
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
             except BaseException:
                 stop_directory.cleanup()
                 raise
             self._running = True
-            self._thread = Thread(target=self._read_output, args=(self._process, stop_directory), daemon=True,
-                                  name="stlink-capture-output")
+            self._thread = Thread(
+                target=self._read_output,
+                args=(self._process, stop_directory),
+                daemon=True,
+                name="stlink-capture-output",
+            )
             self._thread.start()
         return {"command": command, "directory": str(self._directory)}
 
@@ -104,10 +136,14 @@ class CaptureProcess:
     def status(self, after=0):
         with self._lock:
             self._collect_events()
-            return {"running": self._running, "stopping": self._stopping,
-                    "returncode": self._returncode, "cursor": self._sequence,
-                    "events": [event for sequence, event in self._events if sequence > after],
-                    "lines": [line for sequence, line in self._lines if sequence > after]}
+            return {
+                "running": self._running,
+                "stopping": self._stopping,
+                "returncode": self._returncode,
+                "cursor": self._sequence,
+                "events": [event for sequence, event in self._events if sequence > after],
+                "lines": [line for sequence, line in self._lines if sequence > after],
+            }
 
     def confirm(self, request_id):
         with self._lock:
@@ -129,9 +165,13 @@ class CaptureProcess:
             if self._thread.is_alive():
                 process = self._process
                 if process is not None and process.poll() is None:
-                    if os.name == 'nt':
-                        subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'],
-                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+                    if os.name == "nt":
+                        subprocess.run(
+                            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            timeout=10,
+                        )
                     else:
                         process.kill()
                     process.wait(timeout=10)

@@ -2,6 +2,7 @@
 
 Protocol: ST UM3291 API 1. Transport details are separate from experiment orchestration.
 """
+
 from datetime import datetime, timezone
 from pathlib import Path
 import math
@@ -24,6 +25,7 @@ def normalize_line(line):
     """Firmware may prefix a response or sample with the stlp > prompt."""
     return re.sub(r"^(?:stlp\s*>\s*)+", "", line.strip(), flags=re.I).strip()
 
+
 def decode_sample(line):
     match = SAMPLE.fullmatch(normalize_line(line))
     if not match:
@@ -38,14 +40,23 @@ def decode_summary_current_mA(line):
     if not match:
         return None
     name, number, unit = match.groups()
-    scale_to_mA = {"nA": 1e-6, "uA": 1e-3, "µA": 1e-3, "μA": 1e-3,
-                   "mA": 1.0, "A": 1e3, "kA": 1e6, "MA": 1e9}
+    scale_to_mA = {
+        "nA": 1e-6,
+        "uA": 1e-3,
+        "µA": 1e-3,
+        "μA": 1e-3,
+        "mA": 1.0,
+        "A": 1e3,
+        "kA": 1e6,
+        "MA": 1e9,
+    }
     return name.lower(), float(number) * scale_to_mA[unit]
 
 
 class Device:
     def __init__(self, port):
         import serial
+
         self.serial = serial.Serial(port, 115200, timeout=0.1, write_timeout=3)
         self.pending = bytearray()
         self.events = []
@@ -59,15 +70,17 @@ class Device:
         while True:
             pos = self.pending.find(b"\n")
             if pos >= 0:
-                raw = bytes(self.pending[:pos + 1])
-                del self.pending[:pos + 1]
+                raw = bytes(self.pending[: pos + 1])
+                del self.pending[: pos + 1]
                 return raw
             chunk = self.serial.read(max(1, min(self.serial.in_waiting, 65536)))
             if not chunk:
                 return None
             self.pending.extend(chunk)
             if len(self.pending) > 100000:
-                raise RuntimeError("Missing CRLF line endings; check the SMU port and firmware data format.")
+                raise RuntimeError(
+                    "Missing CRLF line endings; check the SMU port and firmware data format."
+                )
 
     def command(self, text, timeout=5):
         self.send(text)
@@ -105,6 +118,7 @@ class Device:
                 pass
         self.serial.close()
 
+
 def read_temperature(device):
     reply = device.command("temp degc refresh")
     match = re.search(r"\btemp\b.*?([-+]?\d+(?:\.\d+)?)\s*(?:°?\s*[Cc]|degc)?\s*$", reply, re.I)
@@ -127,30 +141,38 @@ def warm_up(device, seconds):
                 deadline = time.monotonic() + step
                 while time.monotonic() < deadline:
                     check_stop()
-                    time.sleep(min(.1, max(0, deadline - time.monotonic())))
+                    time.sleep(min(0.1, max(0, deadline - time.monotonic())))
                 remaining -= step
                 emit("warmup", state="progress", seconds=seconds, elapsed=seconds - remaining)
                 print(f"  Warm-up: {seconds - remaining:g}/{seconds:g} s", flush=True)
         finally:
             device.command("pwr off")
     emit("warmup", state="completed", seconds=seconds, elapsed=seconds)
-    return {"requested_seconds": seconds, "temperature_before_C": before,
-            "temperature_after_C": read_temperature(device)}
+    return {
+        "requested_seconds": seconds,
+        "temperature_before_C": before,
+        "temperature_after_C": read_temperature(device),
+    }
 
 
 def capture_one(device, directory, args, identity, repeat):
     directory.mkdir()
     n_target = round(args.seconds * args.hz)
     metadata = {
-        "configuration": args.name, "repeat": repeat,
+        "configuration": args.name,
+        "repeat": repeat,
         "utc": datetime.now(timezone.utc).isoformat(),
-        "voltage_V": args.voltage, "sampling_Hz": args.hz,
+        "voltage_V": args.voltage,
+        "sampling_Hz": args.hz,
         "requested_duration_s": n_target / args.hz,
-        "power_off_s": args.off_seconds, "identity": identity,
-        "board_notes": args.notes, "protocol": "UM3291 API 1, ascii_dec, current",
+        "power_off_s": args.off_seconds,
+        "identity": identity,
+        "board_notes": args.notes,
+        "protocol": "UM3291 API 1, ascii_dec, current",
         "time_origin": "First acquired sample interval; automatic OUT power-on at acquisition start. Not an independently measured voltage edge.",
         "energy_method": "Sum(current_A * nominal_voltage_V / sampling_Hz). Rectangular numerical estimate.",
-        "status": "incomplete", "issues": [],
+        "status": "incomplete",
+        "issues": [],
     }
     save_json(directory / "metadata.json", metadata)
     device.events = []
@@ -169,12 +191,17 @@ def capture_one(device, directory, args, identity, repeat):
     summary_complete = False
     summary_values = {}
     controller_path = getattr(args, "controller", None)
-    controller = MeasurementController(controller_path, directory, args.seconds) if controller_path else None
+    controller = (
+        MeasurementController(controller_path, directory, args.seconds) if controller_path else None
+    )
     try:
         # A full power cycle before EVERY repeat. AUX remains disabled.
         device.command("pwr off")
         metadata["temperature_before_calibration_C"] = read_temperature(device)
-        metadata["calibration"] = {"status": "started", "utc": datetime.now(timezone.utc).isoformat()}
+        metadata["calibration"] = {
+            "status": "started",
+            "utc": datetime.now(timezone.utc).isoformat(),
+        }
         print(f"  Calibrating before repeat {repeat}...", flush=True)
         emit("calibration", state="started", repeat=repeat)
         # Verified on V4.J7.B3.P6: calib returns "error calib" with OUT off.
@@ -197,12 +224,21 @@ def capture_one(device, directory, args, identity, repeat):
         device.command("pwr vout auto")
         device.command("pwrend off")
         device.drain(0.2)
-        with (directory / "stream.bin").open("wb") as raw_out, (directory / "samples.csv").open(
-            "w", newline="", encoding="utf-8-sig"
-        ) as csv_out:
+        with (
+            (directory / "stream.bin").open("wb") as raw_out,
+            (directory / "samples.csv").open("w", newline="", encoding="utf-8-sig") as csv_out,
+        ):
             writer = csv.writer(csv_out, delimiter=";")
-            writer.writerow(["sample_index", "time_s", "current_uA", "voltage_V",
-                             "power_mW", "energy_estimate_J"])
+            writer.writerow(
+                [
+                    "sample_index",
+                    "time_s",
+                    "current_uA",
+                    "voltage_V",
+                    "power_mW",
+                    "energy_estimate_J",
+                ]
+            )
             device.send("start")
             start_clock = time.monotonic()
             next_progress = start_clock + 5
@@ -211,7 +247,9 @@ def capture_one(device, directory, args, identity, repeat):
                 if controller is not None and controller.process is not None:
                     controller.check()
                 if now > start_clock + args.seconds + 30:
-                    raise RuntimeError("Timeout: the required sample count and end marker were not received.")
+                    raise RuntimeError(
+                        "Timeout: the required sample count and end marker were not received."
+                    )
                 if stop_sent and not ended and now > stop_clock + 10:
                     raise RuntimeError("Timeout after stop: missing end marker.")
                 if ended and end_clock is not None and now > end_clock + 2:
@@ -240,10 +278,16 @@ def capture_one(device, directory, args, identity, repeat):
                         if not math.isfinite(value) or value < 0:
                             raise RuntimeError(f"Unexpected current value: {value} A")
                         energy += value * args.voltage / args.hz
-                        writer.writerow([count, f"{count / args.hz:.9f}",
-                                         f"{value * 1e6:.9g}", args.voltage,
-                                         f"{value * args.voltage * 1000:.9g}",
-                                         f"{energy:.12g}"])
+                        writer.writerow(
+                            [
+                                count,
+                                f"{count / args.hz:.9f}",
+                                f"{value * 1e6:.9g}",
+                                args.voltage,
+                                f"{value * args.voltage * 1000:.9g}",
+                                f"{energy:.12g}",
+                            ]
+                        )
                         count += 1
                         preview.add(value, count - 1)
                     if count >= n_target and not stop_sent:
@@ -257,19 +301,27 @@ def capture_one(device, directory, args, identity, repeat):
                     if count < n_target:
                         metadata["issues"].append(
                             f"Sample resynchronization after calibration or data loss: {line}. "
-                            "The continuous sample time axis cannot be guaranteed; repeat this measurement.")
+                            "The continuous sample time axis cannot be guaranteed; repeat this measurement."
+                        )
                 elif line.lower().startswith("warning:") and "calibration" in line.lower():
                     if count < n_target:
                         metadata["issues"].append(
                             f"Device calibration warning: {line}. "
-                            "Acquisition continuity must be verified; repeat this measurement.")
+                            "Acquisition continuity must be verified; repeat this measurement."
+                        )
                 elif line.lower().startswith("err"):
                     raise RuntimeError(f"Device error: {line}")
                 elif line.lower().startswith("ack"):
                     if "start" in line.lower():
                         if not started_ack:
                             emit("meter_power", enabled=True)
-                            emit("repeat", state="started", repeat=repeat, elapsed=0, seconds=args.seconds)
+                            emit(
+                                "repeat",
+                                state="started",
+                                repeat=repeat,
+                                elapsed=0,
+                                seconds=args.seconds,
+                            )
                         if not started_ack and controller is not None:
                             controller.start()
                         started_ack = True
@@ -281,8 +333,17 @@ def capture_one(device, directory, args, identity, repeat):
                     # Unknown metadata is retained; do not silently parse as current.
                     metadata["issues"].append(f"Unknown protocol line: {line[:160]}")
                 if now >= next_progress:
-                    emit("repeat", state="progress", repeat=repeat, elapsed=count / args.hz, seconds=args.seconds)
-                    print(f"  {args.name} #{repeat}: {count / args.hz:.1f}/{args.seconds:g} s", flush=True)
+                    emit(
+                        "repeat",
+                        state="progress",
+                        repeat=repeat,
+                        elapsed=count / args.hz,
+                        seconds=args.seconds,
+                    )
+                    print(
+                        f"  {args.name} #{repeat}: {count / args.hz:.1f}/{args.seconds:g} s",
+                        flush=True,
+                    )
                     next_progress = now + 5
         if not ended or count != n_target:
             metadata["issues"].append(f"Incomplete capture: {count}/{n_target} samples.")
@@ -312,7 +373,9 @@ def capture_one(device, directory, args, identity, repeat):
                 metadata["controller"] = controller.close()
                 outcome = metadata["controller"]
                 if outcome and (outcome["forced_stop"] or outcome["returncode"] != 0):
-                    metadata["issues"].append("Controller failed or required forced termination; see controller.log.")
+                    metadata["issues"].append(
+                        "Controller failed or required forced termination; see controller.log."
+                    )
             except Exception as error:
                 metadata["issues"].append(f"Controller cleanup failed: {error}")
         metadata["status"] = "valid" if ended and not metadata["issues"] else "invalid"
@@ -321,8 +384,11 @@ def capture_one(device, directory, args, identity, repeat):
     if fatal:
         raise fatal
     if metadata["status"] != "valid":
-        raise RuntimeError(f"Measurement marked invalid: {directory}. Data preserved; check metadata.json.")
+        raise RuntimeError(
+            f"Measurement marked invalid: {directory}. Data preserved; check metadata.json."
+        )
     return directory
+
 
 def validate_settings(args):
     controller = getattr(args, "controller", None)
@@ -333,16 +399,24 @@ def validate_settings(args):
         raise ValueError("--warmup-seconds must be between 0 and 3600.")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.name):
         raise ValueError("--name: use ASCII letters, digits, '-' or '_'.")
-    if not 1.6 <= args.voltage <= 3.6 or not math.isclose(args.voltage * 10, round(args.voltage * 10)):
+    if not 1.6 <= args.voltage <= 3.6 or not math.isclose(
+        args.voltage * 10, round(args.voltage * 10)
+    ):
         raise ValueError("Voltage must be between 1.6 and 3.6 V in 0.1 V increments.")
     if args.repeats < 1 or args.seconds <= 0 or args.seconds > 3600 or args.off_seconds < 0.1:
-        raise ValueError("Repeats must be >= 1, duration > 0 and <= 3600 s, and power-off time >= 0.1 s.")
+        raise ValueError(
+            "Repeats must be >= 1, duration > 0 and <= 3600 s, and power-off time >= 0.1 s."
+        )
     if not math.isclose(args.seconds * args.hz, round(args.seconds * args.hz)):
         raise ValueError("Duration multiplied by sampling rate must be a whole number of samples.")
 
 
 def create_session(args):
-    name = args.name if getattr(args, 'exact_name', False) else args.name + "_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    name = (
+        args.name
+        if getattr(args, "exact_name", False)
+        else args.name + "_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    )
     session = Path(args.out) / name
     session.mkdir(parents=True)
     return session
@@ -376,6 +450,12 @@ def configure_device(device, args):
 
 
 def save_session_settings(session, device, args, identity):
-    save_json(session / "session_config.json",
-              {"identity": identity, "commands": device.events,
-               "arguments": vars(args), "source": SOURCE})
+    save_json(
+        session / "session_config.json",
+        {
+            "identity": identity,
+            "commands": device.events,
+            "arguments": vars(args),
+            "source": SOURCE,
+        },
+    )

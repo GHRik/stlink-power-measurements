@@ -1,4 +1,5 @@
 """Write periodic events during acquisition; no hardware required."""
+
 import csv
 import os
 from pathlib import Path

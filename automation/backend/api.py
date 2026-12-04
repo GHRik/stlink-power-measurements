@@ -1,4 +1,5 @@
 """Public Python methods exposed to the trusted desktop frontend."""
+
 from .file_picker import FilePicker
 from .serial_ports import available_ports
 from .hub_discovery import available_hubs
@@ -29,7 +30,7 @@ class DesktopApi:
         self._meter_power = MeterPower()
         self._meter_lock = Lock()
         self._results_gallery = ResultsGallery()
-        self._comparisons = ComparisonService(webview, self._capture._directory / 'results')
+        self._comparisons = ComparisonService(webview, self._capture._directory / "results")
         self._hub_command = (settings or {}).get("hub", {}).get("cmd", "ykushcmd")
 
     def _bind_window(self, window):
@@ -45,11 +46,11 @@ class DesktopApi:
         return self._picker.pick_file(kind)
 
     def edit_board_profiles(self):
-        path = Path(__file__).resolve().parents[1] / 'HIL/board_profiles.json'
-        if os.name == 'nt':
-            subprocess.Popen(['notepad.exe', str(path)])
+        path = Path(__file__).resolve().parents[1] / "HIL/board_profiles.json"
+        if os.name == "nt":
+            subprocess.Popen(["notepad.exe", str(path)])
         else:
-            subprocess.Popen(['open' if sys.platform == 'darwin' else 'xdg-open', str(path)])
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
         return str(path)
 
     def list_board_profiles(self):
@@ -115,8 +116,18 @@ class DesktopApi:
             if self._capture.status()["running"]:
                 raise RuntimeError("A capture or upload is already running")
             self._meter_power.close()
-            return self._capture.start({}, command=[sys.executable, "-u", "-m",
-                "automation.backend.upload", board, port, sketch])
+            return self._capture.start(
+                {},
+                command=[
+                    sys.executable,
+                    "-u",
+                    "-m",
+                    "automation.backend.upload",
+                    board,
+                    port,
+                    sketch,
+                ],
+            )
 
     def start_hil(self, config):
         with self._meter_lock:
@@ -124,20 +135,32 @@ class DesktopApi:
                 raise RuntimeError("A capture or upload is already running")
             configuration = hil_configuration(config, self._hub_command)
             self._meter_power.close()
-            result = self._capture.start({}, command=[sys.executable, "-u", "-m",
-                "automation.backend.hil_worker", json.dumps(configuration),
-                *(['--out', config['out']] if config.get('out') else [])])
-            return dict(result, board_names=[board['name'] for board in configuration['connected_boards']])
+            result = self._capture.start(
+                {},
+                command=[
+                    sys.executable,
+                    "-u",
+                    "-m",
+                    "automation.backend.hil_worker",
+                    json.dumps(configuration),
+                    *(["--out", config["out"]] if config.get("out") else []),
+                ],
+            )
+            return dict(
+                result, board_names=[board["name"] for board in configuration["connected_boards"]]
+            )
 
     def confirm_connection(self, message):
         return self._picker._window.create_confirmation_dialog("One hub setup", message)
 
     def measurements_completed(self):
-        if os.name == 'nt':
+        if os.name == "nt":
             import winsound
+
             winsound.MessageBeep(winsound.MB_OK)
         self._picker._window.create_confirmation_dialog(
-            "Measurements completed", "All measurements have finished. Results are available below.")
+            "Measurements completed", "All measurements have finished. Results are available below."
+        )
 
     def capture_status(self, after=0):
         result = self._capture.status(after)
@@ -156,9 +179,10 @@ class DesktopApi:
     def _on_closing(self, confirm=True):
         if confirm and self._capture.status()["running"]:
             if not self._picker._window.create_confirmation_dialog(
-                    "Exit application?",
-                    "A measurement is still running. Are you sure you want to exit? "
-                    "The measurement will be stopped before the application closes."):
+                "Exit application?",
+                "A measurement is still running. Are you sure you want to exit? "
+                "The measurement will be stopped before the application closes.",
+            ):
                 return False
         stopped = self._capture.close()
         self._comparisons.close()

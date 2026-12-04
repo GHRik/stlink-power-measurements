@@ -1,4 +1,5 @@
 """Bounded-rate preview bins; full-resolution recording remains in the capture loop."""
+
 import os
 from .events import emit
 
@@ -7,8 +8,8 @@ class LiveCurrentPreview:
     def __init__(self, name, repeat, hz):
         self.enabled = bool(os.environ.get("STLINK_GUI_EVENT_FILE"))
         self.name, self.repeat, self.hz = name, repeat, hz
-        self.bin_samples = max(1, round(hz * .05))
-        self.batch_bins = max(1, round(hz * .5 / self.bin_samples))
+        self.bin_samples = max(1, round(hz * 0.05))
+        self.batch_bins = max(1, round(hz * 0.5 / self.bin_samples))
         self.points = []
         self.count = 0
         self.total = 0.0
@@ -32,8 +33,14 @@ class LiveCurrentPreview:
 
     def _finish_bin(self):
         if self.count:
-            self.points.append([(self.first + self.last) / (2 * self.hz),
-                                self.total / self.count, self.minimum, self.maximum])
+            self.points.append(
+                [
+                    (self.first + self.last) / (2 * self.hz),
+                    self.total / self.count,
+                    self.minimum,
+                    self.maximum,
+                ]
+            )
             self.count = 0
             self.total = 0.0
 

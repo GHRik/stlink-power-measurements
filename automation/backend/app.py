@@ -1,19 +1,28 @@
 """Create the desktop window and connect its Python bridge."""
+
 from pathlib import Path
 import ctypes
 import sys
 
+
 def run_desktop(webview, demo=False):
-    if sys.platform == 'win32':
+    if sys.platform == "win32":
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            'GHRik.STLINK.PowerMeasurements' + ('.Demo' if demo else ''))
-    icon = Path(__file__).resolve().parents[1] / 'frontend/assets' / ('stlink-demo.ico' if demo else 'stlink.ico')
+            "GHRik.STLINK.PowerMeasurements" + (".Demo" if demo else "")
+        )
+    icon = (
+        Path(__file__).resolve().parents[1]
+        / "frontend/assets"
+        / ("stlink-demo.ico" if demo else "stlink.ico")
+    )
     if demo:
         from .demo import DemoApi
+
         api = DemoApi(webview)
     else:
         from .api import DesktopApi
         from .config import load_settings
+
         api = DesktopApi(webview, load_settings())
     window = webview.create_window(
         "STLINK power measurements" + (" — Demo" if demo else ""),

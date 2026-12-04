@@ -1,4 +1,5 @@
 """Run the measurement CLI with a cooperative GUI STOP request."""
+
 import _thread
 import os
 from pathlib import Path

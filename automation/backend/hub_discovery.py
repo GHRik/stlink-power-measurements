@@ -1,4 +1,5 @@
 """List YKUSH serial numbers through the vendor CLI without switching ports."""
+
 import os
 from pathlib import Path
 import re
@@ -16,7 +17,9 @@ def resolve_command(command):
                     executable = str(candidate)
                     break
     if executable is None:
-        raise FileNotFoundError("ykushcmd not found. Set hub.cmd in automation/backend/config.json.")
+        raise FileNotFoundError(
+            "ykushcmd not found. Set hub.cmd in automation/backend/config.json."
+        )
     return executable
 
 
@@ -25,9 +28,19 @@ def available_hubs(driver, command="ykushcmd"):
         raise ValueError("Expected ykush, ykush3 or ykushxs")
     executable = resolve_command(command)
     args = [executable, driver, "-l"]
-    result = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=10,
-                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    result = subprocess.run(
+        args,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        timeout=10,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     if result.returncode:
-        raise RuntimeError(result.stderr.strip() or result.stdout.strip() or f"ykushcmd exited with {result.returncode}")
+        raise RuntimeError(
+            result.stderr.strip()
+            or result.stdout.strip()
+            or f"ykushcmd exited with {result.returncode}"
+        )
     serials = re.findall(r"serial\s+number\s*:\s*([^\s]+)", result.stdout, re.IGNORECASE)
     return [{"serial": serial} for serial in dict.fromkeys(serials)]

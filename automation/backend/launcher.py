@@ -1,4 +1,5 @@
 """Open the local HIL frontend in a desktop webview."""
+
 import argparse
 import sys
 
@@ -7,8 +8,11 @@ from .app import run_desktop
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--demo", action="store_true",
-                        help="Open the frontend with sample devices and no hardware API")
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Open the frontend with sample devices and no hardware API",
+    )
     args = parser.parse_args(argv)
     try:
         import webview

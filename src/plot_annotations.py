@@ -1,4 +1,5 @@
 """Consistent extrema markers and per-repeat captions for measurement plots."""
+
 import textwrap
 import numpy as np
 from matplotlib.offsetbox import TextArea, HPacker, VPacker
@@ -24,26 +25,39 @@ def mark_extrema(ax, limits, language="eng", scope=""):
     if limits is None:
         return
     for (time, value), name, color, height in (
-            (limits[0], "Min", MIN_COLOR, 0.05),
-            (limits[1], "Maks." if language == "pl" else "Max", MAX_COLOR, 0.95)):
-        ax.scatter([time], [value], s=45, facecolor=color, edgecolor="black", linewidth=0.6, zorder=6)
-        label = (f"{name}{' ' + scope if scope else ''}: {number(value, language)} mA\n"
-                 f"t = {number(time, language)} s")
+        (limits[0], "Min", MIN_COLOR, 0.05),
+        (limits[1], "Maks." if language == "pl" else "Max", MAX_COLOR, 0.95),
+    ):
+        ax.scatter(
+            [time], [value], s=45, facecolor=color, edgecolor="black", linewidth=0.6, zorder=6
+        )
+        label = (
+            f"{name}{' ' + scope if scope else ''}: {number(value, language)} mA\n"
+            f"t = {number(time, language)} s"
+        )
         left, right = ax.get_xlim()
         label_on_left = time > (left + right) / 2
-        ax.annotate(label, xy=(time, value), xytext=(0.03 if label_on_left else 0.97, height),
-                    textcoords="axes fraction", ha="left" if label_on_left else "right",
-                    va="top" if height > 0.5 else "bottom", fontsize=9,
-                    fontweight="bold", bbox=dict(facecolor=color, edgecolor="none", alpha=0.95, pad=4),
-                    arrowprops=dict(arrowstyle="->", color="black"))
+        ax.annotate(
+            label,
+            xy=(time, value),
+            xytext=(0.03 if label_on_left else 0.97, height),
+            textcoords="axes fraction",
+            ha="left" if label_on_left else "right",
+            va="top" if height > 0.5 else "bottom",
+            fontsize=9,
+            fontweight="bold",
+            bbox=dict(facecolor=color, edgecolor="none", alpha=0.95, pad=4),
+            arrowprops=dict(arrowstyle="->", color="black"),
+        )
     ax.margins(y=0.30)
 
 
 def text_box(text, color="black", kind=None, bold=False):
     props = dict(color=color, fontsize=9, fontweight="bold" if bold or kind else "normal")
     if kind:
-        props["bbox"] = dict(facecolor=MIN_COLOR if kind == "min" else MAX_COLOR,
-                             edgecolor="none", pad=2)
+        props["bbox"] = dict(
+            facecolor=MIN_COLOR if kind == "min" else MAX_COLOR, edgecolor="none", pad=2
+        )
     return TextArea(text, textprops=props)
 
 
@@ -64,14 +78,25 @@ def range_row(label, limits, minimum, maximum, language="eng", color="black"):
     if limits is None:
         return hpack([text_box("●", color=color), text_box(label), text_box("—")])
     low, high = limits[0][1], limits[1][1]
-    return hpack([text_box("●", color=color), text_box(label),
-                  text_box(f"min {number(low, language)} mA", kind="min" if same(low, minimum) else None),
-                  text_box(f"max {number(high, language)} mA", kind="max" if same(high, maximum) else None)])
+    return hpack(
+        [
+            text_box("●", color=color),
+            text_box(label),
+            text_box(f"min {number(low, language)} mA", kind="min" if same(low, minimum) else None),
+            text_box(
+                f"max {number(high, language)} mA", kind="max" if same(high, maximum) else None
+            ),
+        ]
+    )
 
 
 def range_summary(minimum, maximum, unit, language="eng"):
-    return hpack([text_box(f"Min: {number(minimum, language)} {unit}", kind="min"),
-                  text_box(f"Max: {number(maximum, language)} {unit}", kind="max")])
+    return hpack(
+        [
+            text_box(f"Min: {number(minimum, language)} {unit}", kind="min"),
+            text_box(f"Max: {number(maximum, language)} {unit}", kind="max"),
+        ]
+    )
 
 
 def trace_captions(groups, split, language="eng"):
@@ -96,12 +121,16 @@ def trace_captions(groups, split, language="eng"):
             for label, color, limits, api_max in records:
                 blocks.append(range_row(label, limits, minimum, maximum, language, color))
                 if startup and api_max is not None:
-                    blocks.append(text_box(f"Max STLINK API: {number(api_max)} mA",
-                                           color=color, bold=True))
+                    blocks.append(
+                        text_box(f"Max STLINK API: {number(api_max)} mA", color=color, bold=True)
+                    )
             if len(records) > 1:
                 blocks.append(range_summary(minimum, maximum, "mA", language))
-        title = (("Prawy panel — rozruch" if startup else "Lewy panel — po rozruchu")
-                 if language == "pl" else ("Right panel — startup" if startup else "Left panel — after startup"))
+        title = (
+            ("Prawy panel — rozruch" if startup else "Lewy panel — po rozruchu")
+            if language == "pl"
+            else ("Right panel — startup" if startup else "Left panel — after startup")
+        )
         columns.append(column(title, blocks))
     return columns
 
@@ -109,8 +138,9 @@ def trace_captions(groups, split, language="eng"):
 def statistics_captions(groups, language="eng"):
     columns = []
     for field, unit, title in (
-            ("mean_current_mA", "mA", "Średni prąd" if language == "pl" else "Mean current"),
-            ("energy_estimate_J", "J", "Energia pomiaru" if language == "pl" else "Energy per repeat")):
+        ("mean_current_mA", "mA", "Średni prąd" if language == "pl" else "Mean current"),
+        ("energy_estimate_J", "J", "Energia pomiaru" if language == "pl" else "Energy per repeat"),
+    ):
         blocks = []
         for configuration, runs in groups:
             values = [row[field] for _, _, row in runs]
