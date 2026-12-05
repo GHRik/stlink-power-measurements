@@ -1,6 +1,8 @@
 # NodeMCU measurements
 
 Firmware variants and their measurement results. See the main [quick start and methodology](../../README.md) for the measurement setup. Click a plot to open the full-size image.
+Plots are stored in docs/images/. Raw captures remain local and can be archived separately.
+
 
 ## 00 — No code
 
@@ -14,9 +16,7 @@ Mean current: **20.859 mA**, SD across captures: **0.017 mA**. Mean estimated en
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Current traces](../../results/modem_20261114_202635_901512/comparison_eng.svg)](../../results/modem_20261114_202635_901512/comparison_eng.svg) | [![Summary statistics](../../results/modem_20261114_202635_901512/statistics_eng.svg)](../../results/modem_20261114_202635_901512/statistics_eng.svg) |
-
-[Raw data and reports](../../results/modem_20261114_202635_901512). The historical session name is `modem`; its notes identify it as “Zero code test”.
+| [![Current traces](../../docs/images/modem_20261114_202635_901512_comparison_eng.svg)](../../docs/images/modem_20261114_202635_901512_comparison_eng.svg) | [![Summary statistics](../../docs/images/modem_20261114_202635_901512_statistics_eng.svg)](../../docs/images/modem_20261114_202635_901512_statistics_eng.svg) |
 
 <details>
 <summary>Problem with sometimes jump to 80mA</summary>
@@ -29,9 +29,8 @@ The plots below preserve the original problematic session, before the full flash
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![No-code high-current capture](../../results/no_code_in_loop_20261114_214557_320334/comparison_eng.svg)](../../results/no_code_in_loop_20261114_214557_320334/comparison_eng.svg) | [![No-code session statistics](../../results/no_code_in_loop_20261114_214557_320334/statistics_eng.svg)](../../results/no_code_in_loop_20261114_214557_320334/statistics_eng.svg) |
+| [![No-code high-current capture](../../docs/images/no_code_in_loop_20261114_214557_320334_comparison_eng.svg)](../../docs/images/no_code_in_loop_20261114_214557_320334_comparison_eng.svg) | [![No-code session statistics](../../docs/images/no_code_in_loop_20261114_214557_320334_statistics_eng.svg)](../../docs/images/no_code_in_loop_20261114_214557_320334_statistics_eng.svg) |
 
-[Raw data and reports](../../results/no_code_in_loop_20261114_214557_320334).
 
 </details>
 
@@ -47,9 +46,8 @@ Mean current: **17.099 mA**, SD across captures: **0.008 mA**. Mean estimated en
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Modem sleep current traces](../../results/Modem_sleep_20261114_211145_480806/comparison_eng.svg)](../../results/Modem_sleep_20261114_211145_480806/comparison_eng.svg) | [![Modem sleep summary statistics](../../results/Modem_sleep_20261114_211145_480806/statistics_eng.svg)](../../results/Modem_sleep_20261114_211145_480806/statistics_eng.svg) |
+| [![Modem sleep current traces](../../docs/images/Modem_sleep_20261114_211145_480806_comparison_eng.svg)](../../docs/images/Modem_sleep_20261114_211145_480806_comparison_eng.svg) | [![Modem sleep summary statistics](../../docs/images/Modem_sleep_20261114_211145_480806_statistics_eng.svg)](../../docs/images/Modem_sleep_20261114_211145_480806_statistics_eng.svg) |
 
-[Raw data and reports](../../results/Modem_sleep_20261114_211145_480806).
 
 ## 02 — Light sleep
 

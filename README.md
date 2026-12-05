@@ -7,7 +7,7 @@
 
 The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
 
-[![Example current traces](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)
+[![Example current traces](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)
 
 **Contents:** [Capabilities](#what-the-repository-provides) · [Example studies](#example-measurement-studies) · [Quick start](#quick-start) · [GUI and comparison](#desktop-gui) · [Documentation](#documentation-and-validation) · [Citation](#citation-and-license)
 

@@ -47,11 +47,11 @@ Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Ref
 
 ### Step 2 — enclosed setup
 
-[![HIL testbench in its enclosure](images/testbench_dc20_enclosure_before_changes.jpg)](images/testbench_dc20_enclosure_before_changes.jpg)
+[![HIL testbench in its enclosure](../images/testbench_dc20_enclosure_before_changes.jpg)](../images/testbench_dc20_enclosure_before_changes.jpg)
 
 ### Step 3 — revised setup in a hermetic case
 
-[![Revised HIL testbench in a hermetic case](images/testbench_034_hermetic_case_after_changes.jpg)](images/testbench_034_hermetic_case_after_changes.jpg)
+[![Revised HIL testbench in a hermetic case](../images/testbench_034_hermetic_case_after_changes.jpg)](../images/testbench_034_hermetic_case_after_changes.jpg)
 
 Changes from Step 2 to Step 3:
 
@@ -86,7 +86,7 @@ All sessions contain 30 repeats. [DUT2 repeat statistics](data/dut2_on_dut1_repe
 <details>
 <summary><h3>📊 DUT1 position A → B → A · Click to expand</h3></summary>
 
-[![DUT1 direct connection: position A to B to A](dut1_aba.png)](dut1_aba.svg)
+[![DUT1 direct connection: position A to B to A](../images/dut1_aba.png)](../images/dut1_aba.svg)
 
 [Statistics](dut1_aba_summary.csv) · [Repeats](data/dut1_aba_repeats.csv) · [Plot data](data/dut1_aba_traces.csv) · [Source manifest](data/dut1_aba_sources.json)
 
@@ -112,9 +112,9 @@ All sessions contain 30 repeats. [DUT2 repeat statistics](data/dut2_on_dut1_repe
 <details>
 <summary><h3>📊 DUT1 USB connection A → B → A · Click to expand</h3></summary>
 
-[![USB connection: repeat means and sample SD](dut1_usb_aba_statistics.png)](dut1_usb_aba_statistics.svg)
+[![USB connection: repeat means and sample SD](../images/dut1_usb_aba_statistics.png)](../images/dut1_usb_aba_statistics.svg)
 
-[![USB connection: current traces and startup](dut1_usb_aba.png)](dut1_usb_aba.svg)
+[![USB connection: current traces and startup](../images/dut1_usb_aba.png)](../images/dut1_usb_aba.svg)
 
 [Statistics](dut1_usb_aba_summary.csv) · [Repeats](data/dut1_usb_aba_repeats.csv) · [Plot data](data/dut1_usb_aba_traces.csv) · [Source sessions and hashes](data/dut1_usb_aba_sources.json)
 
@@ -147,11 +147,11 @@ Startup values are the mean of repeat maxima from 0–0.2 s, sampled at 1 kHz; t
 <details>
 <summary><h3>📊 Earlier 3V3-fed DUT1, DUT2 and DUT3 Reference/HIL traces · Click to expand</h3></summary>
 
-[![DUT1: overlaid current traces, startup and centered traces](dut1_reference_vs_hil.png)](dut1_reference_vs_hil.svg)
+[![DUT1: overlaid current traces, startup and centered traces](../images/dut1_reference_vs_hil.png)](../images/dut1_reference_vs_hil.svg)
 
-[![DUT2: overlaid current traces, startup and centered traces](dut2_reference_vs_hil.png)](dut2_reference_vs_hil.svg)
+[![DUT2: overlaid current traces, startup and centered traces](../images/dut2_reference_vs_hil.png)](../images/dut2_reference_vs_hil.svg)
 
-[![DUT3: overlaid current traces, startup and centered traces](dut3_reference_vs_hil.png)](dut3_reference_vs_hil.svg)
+[![DUT3: overlaid current traces, startup and centered traces](../images/dut3_reference_vs_hil.png)](../images/dut3_reference_vs_hil.svg)
 
 </details>
 
@@ -263,7 +263,7 @@ These are separate GUM budgets for different power paths and analysis windows, s
 
 At 1 kHz, samples are 1 ms apart; at 10 kHz, they are 0.1 ms apart. The higher rate captures brief startup peaks that the 1 kHz series misses. Across 30 repeats, the largest sample in the first 20 ms was **513.3 mA Reference** and **607.3 mA HIL** at 10 kHz, versus **105.8 mA** and **188.2 mA** at 1 kHz. These are sampled maxima, not continuous-time peak values.
 
-[![DUT1 startup at 1 kHz and 10 kHz, Reference and HIL](dut1_vsys_startup_sampling.png)](dut1_vsys_startup_sampling.svg)
+[![DUT1 startup at 1 kHz and 10 kHz, Reference and HIL](../images/dut1_vsys_startup_sampling.png)](../images/dut1_vsys_startup_sampling.svg)
 
 The shaded area shows the minimum-to-maximum sample range across 30 repeats at each timestamp. The plot is limited to the first 20 ms to make the acquisition-start transient readable.
 
@@ -288,9 +288,9 @@ The 20 kHz follow-up sessions were `HIL_20k_CheckPeak_DUT1_relay3_20261203_10574
 <details>
 <summary><h3>📊 Corrected VSYS Reference vs HIL · Click to expand</h3></summary>
 
-[![DUT1 VSYS current traces, startup and centered traces](dut1_vsys.png)](dut1_vsys.svg)
+[![DUT1 VSYS current traces, startup and centered traces](../images/dut1_vsys.png)](../images/dut1_vsys.svg)
 
-[![DUT1 VSYS repeat means and sample SD](dut1_vsys_statistics.png)](dut1_vsys_statistics.svg)
+[![DUT1 VSYS repeat means and sample SD](../images/dut1_vsys_statistics.png)](../images/dut1_vsys_statistics.svg)
 
 [Repeat statistics](data/dut1_vsys_repeats.csv) · [Plot data](data/dut1_vsys_traces.csv) · [Source sessions and hashes](data/dut1_vsys_sources.json)
 
@@ -354,7 +354,7 @@ Data: [summary CSV](data/150ohm_resistor_summary.csv) · [source sessions and su
 <details>
 <summary><h3>📊 DUT1 VSYS setpoint sweep · Click to expand</h3></summary>
 
-[![DUT1 VSYS HIL voltage setpoint sweep compared with the 3.3 V Reference](dut1_vsys_voltage_sweep.png)](dut1_vsys_voltage_sweep.svg)
+[![DUT1 VSYS HIL voltage setpoint sweep compared with the 3.3 V Reference](../images/dut1_vsys_voltage_sweep.png)](../images/dut1_vsys_voltage_sweep.svg)
 
 [Sweep data](data/dut1_vsys_voltage_sweep.csv) · [Source sessions and hashes](data/dut1_vsys_sources.json)
 

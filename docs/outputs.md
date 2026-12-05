@@ -15,7 +15,7 @@ Each capture creates a session directory: `results/<name>_<date>_<time>/`. It co
 
 For new captures, `metadata.json` includes the STLINK acquisition summary, including its reported minimum and maximum current. The per-repeat plot distinguishes the API maximum from the maximum among samples saved by this tool.
 
-Plots are exported as PNG and SVG. CSV files use semicolons and decimal points. New `results/` captures are ignored by Git; selected example datasets are kept with the relevant firmware or validation documentation. Back up raw measurements separately.
+Plots are exported as PNG and SVG. CSV files use semicolons and decimal points. New captures are ignored by Git. One recent example session is versioned under `results/`; plots shown in documentation are stored under `docs/images/`. Historical raw sessions remain local and should be archived separately.
 
 ## Optional controller output
 

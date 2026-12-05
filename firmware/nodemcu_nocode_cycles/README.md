@@ -1,6 +1,7 @@
 # NodeMCU idle-current measurements
 
 Platform: **NodeMCU V3**, Arduino board **NodeMCU 1.0 (ESP-12E Module)**, **ESP8266 Core 3.1.2**, **80 MHz**; upload with **Erase All Flash** (**Erase Flash → All Flash Contents**). Each scenario uses **10 × 100 s** captures at **3.3 V**, **1000 Hz**, including power-on startup; variants are independent, with no explicit LED configuration or access-point connection. Scenarios 01–06 use an empty `loop()`, 07 and 10 use a five-second loop delay, and 08–09 enter deep sleep from `setup()`; measurement commands are in the [quick start](../../README.md).
+Plots are in docs/images. The latest raw session is tracked under results; historical captures remain local for a separate dataset archive.
 
 | Scenario | Key API / Config | Mean Current [mA] | SD [mA] | Energy / 100s [J] |
 | --- | --- | ---: | ---: | ---: |
@@ -23,9 +24,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Empty sketch current traces](../../results/empty_code2_flash_all_20261117_181652_994327/comparison_eng.svg)](../../results/empty_code2_flash_all_20261117_181652_994327/comparison_eng.svg) | [![Empty sketch summary statistics](../../results/empty_code2_flash_all_20261117_181652_994327/statistics_eng.svg)](../../results/empty_code2_flash_all_20261117_181652_994327/statistics_eng.svg) |
+| [![Empty sketch current traces](../../docs/images/empty_code2_flash_all_20261117_181652_994327_comparison_eng.svg)](../../docs/images/empty_code2_flash_all_20261117_181652_994327_comparison_eng.svg) | [![Empty sketch summary statistics](../../docs/images/empty_code2_flash_all_20261117_181652_994327_statistics_eng.svg)](../../docs/images/empty_code2_flash_all_20261117_181652_994327_statistics_eng.svg) |
 
-[Raw data and reports](../../results/empty_code2_flash_all_20261117_181652_994327).
 
 ## 02 — Wi-Fi off
 
@@ -33,9 +33,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Current traces](../../results/wifi_off_flash_all_20261117_154814_125539/comparison_eng.svg)](../../results/wifi_off_flash_all_20261117_154814_125539/comparison_eng.svg) | [![Summary statistics](../../results/wifi_off_flash_all_20261117_154814_125539/statistics_eng.svg)](../../results/wifi_off_flash_all_20261117_154814_125539/statistics_eng.svg) |
+| [![Current traces](../../docs/images/wifi_off_flash_all_20261117_154814_125539_comparison_eng.svg)](../../docs/images/wifi_off_flash_all_20261117_154814_125539_comparison_eng.svg) | [![Summary statistics](../../docs/images/wifi_off_flash_all_20261117_154814_125539_statistics_eng.svg)](../../docs/images/wifi_off_flash_all_20261117_154814_125539_statistics_eng.svg) |
 
-[Raw data and reports](../../results/wifi_off_flash_all_20261117_154814_125539).
 
 ## 03 — Serial off
 
@@ -43,9 +42,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Current traces](../../results/serial_off_flash_all_20261117_161237_936001/comparison_eng.svg)](../../results/serial_off_flash_all_20261117_161237_936001/comparison_eng.svg) | [![Summary statistics](../../results/serial_off_flash_all_20261117_161237_936001/statistics_eng.svg)](../../results/serial_off_flash_all_20261117_161237_936001/statistics_eng.svg) |
+| [![Current traces](../../docs/images/serial_off_flash_all_20261117_161237_936001_comparison_eng.svg)](../../docs/images/serial_off_flash_all_20261117_161237_936001_comparison_eng.svg) | [![Summary statistics](../../docs/images/serial_off_flash_all_20261117_161237_936001_statistics_eng.svg)](../../docs/images/serial_off_flash_all_20261117_161237_936001_statistics_eng.svg) |
 
-[Raw data and reports](../../results/serial_off_flash_all_20261117_161237_936001).
 
 ## 04 — Wi-Fi and Serial off
 
@@ -53,9 +51,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Current traces](../../results/wifi_and_serial_off_flash_all_20261117_165458_850712/comparison_eng.svg)](../../results/wifi_and_serial_off_flash_all_20261117_165458_850712/comparison_eng.svg) | [![Summary statistics](../../results/wifi_and_serial_off_flash_all_20261117_165458_850712/statistics_eng.svg)](../../results/wifi_and_serial_off_flash_all_20261117_165458_850712/statistics_eng.svg) |
+| [![Current traces](../../docs/images/wifi_and_serial_off_flash_all_20261117_165458_850712_comparison_eng.svg)](../../docs/images/wifi_and_serial_off_flash_all_20261117_165458_850712_comparison_eng.svg) | [![Summary statistics](../../docs/images/wifi_and_serial_off_flash_all_20261117_165458_850712_statistics_eng.svg)](../../docs/images/wifi_and_serial_off_flash_all_20261117_165458_850712_statistics_eng.svg) |
 
-[Raw data and reports](../../results/wifi_and_serial_off_flash_all_20261117_165458_850712).
 
 ## 05 — RF disabled
 
@@ -63,9 +60,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![RF disabled current traces](../../results/rf_disabled_flash_all_20261117_172443_712074/comparison_eng.svg)](../../results/rf_disabled_flash_all_20261117_172443_712074/comparison_eng.svg) | [![RF disabled summary statistics](../../results/rf_disabled_flash_all_20261117_172443_712074/statistics_eng.svg)](../../results/rf_disabled_flash_all_20261117_172443_712074/statistics_eng.svg) |
+| [![RF disabled current traces](../../docs/images/rf_disabled_flash_all_20261117_172443_712074_comparison_eng.svg)](../../docs/images/rf_disabled_flash_all_20261117_172443_712074_comparison_eng.svg) | [![RF disabled summary statistics](../../docs/images/rf_disabled_flash_all_20261117_172443_712074_statistics_eng.svg)](../../docs/images/rf_disabled_flash_all_20261117_172443_712074_statistics_eng.svg) |
 
-[Raw data and reports](../../results/rf_disabled_flash_all_20261117_172443_712074).
 
 ## 06 — Wi-Fi forced sleep
 
@@ -73,9 +69,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Wi-Fi forced sleep current traces](../../results/wifi_forceSleep_flash_all_20261117_175245_740211/comparison_eng.svg)](../../results/wifi_forceSleep_flash_all_20261117_175245_740211/comparison_eng.svg) | [![Wi-Fi forced sleep summary statistics](../../results/wifi_forceSleep_flash_all_20261117_175245_740211/statistics_eng.svg)](../../results/wifi_forceSleep_flash_all_20261117_175245_740211/statistics_eng.svg) |
+| [![Wi-Fi forced sleep current traces](../../docs/images/wifi_forceSleep_flash_all_20261117_175245_740211_comparison_eng.svg)](../../docs/images/wifi_forceSleep_flash_all_20261117_175245_740211_comparison_eng.svg) | [![Wi-Fi forced sleep summary statistics](../../docs/images/wifi_forceSleep_flash_all_20261117_175245_740211_statistics_eng.svg)](../../docs/images/wifi_forceSleep_flash_all_20261117_175245_740211_statistics_eng.svg) |
 
-[Raw data and reports](../../results/wifi_forceSleep_flash_all_20261117_175245_740211).
 
 ## 07 — Five-second delay in loop
 
@@ -83,9 +78,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Five-second delay current traces](../../results/delay_loop_5s_flash_all_20261117_184108_287151/comparison_eng.svg)](../../results/delay_loop_5s_flash_all_20261117_184108_287151/comparison_eng.svg) | [![Five-second delay summary statistics](../../results/delay_loop_5s_flash_all_20261117_184108_287151/statistics_eng.svg)](../../results/delay_loop_5s_flash_all_20261117_184108_287151/statistics_eng.svg) |
+| [![Five-second delay current traces](../../docs/images/delay_loop_5s_flash_all_20261117_184108_287151_comparison_eng.svg)](../../docs/images/delay_loop_5s_flash_all_20261117_184108_287151_comparison_eng.svg) | [![Five-second delay summary statistics](../../docs/images/delay_loop_5s_flash_all_20261117_184108_287151_statistics_eng.svg)](../../docs/images/delay_loop_5s_flash_all_20261117_184108_287151_statistics_eng.svg) |
 
-[Raw data and reports](../../results/delay_loop_5s_flash_all_20261117_184108_287151).
 
 ## 08 — Five-second deep sleep from setup
 
@@ -93,9 +87,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Current traces](../../results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](../../results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg) | [![Summary statistics](../../results/deep_sleep_5s_flash_all_20261117_190910_277967/statistics_eng.svg)](../../results/deep_sleep_5s_flash_all_20261117_190910_277967/statistics_eng.svg) |
+| [![Current traces](../../docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)](../../docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg) | [![Summary statistics](../../docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_statistics_eng.svg)](../../docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_statistics_eng.svg) |
 
-[Raw data and reports](../../results/deep_sleep_5s_flash_all_20261117_190910_277967).
 
 ## 09 — Five-second deep sleep with default RF wakeup
 
@@ -103,9 +96,8 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Current traces](../../results/wifi_deep_sleep_5s_flash_all_20261117_193250_090805/comparison_eng.svg)](../../results/wifi_deep_sleep_5s_flash_all_20261117_193250_090805/comparison_eng.svg) | [![Summary statistics](../../results/wifi_deep_sleep_5s_flash_all_20261117_193250_090805/statistics_eng.svg)](../../results/wifi_deep_sleep_5s_flash_all_20261117_193250_090805/statistics_eng.svg) |
+| [![Current traces](../../docs/images/wifi_deep_sleep_5s_flash_all_20261117_193250_090805_comparison_eng.svg)](../../docs/images/wifi_deep_sleep_5s_flash_all_20261117_193250_090805_comparison_eng.svg) | [![Summary statistics](../../docs/images/wifi_deep_sleep_5s_flash_all_20261117_193250_090805_statistics_eng.svg)](../../docs/images/wifi_deep_sleep_5s_flash_all_20261117_193250_090805_statistics_eng.svg) |
 
-[Raw data and reports](../../results/wifi_deep_sleep_5s_flash_all_20261117_193250_090805).
 
 ## 10 — Automatic modem sleep with a five-second delay
 
@@ -113,14 +105,13 @@ Mean current and energy are averages across captures. SD is the sample standard 
 
 | Current traces | Summary statistics |
 | --- | --- |
-| [![Automatic modem sleep current traces](../../results/wifi_modem_sleep_5s_flash_all_20261117_200057_785780/comparison_eng.svg)](../../results/wifi_modem_sleep_5s_flash_all_20261117_200057_785780/comparison_eng.svg) | [![Automatic modem sleep summary statistics](../../results/wifi_modem_sleep_5s_flash_all_20261117_200057_785780/statistics_eng.svg)](../../results/wifi_modem_sleep_5s_flash_all_20261117_200057_785780/statistics_eng.svg) |
+| [![Automatic modem sleep current traces](../../docs/images/wifi_modem_sleep_5s_flash_all_20261117_200057_785780_comparison_eng.svg)](../../docs/images/wifi_modem_sleep_5s_flash_all_20261117_200057_785780_comparison_eng.svg) | [![Automatic modem sleep summary statistics](../../docs/images/wifi_modem_sleep_5s_flash_all_20261117_200057_785780_statistics_eng.svg)](../../docs/images/wifi_modem_sleep_5s_flash_all_20261117_200057_785780_statistics_eng.svg) |
 
-[Raw data and reports](../../results/wifi_modem_sleep_5s_flash_all_20261117_200057_785780).
 
 ## Lab notes
 
 - Baseline: scenario 01 uses an empty sketch; the initialized baseline is documented separately in [NodeMCU measurements](../nodemcu_led_cycles/README.md#00--no-code).
-- Rejected baseline: [empty_code_flash_all_20261115_205305_543823](../../results/empty_code_flash_all_20261115_205305_543823) — [Current traces](../../results/empty_code_flash_all_20261115_205305_543823/comparison_eng.svg) · [Summary statistics](../../results/empty_code_flash_all_20261115_205305_543823/statistics_eng.svg). Larger fluctuations were not reproduced in the replacement session. Cause unconfirmed; original data retained for comparison.
+- Rejected baseline `empty_code_flash_all_20261115_205305_543823` is retained locally; it is not included in the repository dataset.
 - Use a distinct `--name` per sketch. Record sketch, board, Core version, clock, flash-erasure setting and wiring in `--notes`; keep other conditions fixed.
 
 ## References
