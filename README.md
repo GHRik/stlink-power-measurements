@@ -17,6 +17,15 @@
 - **Measurement controllers:** run a user-provided Python script alongside each capture.
 - **Demo mode:** explore the shared GUI frontend and comparison workflow without connected hardware.
 
+## Example measurement studies
+
+The firmware examples show how to use the tool to investigate power behavior, not only how to operate the meter:
+
+- [NodeMCU idle scenarios](firmware/nodemcu_nocode_cycles/README.md) compare an empty sketch with Wi-Fi, radio, and serial settings, forced Wi-Fi sleep, loop delay, and deep sleep. The recorded sessions report mean current, repeat-to-repeat variation, and estimated energy under the documented capture conditions.
+- [NodeMCU LED and sleep cycles](firmware/nodemcu_led_cycles/README.md) examine how LED activity and modem, light, or deep sleep affect a repeating workload. Current traces help distinguish active, sleep, and wake-up portions of the cycle; the README marks scenarios whose measurements are still ongoing.
+
+These examples can be adapted to compare other boards, firmware, or measurement paths while keeping capture settings and wiring documented.
+
 ## Quick start
 
 Requires Python 3.10+. From the repository root, create and activate a virtual environment, then install the GUI and CLI:
