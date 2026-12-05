@@ -18,10 +18,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.hardware.relays import create_relay
-from src.hardware.hubs import create_hub
-from src.stlink.events import emit, check_stop
-from src.stlink.options import DEFAULT_OFF_SECONDS
+from src.hardware.relays import create_relay  # noqa: E402
+from src.hardware.hubs import create_hub  # noqa: E402
+from src.stlink.events import emit, check_stop  # noqa: E402
+from src.stlink.options import DEFAULT_OFF_SECONDS  # noqa: E402
 
 
 def read_config(path):
@@ -111,7 +111,7 @@ def load_config(path):
     for board in boards:
         if board.get("upload_profile") not in profiles:
             raise ValueError(
-                f"Board {board['name']}: upload_profile must match a profile in src/hil/board_profiles.json"
+                f"Board {board['name']}: upload_profile must match a profile in src/cli/configuration/board_profiles.json"
             )
     for field in ("step_delay_s", "port_timeout_s", "flash_timeout_s"):
         if not math.isfinite(config[field]) or config[field] <= 0:

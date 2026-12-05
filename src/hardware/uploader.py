@@ -34,7 +34,7 @@ def default_arduino_cli():
 
 
 def load_profiles():
-    path = Path(__file__).resolve().parents[1] / "hil" / "board_profiles.json"
+    path = Path(__file__).resolve().parents[1] / "cli" / "configuration" / "board_profiles.json"
     return {
         name: fqbn
         for name, fqbn in json.loads(path.read_text(encoding="utf-8-sig")).items()

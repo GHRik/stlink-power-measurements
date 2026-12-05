@@ -34,7 +34,7 @@ Flash 1–3 ESP8266 boards through YKUSH, then measure each board through a sepa
 
 ## Configure
 
-Copy [config.example.jsonc](config.example.jsonc) to `config.local.jsonc` in this directory and edit. Each section groups one device or task; fields are described directly in the file using full-line `//` comments. Inline comments, block comments and trailing commas are not supported.
+Configuration files are stored in [`src/cli/configuration/`](../cli/configuration/). The [`configuration/`](configuration/README.md) folder here is a shortcut to that location. Copy [config.example.jsonc](../cli/configuration/config.example.jsonc) to `src/cli/configuration/config.local.jsonc` and edit it. Each section groups one device or task; fields are described directly in the file using full-line `//` comments. Inline comments, block comments and trailing commas are not supported.
 
 | Setting | Meaning |
 | --- | --- |
@@ -44,7 +44,7 @@ Copy [config.example.jsonc](config.example.jsonc) to `config.local.jsonc` in thi
 | `upload` | Arduino CLI executable and upload timeout |
 | `timing` | Inter-step delay and board COM enumeration timeout |
 | `connected_boards` | List of 1–3 boards; list length is the connected-board count |
-| `connected_boards[].upload_profile` | Per-board profile name from `board_profiles.json`, e.g. `nodemcu` |
+| `connected_boards[].upload_profile` | Per-board profile name from [`board_profiles.json`](../cli/configuration/board_profiles.json), e.g. `nodemcu` |
 | `connected_boards[].sketch` | Per-board .ino path, relative to the config file; each board may use a different sketch |
 
 Three settings need distinguishing:
@@ -56,7 +56,7 @@ Three settings need distinguishing:
 
 Each board defines its own `upload_profile` and maps `ykush_usb_port` (**1–3**) to an upload `com` and a physical `relay` channel (**zero-based**). Names, USB ports, board COM ports and relay assignments must be unique. Example: three boards use relays 0, 1, 2 while relay 3 remains unused. Replace example COM ports with actual values; the script cannot infer the physical mapping.
 
-The `nodemcu` profile in [board_profiles.json](board_profiles.json) selects NodeMCU 1.0, 80 MHz, full flash erase and 115200 baud upload. Add profiles to this JSON file; the HIL configuration only selects a profile. Profiles are resolved from the package location, independently of the working directory. The shared uploader is [../hardware/uploader.py](../hardware/uploader.py). Install **ESP8266 Core 3.1.2** in Arduino CLI before running; the script does not install packages. `ESP.deepSleep(0)` sleeps indefinitely until reset or a power cycle; no periodic wakeup is configured.
+The `nodemcu` profile in [board_profiles.json](../cli/configuration/board_profiles.json) selects NodeMCU 1.0, 80 MHz, full flash erase and 115200 baud upload. Add profiles to this JSON file; the HIL configuration only selects a profile. Profiles are resolved from the package location, independently of the working directory. The shared uploader is [../hardware/uploader.py](../hardware/uploader.py). Install **ESP8266 Core 3.1.2** in Arduino CLI before running; the script does not install packages. `ESP.deepSleep(0)` sleeps indefinitely until reset or a power cycle; no periodic wakeup is configured.
 
 ### Find board profiles
 
@@ -78,7 +78,7 @@ Find the FQBN for a profile among boards supported by installed packages:
 arduino-cli board listall | Select-String "pico"
 ```
 
-Use the FQBN as the value in `board_profiles.json`; configure the COM port separately for each board.
+Use the FQBN as the value in [`board_profiles.json`](../cli/configuration/board_profiles.json); configure the COM port separately for each board.
 
 ## Run
 
@@ -87,8 +87,8 @@ From the repository root:
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e .
 .\.venv\Scripts\Activate.ps1
-stlink-hil --config src/hil/config.local.jsonc --dry-run
-stlink-hil --config src/hil/config.local.jsonc
+stlink-hil --config src/cli/configuration/config.local.jsonc --dry-run
+stlink-hil --config src/cli/configuration/config.local.jsonc
 ```
 
 Sequence (2 s delay after each switching/upload/measurement step):
@@ -127,7 +127,7 @@ Select the device in `relay_controller`:
 
 For Numato, use `"driver": "numato"`, the actual channel count and `"channel_digits": 1`. The old `numato` configuration section is still accepted.
 
-[config.lcus2.json](config.lcus2.json) is a complete single-board example. Set its actual COM ports and YKUSH serial number before running. Each board's `relay` selects **one** physical channel, numbered from zero. LCUS-2 converts 0/1 to device addresses 1/2. Channels are switched sequentially, with the configured delay after each operation.
+[config.lcus2.json](../cli/configuration/config.lcus2.json) is a complete single-board example. Set its actual COM ports and YKUSH serial number before running. Each board's `relay` selects **one** physical channel, numbered from zero. LCUS-2 converts 0/1 to device addresses 1/2. Channels are switched sequentially, with the configured delay after each operation.
 
 LCUS-2 uses 9600 baud and four-byte binary commands. A complete serial write followed by flush counts as completion; no state query is sent. The event log records the requested state, channel and command bytes with `confirmation: write_and_flush`. Numato uses 19200 baud, ASCII commands and state readback.
 

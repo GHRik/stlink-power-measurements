@@ -56,7 +56,7 @@ class DemoApi:
         return ["nodemcu", "raspberrypico2W"]
 
     def edit_board_profiles(self):
-        return "src/hil/board_profiles.json"
+        return "src/cli/configuration/board_profiles.json"
 
     def pick_file(self, kind):
         return None

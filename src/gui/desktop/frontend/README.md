@@ -99,7 +99,7 @@ In **One hub** and **HIL**, a **Sketch queue** sits beside each DUT. **Add sketc
 
 Current entries glow and completed entries dim. The large timer shows programmed time remaining in the current step; the smaller line shows current/total steps and total remaining programmed time. Estimates cover warm-up and acquisition. **STOP** stops the queue and waits for the existing runner cleanup; errors abort subsequent steps. HIL runs unattended. One hub retains the STLINK disconnect/reconnect confirmation dialogs for each upload. Results and configuration snapshots are grouped under `results/queue_<timestamp>/step_XXX/`. Browser/demo mode uses an accelerated 60× simulation and never controls hardware. Ordinary **Run** still uses the single Arduino sketch.
 
-Each DUT also has a board profile selector. The prototype lists the currently configured profile, `nodemcu`. **Add profile** opens [board_profiles.json](../../../hil/board_profiles.json) in a new browser tab; edit the file in your editor. The static selector does not automatically reload profiles from JSON.
+Each DUT also has a board profile selector. The prototype lists the currently configured profile, `nodemcu`. **Add profile** opens [board_profiles.json](../../../cli/configuration/board_profiles.json) in a new browser tab; edit the file in your editor. The static selector does not automatically reload profiles from JSON.
 
 Select **Relay channels** (1–3) in **Relay contacts** to show the matching number of relay contacts, DUT cards and wiring branches. Only visible devices participate in port validation; selections are retained when a DUT is hidden.
 

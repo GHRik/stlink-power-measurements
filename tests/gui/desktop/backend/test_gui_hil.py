@@ -129,7 +129,7 @@ class HilGuiTests(unittest.TestCase):
         self.assertEqual(json.loads(command[4])["stlink"]["com"], "COM18")
 
     def test_optional_controller_is_forwarded_by_existing_measurement_command(self):
-        config = run.load_config(run.ROOT / "src/hil/config.example.jsonc")
+        config = run.load_config(run.ROOT / "src/cli/configuration/config.example.jsonc")
         config["measurement"]["controller"] = "C:/scripts/control.py"
         hardware = run.Hardware(config, Path("unused"))
         hardware.event = Mock()

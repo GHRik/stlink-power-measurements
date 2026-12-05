@@ -1,4 +1,4 @@
-﻿# GUI architecture
+# GUI architecture
 
 The desktop application combines shared frontend layouts with a Python bridge. The demo uses the same frontend and a simulated backend.
 
@@ -15,7 +15,7 @@ The desktop application combines shared frontend layouts with a Python bridge. T
 ```powershell
 stlink-gui
 stlink-gui --demo
-stlink-hil --config src/hil/config.local.jsonc
+stlink-hil --config src/cli/configuration/config.local.jsonc
 arduino-upload nodemcu COM22 path/to/sketch.ino
 ```
 

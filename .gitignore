@@ -246,3 +246,5 @@ __marimo__/
 /src/gui/hil/config.local.jsonc
 /src/hil/config.local.json
 /src/hil/config.local.jsonc
+/src/cli/configuration/config.local.json
+/src/cli/configuration/config.local.jsonc

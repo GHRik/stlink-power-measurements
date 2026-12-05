@@ -46,7 +46,7 @@ class DesktopApi:
         return self._picker.pick_file(kind)
 
     def edit_board_profiles(self):
-        path = Path(__file__).resolve().parents[3] / "hil/board_profiles.json"
+        path = Path(__file__).resolve().parents[3] / "cli/configuration/board_profiles.json"
         if os.name == "nt":
             subprocess.Popen(["notepad.exe", str(path)])
         else:

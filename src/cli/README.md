@@ -4,11 +4,11 @@ Run commands from the repository root in an activated virtual environment. Insta
 
 ## HIL batch
 
-Copy `src/hil/config.example.jsonc` to `src/hil/config.local.jsonc`, edit the device and port settings, then validate and run:
+Copy `src/cli/configuration/config.example.jsonc` to `src/cli/configuration/config.local.jsonc`, edit the device and port settings, then validate and run:
 
 ```powershell
-stlink-hil --config src/hil/config.local.jsonc --dry-run
-stlink-hil --config src/hil/config.local.jsonc
+stlink-hil --config src/cli/configuration/config.local.jsonc --dry-run
+stlink-hil --config src/cli/configuration/config.local.jsonc
 ```
 
 See the [HIL guide](../hil/README.md) for the configuration fields and sequence.
@@ -19,7 +19,7 @@ See the [HIL guide](../hil/README.md) for the configuration fields and sequence.
 arduino-upload nodemcu COM22 firmware/nodemcu_led_cycles/00_no_code.ino
 ```
 
-This compiles and uploads using the selected profile from `src/hil/board_profiles.json`. See the [board profile list](../hil/board_profiles.json).
+This compiles and uploads using the selected profile from `configuration/board_profiles.json`. See the [board profile list](configuration/board_profiles.json).
 
 ## STLINK capture and analysis
 

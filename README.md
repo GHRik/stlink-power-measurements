@@ -103,7 +103,7 @@ Use `--controller` to run a Python script alongside each capture. The same contr
 
 **How can I automate firmware uploads and switch between boards for measurement?**
 
-Use `stlink-hil --config src/hil/config.local.jsonc` for batch measurements or `arduino-upload nodemcu COM22 path/to/sketch.ino` for an upload. See the [CLI guide](src/cli/README.md) and [HIL guide](src/hil/README.md) for command usage and configuration.
+Use `stlink-hil --config src/cli/configuration/config.local.jsonc` for batch measurements or `arduino-upload nodemcu COM22 path/to/sketch.ino` for an upload. See the [CLI guide](src/cli/README.md) and [HIL guide](src/hil/README.md) for command usage and configuration.
 
 ## Citation
 

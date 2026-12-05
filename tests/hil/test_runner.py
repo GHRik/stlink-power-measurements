@@ -150,7 +150,7 @@ finally:
         self.assertEqual(device.command.call_args_list[-1].args, ("pwr off",))
 
     def test_board_notes_are_optional(self):
-        config = run.read_config(run.ROOT / "src/hil/config.example.jsonc")
+        config = run.read_config(run.ROOT / "src/cli/configuration/config.example.jsonc")
         for board in config["connected_boards"]:
             board.pop("notes")
         with tempfile.TemporaryDirectory() as directory:
@@ -168,10 +168,10 @@ finally:
             self.assertEqual(run.read_config(path), {"value": "https://example.org/a//b"})
 
     def config(self):
-        return run.load_config(run.ROOT / "src/hil/config.example.jsonc")
+        return run.load_config(run.ROOT / "src/cli/configuration/config.example.jsonc")
 
     def test_legacy_numato_config_remains_supported(self):
-        data = run.read_config(run.ROOT / "src/hil/config.example.jsonc")
+        data = run.read_config(run.ROOT / "src/cli/configuration/config.example.jsonc")
         relay = data.pop("relay_controller")
         data["numato"] = dict(
             controller_port=relay["port"],
@@ -248,7 +248,7 @@ finally:
             self.assertEqual(command.call_args_list[1].args[0], expected + ["-g", "2"])
 
     def test_legacy_ykush_section_and_ykush3_driver(self):
-        data = run.read_config(run.ROOT / "src/hil/config.example.jsonc")
+        data = run.read_config(run.ROOT / "src/cli/configuration/config.example.jsonc")
         hub = data.pop("hub")
         hub.pop("driver")
         hub["model_argument"] = "ykush3"
@@ -266,7 +266,7 @@ finally:
             self.assertEqual(command.call_args_list[0].args[0][1], "ykush3")
 
     def test_lcus2_configuration_selects_individual_channels(self):
-        config = run.load_config(run.ROOT / "src/hil/config.lcus2.json")
+        config = run.load_config(run.ROOT / "src/cli/configuration/config.lcus2.json")
         self.assertEqual(config["relay_controller"]["driver"], "lcus2")
         self.assertEqual(config["relay_controller"]["channels"], 2)
         hardware = FakeHardware()
@@ -311,7 +311,7 @@ finally:
             self.assertEqual(command.call_args.kwargs["cwd"], run.ROOT)
 
     def test_sketch_is_selected_and_resolved_per_board(self):
-        data = run.read_config(run.ROOT / "src/hil/config.example.jsonc")
+        data = run.read_config(run.ROOT / "src/cli/configuration/config.example.jsonc")
         data["connected_boards"][0]["sketch"] = "first/first.ino"
         data["connected_boards"][1]["sketch"] = "second/second.ino"
         with tempfile.TemporaryDirectory() as folder:

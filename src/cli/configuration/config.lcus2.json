@@ -33,7 +33,7 @@
     {
       "name": "nodemcu_1",
       "upload_profile": "nodemcu",
-      "sketch": "../../firmware/nodemcu_led_cycles/00_no_code.ino",
+      "sketch": "../../../firmware/nodemcu_led_cycles/00_no_code.ino",
       "ykush_usb_port": 1,
       "com": "COM7",
       "relay": 0,
