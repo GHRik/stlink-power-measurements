@@ -1,96 +1,95 @@
-# STLINK power measurements
+# STLINK Power Measurements
 
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
 
-Capture board current with **STLINK-V3PWR** through the CLI or [desktop GUI](#desktop-gui). Save raw samples, generate current traces, estimate energy, and compare repeated measurements using mean ± SD.
+**STLINK Power Measurements** is an open-source Python toolkit for repeatable current measurement of embedded boards with the STLINK-V3PWR. It covers the workflow from firmware upload and data acquisition to analysis, plots, and automated multi-board HIL runs. Captures retain raw samples and metadata alongside per-repeat and aggregate results.
 
-[![Example: NodeMCU deep-sleep current traces](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)
+[![Example current traces](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)
 
-**[Testbench validation](docs/testbench_validation/README.md)** — Reference vs HIL measurements on Raspberry Pi Pico 2 W.
+**[Testbench validation](docs/testbench_validation/README.md)** reports reference-versus-HIL measurements on Raspberry Pi Pico 2 W.
 
-## Desktop GUI
+## What the repository provides
 
-Configure boards, USB hubs and relays on a wiring diagram. Run measurements, watch current live and browse saved plots in **StandAlone**, **One hub**, **One relay** or **HIL** mode.
+- **Measurement CLI:** repeated STLINK captures, port discovery, saved-session analysis, and synthetic demo data.
+- **Arduino uploader:** compile and upload `.ino` sketches using named board profiles.
+- **HIL automation:** sequentially upload firmware, switch USB hubs and relays, and capture measurements across connected DUTs.
+- **Desktop GUI:** configure StandAlone, One hub, One relay, and HIL layouts; run single tests or queues; monitor progress and current; browse and compare results.
+- **Measurement controllers:** run a user-provided Python script alongside each capture.
+- **Demo mode:** explore the shared GUI frontend and comparison workflow without connected hardware.
 
-In an activated virtual environment:
+## Quick start
 
-```powershell
-python -m pip install -e ".[gui]"
-stlink-gui
-stlink-gui --demo  # Try the interface without hardware.
-```
-
-[![GUI demo: wiring, live current and generated reports](docs/images/gui-demo.gif)](docs/images/gui-demo.gif)
-
-Recorded in demo mode with synthetic data. See the [GUI documentation](src/gui/README.md).
-
-## Quick Start
-
-### 1. Install
-
-Python 3.10+; run these commands from the repository root in PowerShell:
+Requires Python 3.10+. From the repository root, create and activate a virtual environment, then install the GUI and CLI:
 
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
 .\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[gui]"
 ```
 
-The editable install provides `stlink-measure` in the activated environment and uses the code in this checkout. The command works from any directory; relative paths such as `results/` are resolved from the current working directory.
+### CLI
 
-### 2. Connect the hardware
+The installed commands cover measurement, firmware upload, and HIL orchestration:
 
-Choose the wiring for your setup:
-
-- [Standalone STLINK and DUT wiring](docs/methodology.md#scope-and-test-setup)
-- [HIL wiring diagram and connections](src/hil/README.md)
-
-Close STM32CubeMonitor-Power and any terminal using the meter. Identify its **SMU** port:
+| Command | Functions |
+| --- | --- |
+| `stlink-measure` | `ports` lists serial ports; `capture` records repeated measurements; `analyze` rebuilds reports from saved data; `demo` generates synthetic results. |
+| `arduino-upload` | Compiles and uploads an `.ino` sketch using a named board profile. |
+| `stlink-hil` | Validates and runs a configured multi-board upload, switching, and measurement sequence. |
 
 ```powershell
 stlink-measure ports
+stlink-measure capture --port COM18 --name pico2w_empty --notes "Pico 2 W; empty sketch" --repeats 10 --seconds 30 --hz 1000
+stlink-measure analyze --root results/pico2w_empty_20261205_120000_123456
 ```
 
-### 3. Capture and analyze
+`stlink-measure capture` saves a timestamped session under `results/`; replace the example analysis path with the exact path printed after capture. Analysis can be repeated later without connecting to the meter. See [CLI commands and examples](src/cli/README.md).
 
-Replace `COM18` with the SMU port and set the name and notes for your board and firmware:
+For HIL, copy `src/cli/configuration/config.example.jsonc` to `src/cli/configuration/config.local.jsonc`, edit the device settings, then validate and run:
 
 ```powershell
-stlink-measure capture --port COM18 --name no_code --notes "NodeMCU V3; Core 3.1.2; CPU 80 MHz; 00_no_code; USB disconnected" --repeats 10 --seconds 100 --hz 1000
+stlink-hil --config src/cli/configuration/config.local.jsonc --dry-run
+stlink-hil --config src/cli/configuration/config.local.jsonc
 ```
 
-Results are saved in `results/<name>_<timestamp>/`. To regenerate reports, use the directory printed after capture:
+The [HIL guide](src/hil/README.md) contains the wiring diagram, configuration reference, and run sequence. For direct STLINK-to-DUT wiring, see [measurement methodology](docs/methodology.md).
+
+### Desktop GUI
 
 ```powershell
-stlink-measure analyze --root results/no_code_20261114_183000_123456
+stlink-gui
+stlink-gui --demo
 ```
 
-## Detailed documentation
+The demo uses synthetic data and does not switch hardware. The recording below shows the GUI layouts, live measurement view, and results comparison.
+
+[![GUI demo: wiring, live current, and generated reports](docs/images/gui-demo.gif)](docs/images/gui-demo.gif)
+
+See the [GUI guide](src/gui/README.md).
+
+## Repository contents
+
+| Path | Contents |
+| --- | --- |
+| `src/cli/` | CLI entry points, example configurations, and board profiles. |
+| `src/stlink/` | STLINK communication, capture, storage, analysis, and report generation. |
+| `src/hil/`, `src/hardware/` | HIL sequencing and USB hub, relay, and uploader drivers. |
+| `src/gui/`, `src/gui_demo/` | Desktop UI and its simulated demo backend. |
+| `src/controllers/` | Optional scripts that run during measurements. |
+| `firmware/` | Example firmware workloads used in measurements. |
+| `docs/` | Methodology, output formats, plot interpretation, architecture, and testbench validation. |
+| `tests/` | Backend, frontend, integration, and installed-wheel tests. |
+
+## Documentation and validation
 
 - [Measurement methodology and calibration](docs/methodology.md)
-- [Output file formats](docs/outputs.md)
-- [Interpreting the plots](docs/interpretation.md)
+- [Output files](docs/outputs.md) · [Interpreting plots](docs/interpretation.md)
+- [HIL wiring and configuration](src/hil/README.md) · [GUI guide](src/gui/README.md)
+- [Testbench validation and example datasets](docs/testbench_validation/README.md)
 - [Software architecture](docs/ARCHITECTURE.md)
 
-## Project guides
+Run the test suite from the repository root with `python tests/test.py`. Frontend tests require Node.js 20 or newer; automated hardware access is mocked. See [tests/README.md](tests/README.md).
 
-- [Desktop GUI](src/gui/README.md)
-- [HIL configuration and wiring](src/hil/README.md)
-- [Measurement controllers](src/controllers/README.md)
-- Firmware examples: [idle scenarios](firmware/nodemcu_nocode_cycles/README.md) · [LED cycles](firmware/nodemcu_led_cycles/README.md)
+## Citation and license
 
-## FAQ
-
-**How can I run custom actions during a STLINK measurement?**
-
-Use `--controller` to run a Python script alongside each capture. The same controller interface is available from the desktop GUI, HIL and the CLI. See the [measurement controller README](src/controllers/README.md).
-
-**How can I automate firmware uploads and switch between boards for measurement?**
-
-Use `stlink-hil --config src/cli/configuration/config.local.jsonc` for batch measurements or `arduino-upload nodemcu COM22 path/to/sketch.ino` for an upload. See the [CLI guide](src/cli/README.md) and [HIL guide](src/hil/README.md) for command usage and configuration.
-
-## Citation
-
-Citation metadata is available in [`CITATION.cff`](CITATION.cff).
-
-[MIT license](LICENSE.txt) · Damian Panasiuk
+Use the metadata in [`CITATION.cff`](CITATION.cff) when citing the software. The project is distributed under the [MIT license](LICENSE.txt).
