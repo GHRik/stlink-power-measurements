@@ -1296,6 +1296,8 @@
         serial.value = serial.options[Math.min(serialIndex + 1, serial.options.length - 1)]?.value || '';
         serial.dispatchEvent(new Event('change'));
       }
+      // Show repository results immediately; synthetic examples are added afterward.
+      await refreshResults();
       seedDemoResults().catch(error => {
         document.querySelector('#results-note').textContent = `Demo results failed: ${error.message || error}`;
       });
@@ -1341,7 +1343,7 @@
       button.setAttribute('aria-label', `Choose ${input.id === 'measurement-controller' ? 'controller script' : 'Arduino sketch'}`);
       const filename = document.createElement('span');
       filename.className = 'selected-file-path';
-      filename.textContent = input.dataset.path || 'No file selected';
+      filename.textContent = input.dataset.path || input.dataset.demoLabel || 'No file selected';
       filename.setAttribute('aria-live', 'polite');
       picker.append(button, filename);
       input.hidden = true;
@@ -1553,6 +1555,12 @@
       criticalAlert.showModal();
     }
   }
+  window.showCriticalAlert = showCriticalAlert;
+  window.showRunValidationError = (message, title = 'Configuration incomplete') => {
+    status.classList.add('error');
+    status.textContent = String(message);
+    showCriticalAlert(status.textContent, title);
+  };
   criticalAlert.addEventListener('cancel', event => event.preventDefault());
   const relayCount = document.querySelector('#relay-count');
   const runButton = document.querySelector('#run');
@@ -1883,10 +1891,18 @@
     routeModeConnections();
   }
 
-  // Only visible DUTs participate in port validation.
-  function activePorts() {
-    return selectors.filter(select => !select.closest('.device-card')?.hidden
-      && !(['one-relay', 'standalone'].includes(currentLayout) && select.closest('.dut')));
+  // Only devices used by the selected layout need assigned serial ports.
+  function activePorts(dutNumbers = null) {
+    const required = new Set(['meter-port']);
+    if (['hil', 'one-relay'].includes(currentLayout)) required.add('relay-port');
+    if (['hil', 'one-hub'].includes(currentLayout)) {
+      document.querySelectorAll('.dut').forEach((card, index) => {
+        if (!card.hidden && (dutNumbers === null || dutNumbers.has(index + 1))) {
+          required.add(`dut${index + 1}-port`);
+        }
+      });
+    }
+    return selectors.filter(select => required.has(select.id));
   }
 
   // Synchronize relay rows, DUT cards and their SVG connections.
@@ -1934,6 +1950,27 @@
       : `${assigned.length} of ${ports.length} serial ports assigned.`;
   }
 
+  window.validateRunPorts = (dutNumbers = null) => {
+    const ports = activePorts(dutNumbers === null ? null : new Set(dutNumbers));
+    const missing = ports.filter(select => !select.value);
+    if (missing.length) {
+      window.showRunValidationError(`Select a serial port for: ${missing.map(select => select.previousElementSibling?.textContent || select.id).join(', ')}.`);
+      return false;
+    }
+    const disconnected = ports.filter(select => select.selectedOptions[0]?.disabled);
+    if (disconnected.length) {
+      window.showRunValidationError(`Selected device is unavailable: ${disconnected.map(select => select.value).join(', ')}. Rescan or choose another port.`);
+      return false;
+    }
+    const assigned = ports.map(select => select.value);
+    const duplicates = [...new Set(assigned.filter((port, index) => assigned.indexOf(port) !== index))];
+    if (duplicates.length) {
+      window.showRunValidationError(`COM port assigned more than once: ${duplicates.join(', ')}.`);
+      return false;
+    }
+    return true;
+  };
+
   function initializePortSelectors() {
     selectors.forEach(select => {
       select.add(new Option('Select a port', ''));
@@ -1951,13 +1988,9 @@
 
   function handleRun() {
     if (isRunning || refreshingPorts || switchingHub || meterBusy || relayBusy) return;
-    validatePorts();
-    if (status.classList.contains('error')) return;
-    if (activePorts().some(select => !select.value)) {
-      status.classList.add('error');
-      status.textContent = 'Select a serial port for each device before running.';
-      return;
-    }
+    const requireName = ['standalone', 'one-hub'].includes(currentLayout);
+    if (!window.validateStlinkConfiguration(standaloneConfiguration(), {requireName})) return;
+    if (!window.validateRunPorts()) return;
     if ((desktopReady || demoMode) && currentLayout === 'standalone') {
       startStandaloneCapture();
       return;

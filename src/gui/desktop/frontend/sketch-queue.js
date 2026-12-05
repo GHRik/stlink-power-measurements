@@ -1,6 +1,28 @@
 // Desktop queues retain native paths; browser/demo queues retain local File objects.
 const sketchQueues = new Map();
 const sketchQueueViews = new Map();
+let demoQueueExamplesSeeded = false;
+
+function seedDemoQueueExamples() {
+  if (demoQueueExamplesSeeded) return;
+  demoQueueExamplesSeeded = true;
+  for (const [index, [card, files]] of [...sketchQueues.entries()].entries()) {
+    const sketchInput = card.querySelector('.sketch');
+    const defaultSketch = `demo/example_dut${index+1}_blink.ino`;
+    if (sketchInput && !sketchInput.dataset.path && !sketchInput.files.length) {
+      sketchInput.dataset.demoPath = defaultSketch;
+      sketchInput.dataset.demoLabel = `DEMO · ${defaultSketch.split('/').pop()}`;
+      const filename = sketchInput.nextElementSibling?.querySelector('.selected-file-path');
+      if (filename) filename.textContent = sketchInput.dataset.demoLabel;
+    }
+    files.push(
+      {name: `example_dut${index+1}_blink.ino`, path: defaultSketch},
+      {name: `example_dut${index+1}_sleep.ino`, path: `demo/example_dut${index+1}_sleep.ino`},
+    );
+    sketchQueueViews.get(card)?.render();
+  }
+}
+
 function initializeSketchQueues() {
   document.querySelectorAll('.dut').forEach((card, index) => {
     const files = [];
@@ -57,7 +79,7 @@ function initializeSketchQueues() {
       files.push(...Array.from(picker.files).filter(file => file.name.toLowerCase().endsWith('.ino')));
       picker.value = ''; render();
     });
-    sketchQueueViews.set(card, {list, note, badge});
+    sketchQueueViews.set(card, {list, note, badge, render});
     actions.append(add, clear); panel.append(header, empty, list, actions, picker, note); card.append(panel); render();
   });
 }
@@ -74,4 +96,7 @@ window.addEventListener('pywebviewready',()=>{
     view.badge.textContent='Queue';
     view.note.textContent='Run queue uses these sketches in order. Missing steps are skipped.';
   }
+  Promise.resolve(window.pywebview.api.is_demo?.()).then(isDemo=>{
+    if(isDemo) seedDemoQueueExamples();
+  });
 });

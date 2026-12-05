@@ -9,6 +9,14 @@ async function startOneRelayCapture() {
   const driver = document.querySelector('#relay-model').value;
   const port = document.querySelector('#relay-port').value;
   const channels = relaySwitches.filter(button => !button.hidden).map(button => Number(button.dataset.channel));
+  if (!['numato', 'lcus2'].includes(driver) || !port) {
+    window.showRunValidationError('Select the relay model and controller port before running.');
+    return;
+  }
+  if (!channels.length) {
+    window.showRunValidationError('Enable at least one relay channel before running.');
+    return;
+  }
   beginRunProgress(config, channels.map(channel => `${config.name.trim()}_relay${relayChannelNumber(channel,driver)}`));
   const totalChannels = driver === 'lcus2' ? 2 : 4;
   const output = document.querySelector('#capture-log-output');
@@ -58,7 +66,6 @@ async function startOneRelayCapture() {
         log(`Measuring ${measurement.name}...`);
         try { await api.start_capture(measurement); }
         catch (error) {
-          showCriticalAlert(`Could not start capture: ${error.message || error}`, 'Measurement could not start');
           throw error;
         }
         captureInProgress = true;
@@ -81,9 +88,7 @@ async function startOneRelayCapture() {
             if (result.returncode !== 0 || incomplete) {
               const message = incomplete
                 ? 'Measurement ended before all configured repeats completed.'
-                : `Capture exited with code ${result.returncode}. See the log below.`;
-              const interrupted = incomplete || result.returncode === 130 || result.stopping;
-              if (interrupted) showCriticalAlert(message, 'Measurement interrupted');
+                : `Capture exited with code ${result.returncode}.${output.textContent.trim() ? `\n${output.textContent.trim().split('\n').slice(-8).join('\n')}` : ''}`;
               throw new Error(message);
             }
             break;
@@ -114,6 +119,7 @@ async function startOneRelayCapture() {
   } catch (error) {
     status.classList.toggle('error', !relaySequenceCancelled);
     log(relaySequenceCancelled ? 'Relay sequence stopped.' : `Relay sequence failed: ${error.message || error}`);
+    if (!relaySequenceCancelled) showCriticalAlert(error.message || String(error), 'Relay sequence failed');
     finishRunProgress(relaySequenceCancelled ? 'Stopped' : 'Failed');
   } finally {
     relaySequenceRunning = false;

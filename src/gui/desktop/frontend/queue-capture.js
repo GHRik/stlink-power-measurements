@@ -4,18 +4,35 @@ async function startSketchQueueCapture() {
   const steps=buildSketchQueuePlan(), mode=currentLayout, shared=hilConfiguration();
   const {hub,relay}=shared;
   const boards=new Map([...sketchQueues.keys()].filter(card=>!card.hidden).map((card,index)=>[card,shared.boards[index]]));
-  const fail=message=>{status.classList.add('error');status.textContent=message;};
-  if(!steps.length) {fail('No sketches selected for active DUTs.');return;}
-  if(mode !== 'hil' && !shared.name.trim()) {fail('Enter a test name.');return;}
+  const fail=(message,title='Configuration incomplete')=>{
+    if(typeof window!=='undefined' && window.showRunValidationError) {
+      window.showRunValidationError(message,title);
+    } else {
+      status.classList.add('error');status.textContent=message;
+    }
+  };
+  if(!steps.length) {fail('No sketches selected for active DUTs.','No sketch selected');return;}
+  if(!window.validateStlinkConfiguration(shared,{requireName:mode !== 'hil'})) return;
+  const activeDutIndexes=[...new Set(steps.flatMap(step=>step.active.map(board=>[...sketchQueues.keys()].indexOf(board.card)+1)))];
+  if(!window.validateRunPorts(activeDutIndexes)) return;
   if(!hubConfigured(document.querySelector('.upload-hub'))) {fail('Select the DUT hub model and serial number.');return;}
+  if(mode === 'hil' && (!['numato','lcus2'].includes(relay.driver) || !relay.port)) {fail('Select the relay model and controller port.');return;}
+  if(mode === 'hil' && document.querySelector('#hil-use-hub').checked
+      && !hubConfigured(document.querySelector('.primary-hub'))) {
+    fail('Select the Hub 1 model and serial number, or disable Connect via USB HUB.');return;
+  }
+  if(steps.some(step=>step.active.some(board=>!boards.get(board.card)?.upload_profile))) {
+    fail('Select a board profile for each active DUT.');return;
+  }
   // A single-sketch selection uses the same native path as ordinary Run.
   steps.forEach(step=>step.active.forEach(board=>{
     if(!board.file.path && !sketchQueues.get(board.card).length)
-      board.file={...board.file,path:board.card.querySelector('.sketch').dataset.path};
+      board.file={...board.file,path:board.card.querySelector('.sketch').dataset.path
+        || (demoMode ? board.card.querySelector('.sketch').dataset.demoPath : '')};
     if(demoMode && !board.file.path) board.file={...board.file,path:board.file.name};
   }));
   const sketches=steps.flatMap(step=>step.active.map(board=>board.file.path));
-  if(sketches.some(path=>!path)) {fail('Select a sketch for every active queue step.');return;}
+  if(sketches.some(path=>!path)) {fail('Select a sketch for every active queue step.','No sketch selected');return;}
   sketchQueuePreview={steps,index:0,elapsed:0,running:true,stopped:false,real:true,timer:null,cancelled:false};
   const queue=sketchQueuePreview, output=`results/queue_${new Date().toISOString().replace(/[-:TZ.]/g,'')}`;
   setRunning(true);stopButton.disabled=false;
@@ -42,7 +59,7 @@ async function startSketchQueueCapture() {
       if(result.stopped || queue.cancelled) {outcome='stopped';break;}
       if(result.code!==0) throw result.error || new Error(`Run ${index+1} exited with code ${result.code}.`);
     }
-  } catch(error) {outcome='failed';fail(`Queue failed: ${error.message||error}`);}
+  } catch(error) {outcome='failed';fail(`Queue failed: ${error.message||error}`,'Queue failed');}
   finally {
     finishRealSketchQueue(outcome);setRunning(false);stopButton.disabled=false;
     if(outcome!=='failed') status.textContent=outcome==='stopped'?'Queue stopped.':'Queue completed.';

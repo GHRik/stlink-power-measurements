@@ -5,7 +5,7 @@ const queuePreviewSpeed = 60;
 function buildSketchQueuePlan() {
   const boards = [...sketchQueues].filter(([card]) => !card.hidden).map(([card, queued]) => {
     const input = card.querySelector('.sketch');
-    const path = input.dataset.path;
+    const path = input.dataset.path || (demoMode ? input.dataset.demoPath : '');
     const single = input.files[0] || (path ? {name:path.split(/[\\/]/).pop()} : null);
     return {card, files:queued.length ? [...queued] : single ? [single] : []};
   });
@@ -89,8 +89,13 @@ function startSketchQueuePreview() {
   if (isRunning || !['hil','one-hub'].includes(currentLayout)) return;
   const steps=buildSketchQueuePlan();
   if (!steps.length) {
-    document.querySelector('#status').classList.toggle('error',true);
-    document.querySelector('#status').textContent='No sketches selected. Add at least one sketch to an active DUT queue or choose an Arduino sketch.';
+    const message='No sketches selected. Add at least one sketch to an active DUT queue or choose an Arduino sketch.';
+    if(typeof window!=='undefined' && window.showRunValidationError)
+      window.showRunValidationError(message,'No sketch selected');
+    else {
+      document.querySelector('#status').classList.toggle('error',true);
+      document.querySelector('#status').textContent=message;
+    }
     return;
   }
   document.querySelector('#status').classList.toggle('error',false);

@@ -10,15 +10,30 @@ async function startOneHubCapture(options = {}) {
   const hub = options.hub || {driver: value('hub-model'), serial: value('hub-serial'),
     port: Number(hub2Switches[0].dataset.port)};
   const sketchInput = document.querySelector('#dut1-sketch');
-  const sketch = options.sketch || sketchInput.dataset.path || (demoMode ? sketchInput.files[0]?.name || 'demo.ino' : '');
-  if (!hubConfigured(document.querySelector('.upload-hub')) || !sketch) {
-    status.classList.add('error');
-    status.textContent = 'Select the hub model, serial number and a DUT sketch before running.';
+  const sketch = options.sketch || sketchInput.dataset.path
+    || (demoMode ? sketchInput.dataset.demoPath || sketchInput.files[0]?.name || '' : '');
+  if (!hubConfigured(document.querySelector('.upload-hub'))) {
+    window.showRunValidationError('Select the hub model and serial number before running.');
+    options.onComplete?.({code:1,stopped:false,error:new Error(status.textContent)});
+    return;
+  }
+  if (!sketch) {
+    window.showRunValidationError('Select a DUT sketch before running.', 'No sketch selected');
     options.onComplete?.({code:1,stopped:false,error:new Error(status.textContent)});
     return;
   }
   const board = options.board || value('dut1-profile');
   const uploadPort = options.uploadPort || value('dut1-port');
+  if (!board) {
+    window.showRunValidationError('Select a board profile for DUT 1.');
+    options.onComplete?.({code:1,stopped:false,error:new Error(status.textContent)});
+    return;
+  }
+  if (!uploadPort) {
+    window.showRunValidationError('Select the DUT upload port before running.');
+    options.onComplete?.({code:1,stopped:false,error:new Error(status.textContent)});
+    return;
+  }
   oneHubPreparing = true;
   beginRunProgress(config, [config.name], true);
   oneHubCancelled = false;
@@ -86,7 +101,10 @@ async function startOneHubCapture(options = {}) {
       }
       if (!result.running) {
         checkStop();
-        if (result.returncode !== 0) throw new Error(`Upload exited with code ${result.returncode}. See the log below.`);
+        if (result.returncode !== 0) {
+          const logTail = output.textContent.trim().split('\n').slice(-8).join('\n');
+          throw new Error(`Upload exited with code ${result.returncode}.${logTail ? `\n${logTail}` : ''}`);
+        }
         break;
       }
       await new Promise(resolve => setTimeout(resolve, 500));
@@ -116,6 +134,7 @@ async function startOneHubCapture(options = {}) {
     updateMeterControls();
     status.classList.toggle('error', !oneHubCancelled);
     log(oneHubCancelled ? 'Setup stopped. Measurement was not started.' : `One hub setup failed: ${error.message || error}`);
+    if (!oneHubCancelled) showCriticalAlert(error.message || String(error), 'One hub setup failed');
     finishRunProgress(oneHubCancelled ? 'Stopped' : 'Failed');
     options.onComplete?.({code:oneHubCancelled?130:1,stopped:oneHubCancelled,error});
   }
