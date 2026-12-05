@@ -9,8 +9,8 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from src.gui.standalone.backend.capture import CaptureProcess
-from src.gui.hil.run import Hardware
+from src.gui.desktop.backend.capture import CaptureProcess
+from src.hil.runner import Hardware
 from src.stlink.events import emit
 from src.stlink.stlink_protocol import Device
 
@@ -82,7 +82,7 @@ emit('relay', channel=2, enabled=False)
         hardware.config = {"hub": {"serial": "TEST"}}
         hardware.relays = Mock()
         hardware.hub = Mock()
-        with patch("src.gui.hil.run.emit") as event:
+        with patch("src.hil.runner.emit") as event:
             hardware.relay(3, True)
             hardware.usb(2, False)
             self.assertEqual(event.call_args_list[0].kwargs, {"channel": 3, "enabled": True})
@@ -101,7 +101,7 @@ from unittest.mock import patch
 from src.cli import stlink_measure
 from src.stlink import stlink_protocol
 from tests.fakes import FakeDevice
-from src.gui.standalone.backend import capture_worker
+from src.gui.desktop.backend import capture_worker
 
 def measure():
     with tempfile.TemporaryDirectory() as folder:

@@ -9,21 +9,23 @@ on:
       - "src/__init__.py"
       - "src/gui/__init__.py"
       - "src/gui_demo/__init__.py"
-      - "src/gui/standalone/backend/**"
-      - "src/gui/standalone/__init__.py"
-      - "src/gui/hil/**"
+      - "src/gui/desktop/backend/**"
+      - "src/gui/desktop/__init__.py"
+      - "src/hil/**"
+      - "src/hardware/**"
       - "src/controllers/**"
       - "tests/cli/**"
       - "tests/controllers/**"
       - "tests/stlink/**"
       - "tests/integration/**"
-      - "tests/gui/standalone/backend/**"
-      - "tests/gui/hil/**"
+      - "tests/gui/desktop/backend/**"
+      - "tests/hil/**"
+      - "tests/hardware/**"
       - "tests/gui_demo/backend/**"
       - "tests/__init__.py"
       - "tests/gui/__init__.py"
       - "tests/gui_demo/__init__.py"
-      - "tests/gui/standalone/__init__.py"
+      - "tests/gui/desktop/__init__.py"
       - "tests/test.py"
       - "pyproject.toml"
       - "requirements.txt"
@@ -37,21 +39,23 @@ on:
       - "src/__init__.py"
       - "src/gui/__init__.py"
       - "src/gui_demo/__init__.py"
-      - "src/gui/standalone/backend/**"
-      - "src/gui/standalone/__init__.py"
-      - "src/gui/hil/**"
+      - "src/gui/desktop/backend/**"
+      - "src/gui/desktop/__init__.py"
+      - "src/hil/**"
+      - "src/hardware/**"
       - "src/controllers/**"
       - "tests/cli/**"
       - "tests/controllers/**"
       - "tests/stlink/**"
       - "tests/integration/**"
-      - "tests/gui/standalone/backend/**"
-      - "tests/gui/hil/**"
+      - "tests/gui/desktop/backend/**"
+      - "tests/hil/**"
+      - "tests/hardware/**"
       - "tests/gui_demo/backend/**"
       - "tests/__init__.py"
       - "tests/gui/__init__.py"
       - "tests/gui_demo/__init__.py"
-      - "tests/gui/standalone/__init__.py"
+      - "tests/gui/desktop/__init__.py"
       - "tests/test.py"
       - "pyproject.toml"
       - "requirements.txt"
@@ -113,6 +117,15 @@ jobs:
             if (-not $targets.Contains($targetPath)) { [void]$targets.Add($targetPath) }
           }
           if ($changed -match '^(src/cli/|tests/cli/)') { Add-Target 'tests/cli' }
+          if ($changed -match '^src/cli/stlink_hil\.py$') {
+            Add-Target 'tests/hil'
+            Add-Target 'tests/gui/desktop/backend'
+          }
+          if ($changed -match '^src/cli/arduino_upload\.py$') {
+            Add-Target 'tests/hardware'
+            Add-Target 'tests/hil'
+            Add-Target 'tests/gui/desktop/backend'
+          }
           if ($changed -match '^(src/stlink/|tests/stlink/)') {
             Add-Target 'tests/stlink'
             Add-Target 'tests/cli'
@@ -121,19 +134,25 @@ jobs:
             Add-Target 'tests/controllers'
             Add-Target 'tests/stlink'
           }
-          if ($changed -match '^(src/gui/standalone/backend/|src/gui/standalone/__init__\.py|tests/gui/standalone/)') {
-            Add-Target 'tests/gui/standalone/backend'
-            Add-Target 'tests/gui/hil/backend'
+          if ($changed -match '^(src/gui/desktop/backend/|src/gui/desktop/__init__\.py|tests/gui/desktop/)') {
+            Add-Target 'tests/gui/desktop/backend'
+            Add-Target 'tests/hil'
           }
-          if ($changed -match '^(src/gui/hil/|tests/gui/hil/)') {
-            Add-Target 'tests/gui/hil/backend'
-            Add-Target 'tests/gui/standalone/backend'
+          if ($changed -match '^(src/hil/|tests/hil/)') {
+            Add-Target 'tests/hil'
+            Add-Target 'tests/gui/desktop/backend'
+            Add-Target 'tests/integration'
+          }
+          if ($changed -match '^(src/hardware/|tests/hardware/)') {
+            Add-Target 'tests/hardware'
+            Add-Target 'tests/gui/desktop/backend'
+            Add-Target 'tests/hil'
           }
           if ($changed -match '^(src/gui_demo/backend/|src/gui_demo/__init__\.py|tests/gui_demo/backend/|tests/gui_demo/__init__\.py)') { Add-Target 'tests/gui_demo/backend' }
           if ($changed -match '^(src/stlink/events\.py|src/cli/stlink_measure\.py|tests/integration/)') { Add-Target 'tests/integration' }
           if ($changed -match '^tests/gui/__init__\.py$') {
-            Add-Target 'tests/gui/standalone/backend'
-            Add-Target 'tests/gui/hil/backend'
+            Add-Target 'tests/gui/desktop/backend'
+            Add-Target 'tests/hil'
           }
           if ($targets.Count -eq 0) {
             Write-Host 'No backend test group matches these changed files.'

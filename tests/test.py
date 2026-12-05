@@ -23,7 +23,7 @@ def main() -> int:
             ".",
             "-v",
         ],
-        ["node", "tests/gui/frontend/run_frontend_tests.cjs"],
+        ["node", "tests/gui/desktop/frontend/run_frontend_tests.cjs"],
     ]
     for command in commands:
         try:

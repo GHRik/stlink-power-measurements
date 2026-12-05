@@ -82,9 +82,10 @@ stlink-measure analyze --root results/no_code_20261114_183000_123456
 ## Code layout
 
 - `src/stlink/` — shared capture protocol, storage, analysis and measurement helpers.
-- `src/cli/` — command-line entry point for `stlink-measure`.
-- `src/gui/standalone/` — desktop frontend and its Python bridge.
-- `src/gui/hil/` — HIL sequencing, hub/relay adapters and board profiles.
+- `src/cli/` — command-line entry points for `stlink-measure`, `stlink-hil` and `arduino-upload`.
+- `src/gui/desktop/` — desktop frontend and its Python bridge.
+- `src/hil/` — HIL sequencing and board profiles.
+- `src/hardware/` - reusable hub, relay and Arduino upload drivers.
 - `src/controllers/` — measurement-time scripts usable from Standalone, HIL or the CLI.
 - `tests/` — Python backend and browser frontend checks.
 
@@ -98,11 +99,11 @@ GUI and HIL: [desktop interface](src/gui/README.md) · [measurement controllers]
 
 **How can I run custom actions during a STLINK measurement?**
 
-Use `--controller` to run a Python script alongside each capture. The same controller interface is available from Standalone and HIL. See the [measurement controller README](src/controllers/README.md).
+Use `--controller` to run a Python script alongside each capture. The same controller interface is available from the desktop GUI, HIL and the CLI. See the [measurement controller README](src/controllers/README.md).
 
 **How can I automate firmware uploads and switch between boards for measurement?**
 
-Use `stlink-hil --config src/gui/hil/config.local.jsonc` for batch measurements or `arduino-upload nodemcu COM22 path/to/sketch.ino` for an upload. See the [GUI and HIL documentation](src/gui/README.md) for configuration, USB hub control and relay switching.
+Use `stlink-hil --config src/hil/config.local.jsonc` for batch measurements or `arduino-upload nodemcu COM22 path/to/sketch.ino` for an upload. See the [CLI guide](src/cli/README.md) and [HIL guide](src/hil/README.md) for command usage and configuration.
 
 ## Citation
 

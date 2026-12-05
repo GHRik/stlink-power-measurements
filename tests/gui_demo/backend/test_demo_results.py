@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import Mock
 
 from src.gui_demo.backend.api import DemoApi
-from src.gui.standalone.backend.comparison import generate_comparison
+from src.gui.desktop.backend.comparison import generate_comparison
 
 SVG = "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3C%2Fsvg%3E"
 

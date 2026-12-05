@@ -31,7 +31,7 @@ For **NodeMCU**, connect STLINK OUT to **3V3**. For **Raspberry Pi Pico 2 W**, c
 Change `--name` and `--notes` to match the flashed sketch. Keep voltage and sampling frequency identical across comparisons.
 
 
-Optional actions during acquisition: [measurement controllers](../src/controllers/README.md), shared by CLI, Standalone and HIL. Sequential upload and board selection: [HIL GUI documentation](../src/gui/hil/README.md).
+Optional actions during acquisition: [measurement controllers](../src/controllers/README.md), shared by CLI, desktop GUI and HIL. Sequential upload and board selection: [HIL runner documentation](../src/hil/README.md).
 
 ## Warm-up, calibration, and temperature
 

@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs');
 
 test('Demo uses the shared GUI frontend and supplies synthetic results through its API',()=>{
-  const html=fs.readFileSync('src/gui/standalone/frontend/index.html','utf8');
+  const html=fs.readFileSync('src/gui/desktop/frontend/index.html','utf8');
   const demo=fs.readFileSync('src/gui_demo/frontend/demo.js','utf8');
   const api=fs.readFileSync('src/gui_demo/backend/api.py','utf8');
   assert.match(html,/src="\.\.\/\.\.\/\.\.\/gui_demo\/frontend\/demo\.js"/);
