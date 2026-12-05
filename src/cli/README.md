@@ -4,7 +4,7 @@ Run commands from the repository root in an activated virtual environment. Insta
 
 ## HIL batch
 
-Copy `src/cli/configuration/config.example.jsonc` to `src/cli/configuration/config.local.jsonc`, edit the device and port settings, then validate and run:
+Copy `src/cli/configuration/config.example.jsonc` to `src/cli/configuration/config.local.jsonc`, edit the device and port settings, then validate and run. `stlink-hil -h` shows this path, the setup sequence and output-directory option:
 
 ```powershell
 stlink-hil --config src/cli/configuration/config.local.jsonc --dry-run
@@ -19,7 +19,11 @@ See the [HIL guide](../hil/README.md) for the configuration fields and sequence.
 arduino-upload nodemcu COM22 firmware/nodemcu_led_cycles/00_no_code.ino
 ```
 
-This compiles and uploads using the selected profile from `configuration/board_profiles.json`. See the [board profile list](configuration/board_profiles.json).
+This compiles and uploads using the selected profile from
+[`board_profiles.json`](configuration/board_profiles.json). Install that profile's Arduino core
+first. The uploader accepts an `.ino` path directly, stages it in a temporary Arduino CLI-compatible
+directory and leaves the original files unchanged. Run `arduino-upload -h` to see current profiles,
+FQBNs and examples.
 
 ## STLINK capture and analysis
 

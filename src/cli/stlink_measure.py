@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""NodeMCU experiment: power-on -> acquisition -> saved data -> comparison.
+"""STLINK-V3PWR capture, analysis, port discovery, and synthetic demo commands.
 
 Example:
-    py -m src.cli.stlink_measure capture --port COM18 --name modem --notes "NodeMCU; test firmware" --repeats 10
+    stlink-measure capture --port COM18 --name pico_empty --repeats 10 --seconds 30
 
-Defaults: 3.3 V, 1000 Hz, 100 s per capture, 10 repeats.
-Upload the appropriate NodeMCU firmware before running this script.
+See docs/methodology.md for setup, calibration, and reproducibility guidance.
 """
 
 from pathlib import Path
 import sys
 
 from src.stlink.options import read_options
-from src.stlink.results import analyze_run, report, demo
 from src.stlink.storage import save_json
 from src.stlink.events import emit
 from src.stlink.stlink_protocol import (
@@ -29,6 +27,8 @@ from src.stlink.stlink_protocol import (
 
 def run_experiment(settings):
     """Prepare the meter, capture repeats, close the device, and summarize results."""
+    from src.stlink.results import analyze_run, report
+
     validate_settings(settings)
     emit(
         "capture_plan",
@@ -85,6 +85,8 @@ def run_experiment(settings):
 
 def analyze_saved_measurements(settings):
     """Reanalyze the selected time window without connecting to the meter."""
+    from src.stlink.results import report
+
     report(Path(settings.root), begin=settings.from_s, end=settings.to_s)
 
 
@@ -106,6 +108,8 @@ def main():
         elif settings.action == "ports":
             show_ports()
         elif settings.action == "demo":
+            from src.stlink.results import demo
+
             demo(settings.out)
     except KeyboardInterrupt:
         print("Interrupted. Incomplete measurements are marked invalid.", file=sys.stderr)
