@@ -31,6 +31,7 @@ function setup({driver = 'numato', failedCapture = false, stopDuringCapture = fa
     standaloneConfiguration: () => config, relaySwitches: buttons, captureInProgress: false,
     beginRunProgress() {}, applyRunEvents() {}, finishRunProgress() {}, runProgress: {boards: []},
     setRunning(value) {calls.push(['locked', value]);},
+    showCriticalAlert(...args) {calls.push(['alert', ...args]);},
     stopButton: {}, status: {classList: {remove() {}, toggle() {}}},
     displayMeterPower() {}, updateConnectionFlows() {}, updateMeterControls() {}, updateRelayControls() {},
     async stopStandaloneCapture() {calls.push(['stop']);},

@@ -8,12 +8,14 @@ test('Demo uses the shared GUI frontend and supplies synthetic results through i
   assert.match(html,/src="\.\.\/\.\.\/\.\.\/gui_demo\/frontend\/demo\.js"/);
   assert.doesNotMatch(html,/startDemoRun/);
   assert.match(html,/\(desktopReady \|\| demoMode\) && currentLayout === 'hil'/);
-  assert.match(demo,/function saveDemoCaptureResult/);
+  assert.doesNotMatch(demo,/function saveDemoCaptureResult/);
+  assert.match(demo,/updateResult\(`demo:\$\{session\}`\)/);
   assert.doesNotMatch(demo,/function startDemoRun/);
   assert.match(api,/def start_capture\(/);
   assert.match(api,/def start_hil\(/);
   assert.match(api,/def capture_status\(/);
   assert.match(api,/"demo_result_ready"/);
+  assert.match(api,/"results_ready"[\s\S]*session=f"demo:\{result_session\}"/);
   assert.match(api,/def is_demo\(/);
   assert.match(api,/def list_ports\(/);
 });

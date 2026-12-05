@@ -32,6 +32,7 @@ function setup({failUpload = false, failedReconnects = 0, cancelPrompt = false} 
     beginRunProgress() {}, applyRunEvents() {}, finishRunProgress() {},
     standaloneConfiguration: () => config,
     setRunning(value) {calls.push(['locked', value]);},
+    showCriticalAlert(...args) {calls.push(['alert', ...args]);},
     stopButton: {}, status: {classList: {add() {}, toggle() {}}},
     updateConnectionFlows() {}, displayMeterPower() {}, updateMeterControls() {},
     setTimeout(resolve, ms) {calls.push(['wait', ms]); resolve();},
@@ -65,8 +66,9 @@ for (const options of [{failedReconnects: 3}, {failUpload: true}, {cancelPrompt:
     const {calls, context} = setup(options);
     await vm.runInContext('startOneHubCapture()', context);
     assert.equal(calls.some(c => c[0] === 'capture'), false);
-    assert.deepEqual(calls.at(-2), ['hub', 'ykushxs', 'XS123', 1, false]);
-    assert.deepEqual(calls.at(-1), ['locked', false]);
+    assert.ok(calls.some(c => JSON.stringify(c) === JSON.stringify(['hub', 'ykushxs', 'XS123', 1, false])));
+    assert.ok(calls.some(c => JSON.stringify(c) === JSON.stringify(['locked', false])));
+    assert.equal(calls.some(c => c[0] === 'alert'), !options.cancelPrompt);
   });
 }
 

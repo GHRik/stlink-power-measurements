@@ -18,7 +18,7 @@ test('Queue preview skips missing sketches, updates both clocks, highlights prog
   fields['#measurement-warmup'].value=10;fields['#measurement-repeats'].value=2;fields['#measurement-seconds'].value=5;fields['#measurement-trigger-delay'].value=0;
   let stop;
   fields['#stop'].addEventListener=(name,handler)=>{stop=handler;};
-  const context=vm.createContext({sketchQueues:queues,sketchQueueViews:views,
+  const context=vm.createContext({sketchQueues:queues,sketchQueueViews:views,demoMode:false,
     notifyMeasurementsCompleted(){},
     document:{querySelector:id=>fields[id],createElement:ready},performance:{now:()=>0},setInterval:()=>1,clearInterval(){}});
   vm.runInContext("let isRunning=false;let currentLayout='hil';function setRunning(value){isRunning=value;}",context);
