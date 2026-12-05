@@ -2,31 +2,31 @@
 
 [Quick Start](../README.md#quick-start) · [Methodology](methodology.md) · [Plot interpretation](interpretation.md)
 
-**One command = one run directory:** `results/<name>_<date>_<time>/`.
+Each capture creates a session directory: `results/<name>_<date>_<time>/`. It contains one repeat directory per requested capture; the count and names depend on the command options.
 
 | Location / file | Contents |
 | --- | --- |
-| `repeat_001/` … `repeat_010/` | Raw `samples.csv`, received `stream.bin`, metadata, command log, analysis, and individual current plot |
-| `comparison_eng.*` | All repeat traces, with matching repeat colors |
-| `statistics_eng.*` | Individual repeat results, mean ± SD, and numerical summaries |
-| `runs_summary.csv`, `statistics.csv` | Per-repeat and aggregate results |
-| `session_config.json`, `warmup.json` | Setup and warm-up temperatures |
-| `excluded_runs.json` | Excluded measurements and reasons |
+| `repeat_NNN/` | Raw `samples.csv`, received `stream.bin`, metadata, command log, per-repeat analysis and current plot. |
+| `comparison_eng.*` | Current traces for the session's valid repeats. |
+| `statistics_eng.*` | Per-repeat means and energy, plus aggregate statistics. |
+| `runs_summary.csv`, `statistics.csv` | Per-repeat and aggregate numeric results. |
+| `session_config.json`, `warmup.json` | Capture configuration and warm-up information. |
+| `excluded_runs.json` | Repeats excluded from analysis and their reasons. |
 
-For new captures, `metadata.json` stores the STLINK API acquisition summary, including its minimum and maximum current. The individual `current.*` plot labels the API maximum separately from the maximum among samples saved by this tool.
+For new captures, `metadata.json` includes the STLINK acquisition summary, including its reported minimum and maximum current. The per-repeat plot distinguishes the API maximum from the maximum among samples saved by this tool.
 
-Plots are saved as PNG and SVG. CSV uses semicolons and decimal points. New result directories are ignored by Git; the documented [baseline dataset](../firmware/nodemcu_led_cycles/README.md) is explicitly included. Back up raw measurements separately.
+Plots are exported as PNG and SVG. CSV files use semicolons and decimal points. New `results/` captures are ignored by Git; selected example datasets are kept with the relevant firmware or validation documentation. Back up raw measurements separately.
 
 ## Optional controller output
 
-When `--controller` is used, each repeat also contains `controller.log` (stdout/stderr) and the `controller.stop` shutdown marker. Controller-specific files, such as `controller_events.csv`, are written by the controller itself; its result is recorded in `metadata.json`.
+When `--controller` is used, each repeat also contains `controller.log` and the controller shutdown marker. Controller-specific files are written by the controller itself, and its result is recorded in `metadata.json`.
 
 ## Recreate reports
 
-Run from the repository root; replace the example path with your saved session:
+Run from the repository root and replace the example path with your session directory:
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.cli.stlink_measure analyze --root results/no_code_20261114_183000_123456
+.\.venv\Scripts\python.exe -m src.cli.stlink_measure analyze --root results/my_test_20261205_120000_123456
 ```
 
-Append `--from-s 4 --to-s 8` to select a time window. Reports and plots are regenerated; raw sample CSV files are preserved.
+Append `--from-s 4 --to-s 8` to analyze a time range. The start is included and the end is excluded. Reports and plots are regenerated; raw sample CSV files are preserved.

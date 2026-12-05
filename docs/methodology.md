@@ -2,64 +2,51 @@
 
 [Quick Start](../README.md#quick-start) · [Output files](outputs.md) · [Plot interpretation](interpretation.md)
 
-## Test platform
+## Scope and test setup
 
-| Component | Requirement |
+The procedure below describes capture with STLINK-V3PWR. Record the DUT model, supply input, firmware, USB connections and other hardware conditions in the session notes; board-specific electrical limits and wiring come from that board's documentation.
+
+| Component | Setup |
 | --- | --- |
 | Host | Python 3.10+; commands below use Windows PowerShell |
-| Meter | STLINK-V3PWR, SMU COM port |
-| Current target | NodeMCU / ESP8266; Arduino Core 3.1.2; CPU 80 MHz |
-| Arduino board selection | NodeMCU 1.0 (ESP-12E Module) |
+| Meter | STLINK-V3PWR, connected through its SMU COM port |
+| DUT | Any supported target powered from STLINK OUT within the meter's limits |
+| Supply and return | OUT to the documented DUT supply input; GND to DUT GND |
 
-For **NodeMCU**, connect STLINK OUT to **3V3**. For **Raspberry Pi Pico 2 W**, connect OUT to **VSYS** (the board supply input), not 3V3: 3V3 is the output of the onboard regulator. Connect STLINK GND to board GND in either setup. See the [Pico 2 W datasheet, power supply](https://pip-assets.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w/documents/RP-008304-DS-4-pico-2-w-datasheet.pdf#page=9).
+Board-specific wiring examples:
+
+- **NodeMCU / ESP8266:** OUT to `3V3`, GND to `GND`.
+- **Raspberry Pi Pico 2 W:** OUT to `VSYS`, GND to `GND`.
+
+Do not treat these pin choices as interchangeable. Disconnect other power sources for a single-source measurement; if USB or another supply is intentionally connected, record it as part of the test condition.
 
 ## Capture settings
 
-| Option | Why / default |
+| Option | Default / purpose |
 | --- | --- |
-| `--name` | **Required.** Identifies the configuration and names its results directory; date/time are appended. |
-| `--notes` | Optional. Records board, firmware and measurement conditions; defaults to an empty description. |
-| `--repeats` | 10 independent captures |
-| `--seconds` | 100 seconds per capture |
-| `--hz` | 1000 samples/second |
-| `--trigger-delay-ms` | 0 ms; STLINK acquisition delay after target power-on (1 ms resolution, maximum 16383 ms) |
-| `--voltage` | 3.3 V |
-| `--warmup-seconds` | 180 seconds with OUT enabled before the series; `0` skips the delay |
-| `--off-seconds` | 1 second with target power off before acquisition |
-| `--controller` | Optional Python script running during each capture; [example and interface](../src/controllers/README.md) |
+| `--name` | Required session label; date and time are appended to the result directory. |
+| `--notes` | Optional description of DUT, firmware and wiring conditions. |
+| `--repeats` | 10 independent captures. |
+| `--seconds` | 100 seconds per capture. |
+| `--hz` | 1000 samples per second. |
+| `--trigger-delay-ms` | 0 ms; delay between target power-on and acquisition. |
+| `--voltage` | 3.3 V; used for energy estimation and STLINK output configuration. |
+| `--warmup-seconds` | 180 seconds with OUT enabled before the series; `0` skips the wait. |
+| `--off-seconds` | 1 second with OUT off before each repeat. |
+| `--controller` | Optional Python process run alongside a capture; see the [controller interface](../src/controllers/README.md). |
 
-Change `--name` and `--notes` to match the flashed sketch. Keep voltage and sampling frequency identical across comparisons.
+Keep voltage, sampling frequency, trigger delay, wiring and analysis range consistent across sessions being compared. Record any intentional differences in notes.
 
+## Warm-up and calibration
 
-Optional actions during acquisition: [measurement controllers](../src/controllers/README.md), shared by CLI, desktop GUI and HIL. Sequential upload and board selection: [HIL runner documentation](../src/hil/README.md).
+The CLI warms the meter with OUT enabled, then performs calibration before each repeat. During warm-up the DUT is powered and runs its loaded firmware, but samples are not recorded. The configured trigger delay applies after target power-on when acquisition starts; use `0` when capturing the earliest available startup samples.
 
-## Warm-up, calibration, and temperature
+ST recommends leaving OUT enabled for several minutes before measurement to reduce meter-heating effects and automatic recalibration. The project's 180-second default is configurable; it is a procedure choice, not a manufacturer guarantee of thermal stability. See [ST UM3291, section 2.3, tables 26–27](https://www.st.com/resource/en/user_manual/um3291-getting-started-with-stlinkv3pwr-firmware-stmicroelectronics.pdf#page=11).
 
-**180 s warm-up → calibration with OUT enabled → target power-off → capture after the configured trigger delay.** Meter temperature is recorded before calibration, before capture, and after capture. Set trigger delay to 0 ms to include startup peaks from the earliest acquisition point.
+For each repeat, the script reads meter temperature, enables OUT for calibration preparation, requests calibration, checks the response and status, records fresh temperature, switches OUT off for `--off-seconds`, and starts acquisition. It records temperature again after capture. These are meter temperatures, not DUT temperatures.
 
+On the tested STLINK firmware V4.J7.B3.P6, requesting calibration with OUT off returned `error calib`; this is an observed device-specific behavior. Calibration or stream resynchronization during acquisition invalidates the repeat because missing samples are not reconstructed. Raw data and metadata are retained for diagnosis.
 
-ST recommends leaving **OUT enabled for several minutes before measurement** to limit the effects of meter heating and automatic calibration. The firmware automatically calibrates after a change in the OUT voltage setting or a temperature shift greater than 5°C since the previous calibration. See [ST UM3291, section 2.3, tables 26–27](https://www.st.com/resource/en/user_manual/um3291-getting-started-with-stlinkv3pwr-firmware-stmicroelectronics.pdf#page=11).
+## Reproducible comparisons
 
-The script uses **180 seconds** as a configurable starting point, not a manufacturer-specified stabilization time or a guarantee of thermal stability. Manual calibration before every repeat is this project's measurement procedure; ST does not require that cadence.
-
-Once before each series:
-
-1. Configure the target voltage and read fresh meter temperature.
-2. Enable OUT for `--warmup-seconds` (default: 180). NodeMCU runs its flashed firmware during this phase; measurement samples are not recorded.
-3. Turn OUT off and read temperature again. Save both readings in `warmup.json`.
-
-Before each repeat:
-
-1. Read meter temperature, enable OUT (AUX stays off), and wait one second. The target runs during calibration preparation.
-2. Send `calib` with OUT enabled, allowing up to 30 seconds for acknowledgement. On tested firmware V4.J7.B3.P6, requesting calibration with OUT off returns `error calib`.
-3. Drain trailing firmware messages for one second, check `status`, and read fresh temperature using `temp degc refresh`.
-4. Turn OUT off and wait `--off-seconds` (default: 1), then start acquisition with automatic OUT power-on and the configured `--trigger-delay-ms` (default: 0).
-5. Capture the requested samples, stop acquisition, and read fresh temperature again.
-
-Only the target's OUT supply is switched off; the STLINK remains powered over USB. The recorded window starts after the configured trigger delay. A nonzero delay excludes that initial interval from saved samples; use 0 ms when startup transients must be captured from the earliest acquisition point. The target must not receive power from its own USB connection or another source.
-
-Each repeat's `metadata.json` stores `temperature_before_calibration_C`, `temperature_before_C`, `temperature_after_C`, and the calibration acknowledgement/status. These are **meter temperatures**, not target temperatures. An acknowledgement and an `ok` status are the readiness checks used by the script; they do not independently prove thermal stability.
-
-Override warm-up with `--warmup-seconds 300`, for example. Use `--warmup-seconds 0` to skip the delay when the setup is already warm; calibration and temperature recording still run.
-
-Warm-up and manual calibration do not disable automatic calibration. Calibration/resynchronization inside the captured window still invalidates the repeat because this script does not reconstruct missing samples. Raw data remain available. Verify the sequence on physical hardware with a short capture before a full series.
+Use the same DUT and firmware when evaluating the measurement path. For comparisons between different firmware, keep the electrical setup and capture settings fixed, and state what changed. Analyze matching time ranges and include only valid repeats; inspect invalid-run metadata before drawing conclusions.
