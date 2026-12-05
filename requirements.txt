@@ -1,4 +1,7 @@
+# Full GUI and CLI dependency set (matches the [gui] extra in pyproject.toml).
 pyserial>=3.5,<4
 numpy>=1.24
 matplotlib>=3.7
 scipy>=1.10
+pywebview>=6
+mplcursors>=0.6,<1
