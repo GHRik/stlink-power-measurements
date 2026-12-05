@@ -8,16 +8,27 @@ class MeterPower:
     def __init__(self):
         self._device = None
         self._port = None
+        self._verified_ports = set()
 
-    def get(self, port):
+    def get(self, port, timeout=None):
         # A monitoring connection must never use Device.close(): it powers OUT off.
         temporary = self._device is None or self._port != port
         device = Device(port) if temporary else self._device
         try:
-            identity = device.command("whoami")
-            if "STLINK-V3PWR" not in identity:
-                raise RuntimeError("This is not an STLINK-V3PWR measurement port")
-            response = device.command("pwr vout get")
+            if port not in self._verified_ports:
+                identity = (
+                    device.command("whoami")
+                    if timeout is None
+                    else device.command("whoami", timeout=timeout)
+                )
+                if "STLINK-V3PWR" not in identity:
+                    raise RuntimeError("This is not an STLINK-V3PWR measurement port")
+                self._verified_ports.add(port)
+            response = (
+                device.command("pwr vout get")
+                if timeout is None
+                else device.command("pwr vout get", timeout=timeout)
+            )
             match = re.search(r"\b(on|off)\s*$", response, re.I)
             if not match:
                 raise RuntimeError(f"Unknown STLINK OUT state: {response}")
@@ -35,7 +46,11 @@ class MeterPower:
             if self._device is None:
                 self._device = Device(port)
                 self._port = port
-                identify_device(self._device)
+                if port not in self._verified_ports:
+                    identify_device(self._device)
+                    self._verified_ports.add(port)
+                else:
+                    self._device.command("status", timeout=2)
                 self._device.command("htc")
             self._device.command("pwr off")
             if enabled:

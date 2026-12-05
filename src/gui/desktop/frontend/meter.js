@@ -10,7 +10,10 @@ async function refreshMeterPower() {
   updateMeterControls();
   try {
     const result = await window.pywebview.api.read_meter_power(port);
-    if (!isRunning && select.value === port && result) displayMeterPower(result.enabled);
+    if (!isRunning && select.value === port && result?.error) {
+      displayMeterPower(null);
+      status.textContent = `STLINK readback failed: ${result.error}`;
+    } else if (!isRunning && select.value === port && result) displayMeterPower(result.enabled);
   } catch (error) {
     if (!isRunning && select.value === port) {
       displayMeterPower(null);

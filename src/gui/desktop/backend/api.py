@@ -7,7 +7,7 @@ from .hub_control import HubControl
 from .capture import CaptureProcess
 from .meter_power import MeterPower
 from .relay_control import RelayControl
-from threading import Lock
+from threading import Lock, Thread
 import sys
 import json
 import subprocess
@@ -17,7 +17,7 @@ from .hil_configuration import hil_configuration
 from .results_gallery import ResultsGallery
 from .comparison import ComparisonService
 from src.hardware.uploader import load_profiles
-from .dialogs import disconnect_hub_dialog
+from .dialogs import disconnect_hub_dialog, measurements_completed_dialog
 from .preferences import load_preferences, save_preferences
 
 
@@ -29,6 +29,9 @@ class DesktopApi:
         self._capture = CaptureProcess()
         self._meter_power = MeterPower()
         self._meter_lock = Lock()
+        self._meter_status_lock = Lock()
+        self._meter_status = {}
+        self._meter_reads_pending = set()
         self._results_gallery = ResultsGallery()
         self._comparisons = ComparisonService(webview, self._capture._directory / "results")
         self._hub_command = (settings or {}).get("hub", {}).get("cmd", "ykushcmd")
@@ -97,25 +100,55 @@ class DesktopApi:
             if self._capture.status()["running"]:
                 raise RuntimeError("A capture is already running")
             self._meter_power.close()
+            with self._meter_status_lock:
+                self._meter_status.clear()
             return self._capture.start(config)
 
     def set_meter_power(self, port, voltage, enabled):
         with self._meter_lock:
             if self._capture.status()["running"]:
                 raise RuntimeError("Manual OUT control is unavailable during capture")
-            return self._meter_power.set(port, voltage, enabled)
+            result = self._meter_power.set(port, voltage, enabled)
+        with self._meter_status_lock:
+            self._meter_status[port] = result
+        return result
 
     def read_meter_power(self, port):
-        with self._meter_lock:
-            if self._capture.status()["running"]:
-                return None  # Capture owns the port and publishes meter_power events.
-            return self._meter_power.get(port)
+        if self._capture.status()["running"]:
+            return None  # Capture owns the port and publishes meter_power events.
+        with self._meter_status_lock:
+            cached = self._meter_status.get(port)
+            if port not in self._meter_reads_pending:
+                self._meter_reads_pending.add(port)
+                Thread(
+                    target=self._refresh_meter_power,
+                    args=(port,),
+                    daemon=True,
+                    name=f"stlink-power-status-{port}",
+                ).start()
+            return dict(cached) if cached is not None else None
+
+    def _refresh_meter_power(self, port):
+        result = None
+        try:
+            with self._meter_lock:
+                if not self._capture.status()["running"]:
+                    result = self._meter_power.get(port, timeout=2)
+        except Exception as error:
+            result = {"port": port, "enabled": None, "error": str(error)}
+        finally:
+            with self._meter_status_lock:
+                if result is not None:
+                    self._meter_status[port] = result
+                self._meter_reads_pending.discard(port)
 
     def start_upload(self, board, port, sketch):
         with self._meter_lock:
             if self._capture.status()["running"]:
                 raise RuntimeError("A capture or upload is already running")
             self._meter_power.close()
+            with self._meter_status_lock:
+                self._meter_status.clear()
             return self._capture.start(
                 {},
                 command=[
@@ -135,6 +168,8 @@ class DesktopApi:
                 raise RuntimeError("A capture or upload is already running")
             configuration = hil_configuration(config, self._hub_command)
             self._meter_power.close()
+            with self._meter_status_lock:
+                self._meter_status.clear()
             result = self._capture.start(
                 {},
                 command=[
@@ -154,13 +189,7 @@ class DesktopApi:
         return self._picker._window.create_confirmation_dialog("One hub setup", message)
 
     def measurements_completed(self):
-        if os.name == "nt":
-            import winsound
-
-            winsound.MessageBeep(winsound.MB_OK)
-        self._picker._window.create_confirmation_dialog(
-            "Measurements completed", "All measurements have finished. Results are available below."
-        )
+        return measurements_completed_dialog(self._picker._window)
 
     def capture_status(self, after=0):
         result = self._capture.status(after)

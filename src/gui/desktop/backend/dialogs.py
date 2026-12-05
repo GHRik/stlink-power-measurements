@@ -79,3 +79,74 @@ def disconnect_hub_dialog(window):
 
     window.native.Invoke(Action(show))
     return accepted
+
+
+def measurements_completed_dialog(window, demo=False):
+    heading = "Demo completed" if demo else "Measurements completed"
+    explanation = (
+        "Synthetic demo results are available below."
+        if demo
+        else "All measurements have finished. Results are available below."
+    )
+    message = f"{heading}\n\n{explanation}"
+
+    if os.name != "nt":
+        previous = window.on_top
+        try:
+            window.on_top = True
+            window.restore()
+            window.show()
+            import json
+
+            window.evaluate_js(f"alert({json.dumps(message)})")
+        finally:
+            window.on_top = previous
+        return True
+
+    import ctypes
+    from ctypes import wintypes
+    import winsound
+    from System import Action
+    from System.Windows.Forms import FormWindowState
+
+    def show():
+        owner = window.native
+        previous = owner.TopMost
+        try:
+            if owner.WindowState == FormWindowState.Minimized:
+                owner.WindowState = FormWindowState.Normal
+            owner.TopMost = True
+            owner.Show()
+            owner.BringToFront()
+            owner.Activate()
+            winsound.MessageBeep(winsound.MB_OK)
+            dialog = ctypes.WinDLL("comctl32").TaskDialog
+            dialog.argtypes = [
+                wintypes.HWND,
+                wintypes.HINSTANCE,
+                wintypes.LPCWSTR,
+                wintypes.LPCWSTR,
+                wintypes.LPCWSTR,
+                wintypes.UINT,
+                ctypes.c_void_p,
+                ctypes.POINTER(ctypes.c_int),
+            ]
+            dialog.restype = ctypes.c_long
+            button = ctypes.c_int()
+            result = dialog(
+                owner.Handle.ToInt64(),
+                None,
+                "STLINK power measurements",
+                heading,
+                explanation,
+                0x0001,
+                ctypes.c_void_p(0xFFFD),
+                ctypes.byref(button),
+            )
+            if result < 0:
+                raise OSError(f"TaskDialog failed: {result}")
+        finally:
+            owner.TopMost = previous
+
+    window.native.Invoke(Action(show))
+    return True
