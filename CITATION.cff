@@ -5,7 +5,7 @@ title: "STLINK Power Measurements"
 authors:
   - family-names: "Panasiuk"
     given-names: "Damian"
-version: 0.1.0
+version: 0.1.1
 date-released: 2026-12-05
 url: "https://github.com/GHRik/stlink_experiment"
 repository-code: "https://github.com/GHRik/stlink_experiment"
