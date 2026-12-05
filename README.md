@@ -4,6 +4,7 @@
 
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24851382.svg)](https://doi.org/10.5281/zenodo.24851382)
+[![Cite NodeMCU dataset](https://img.shields.io/badge/Cite-NodeMCU%20dataset-blue)](https://doi.org/10.5281/zenodo.24862301)
 
 The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
 

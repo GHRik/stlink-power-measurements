@@ -1,5 +1,7 @@
 # Testbench validation
 
+[![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24862355.svg)](https://doi.org/10.5281/zenodo.24862355) (restricted)
+
 Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Reference) with the relay-based HIL path. Each investigation follows the same format: question, test, conclusion, and action.
 
 ## Summary
