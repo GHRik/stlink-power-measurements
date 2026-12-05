@@ -21,9 +21,9 @@ async function loadResultPreview(image) {
   let lastError = 'image could not be decoded';
   for (const path of paths) {
     try {
-      const source = typeof window.pywebview.api.result_preview_url === 'function'
+      const source = image.dataset.previewUrl || (typeof window.pywebview.api.result_preview_url === 'function'
         ? await window.pywebview.api.result_preview_url(path)
-        : await window.pywebview.api.result_preview(path);
+        : await window.pywebview.api.result_preview(path));
       const loaded = await new Promise(resolve => {
         image.onload = () => resolve(true);
         image.onerror = () => resolve(false);
@@ -70,7 +70,7 @@ const resultsPreviewObserver = new IntersectionObserver(entries => {
 }, {rootMargin: '400px'});
 
 function resultCardVersion(session) {
-  return JSON.stringify([session.modified, session.plots.map(plot => [plot.preview, plot.path])]);
+  return JSON.stringify([session.modified, session.plots.map(plot => [plot.preview, plot.preview_url, plot.path])]);
 }
 
 function createResultCard(session, expanded = false) {
@@ -98,6 +98,7 @@ function createResultCard(session, expanded = false) {
     const image = document.createElement('img');
     image.dataset.path = plot.preview;
     image.dataset.fallbackPath = plot.path;
+    image.dataset.previewUrl = plot.preview_url || '';
     image.alt = `${session.name}: ${plot.label}`;
     image.hidden = true;
     const frame = document.createElement('span');
@@ -209,6 +210,7 @@ async function refreshResults() {
         const image = document.createElement('img');
         image.dataset.path = plot.preview;
         image.dataset.fallbackPath = plot.path;
+        image.dataset.previewUrl = plot.preview_url || '';
         image.alt = `${session.name}: ${plot.label}`;
         image.hidden = true;
         const frame = document.createElement('span');

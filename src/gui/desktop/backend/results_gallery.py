@@ -63,6 +63,7 @@ class ResultsGallery:
                 dict(
                     label=label,
                     preview=preview.relative_to(self._root).as_posix(),
+                    preview_url=self.result_preview_url(preview.relative_to(self._root).as_posix()),
                     path=full.relative_to(self._root).as_posix(),
                 )
             )
