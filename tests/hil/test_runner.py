@@ -24,7 +24,6 @@ class FakeHardware:
     def relay(self, channel, enabled):
         if enabled:
             assert not any(self.relays.values())
-            assert not any(self.ports.values())
         self.relays[channel] = enabled
         self.events.append(("relay", channel, enabled))
 
@@ -41,13 +40,13 @@ class FakeHardware:
 
     def flash(self, board):
         assert not any(self.relays.values())
-        assert sum(self.ports.values()) == 1
+        assert self.ports[board["ykush_usb_port"]]
         self.events.append(("flash", board["name"]))
         if self.fail == "flash":
             raise RuntimeError("upload failure")
 
     def measure(self, board):
-        assert not any(self.ports.values())
+        assert not self.ports[board["ykush_usb_port"]]
         assert sum(self.relays.values()) == 1
         assert self.relays[board["relay"]]
         self.events.append(("measure", board["name"]))
@@ -55,7 +54,6 @@ class FakeHardware:
             raise KeyboardInterrupt
 
     def disconnect_hub(self):
-        assert not any(self.ports.values())
         assert not any(self.relays.values())
         self.events.append(("disconnect_hub",))
 
@@ -201,7 +199,11 @@ finally:
                 self.assertLess(confirmation, min(measurements))
                 self.assertFalse(any(e[0] == "usb" for e in hardware.events[confirmation + 1 :]))
                 self.assertFalse(any(hardware.relays.values()))
-                self.assertFalse(any(hardware.ports.values()))
+                mapped_ports = {board["ykush_usb_port"] for board in config["connected_boards"]}
+                self.assertEqual(
+                    hardware.ports,
+                    {port: port not in mapped_ports for port in hardware.ports},
+                )
 
     def test_upload_error_and_interrupt_disconnect_everything(self):
         for failure, error in (("flash", RuntimeError), ("measure", KeyboardInterrupt)):
@@ -210,7 +212,10 @@ finally:
                 with self.assertRaises(error):
                     run.sequence(self.config(), hardware)
                 self.assertFalse(any(hardware.relays.values()))
-                self.assertFalse(any(hardware.ports.values()))
+                self.assertEqual(
+                    hardware.ports,
+                    {port: failure == "flash" for port in hardware.ports},
+                )
                 self.assertEqual(hardware.events[-1], ("close",))
                 if failure == "flash":
                     self.assertFalse(any(e[0] == "measure" for e in hardware.events))
@@ -323,7 +328,7 @@ finally:
                 for board in config["connected_boards"][:2]:
                     hardware.flash(board)
             self.assertEqual(
-                [call.args[0][5] for call in command.call_args_list],
+                [call.args[0][6] for call in command.call_args_list],
                 [
                     str(Path(folder) / "first/first.ino"),
                     str(Path(folder) / "second/second.ino"),
@@ -339,7 +344,7 @@ finally:
                 for board in config["connected_boards"][:2]:
                     hardware.flash(board)
             self.assertEqual(
-                [call.args[0][3] for call in command.call_args_list],
+                [call.args[0][4] for call in command.call_args_list],
                 ["nodemcu", "second_profile"],
             )
 

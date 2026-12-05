@@ -8,7 +8,7 @@
     "cmd": "C:\\Program Files (x86)\\YEPKIT LDA\\ykushcmd\\ykushcmd.exe",
     // Hub serial number from ykushcmd -l; sent as -s SERIAL.
     "serial": "REPLACE_WITH_YKUSH_SERIAL",
-    // Physical USB port numbers (1-based); all are disabled at startup/cleanup.
+    // Physical USB port numbers (1-based); enabled at startup, then disabled per DUT after upload.
     "ports": [1, 2, 3]
   },
 
