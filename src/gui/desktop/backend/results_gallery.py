@@ -132,7 +132,8 @@ class ResultsGallery:
                         preview = BytesIO()
                         image.save(preview, format="PNG", optimize=True)
                         content = preview.getvalue()
-            except ImportError:
+            except (ImportError, OSError, ValueError):
+                # Keep the original bytes when Pillow is unavailable or the PNG is invalid.
                 pass
 
         result = f"data:{mime};base64," + base64.b64encode(content).decode("ascii")
