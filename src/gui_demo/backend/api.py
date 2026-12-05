@@ -9,8 +9,8 @@ from tempfile import TemporaryDirectory
 from threading import Event, RLock, Thread
 from urllib.parse import unquote
 
-from src.gui.standalone.backend.comparison import ComparisonService
-from src.gui.standalone.backend.results_gallery import ResultsGallery
+from src.gui.desktop.backend.comparison import ComparisonService
+from src.gui.desktop.backend.results_gallery import ResultsGallery
 from src.stlink.storage import write_csv
 
 
@@ -56,7 +56,7 @@ class DemoApi:
         return ["nodemcu", "raspberrypico2W"]
 
     def edit_board_profiles(self):
-        return "src/gui/hil/board_profiles.json"
+        return "src/hil/board_profiles.json"
 
     def pick_file(self, kind):
         return None

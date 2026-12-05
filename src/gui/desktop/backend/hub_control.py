@@ -2,8 +2,8 @@
 
 from threading import Lock
 
-from src.gui.hil.backend.hubs import create_hub
-from .hub_discovery import resolve_command
+from src.hardware.hubs import create_hub
+from src.hardware.hub_discovery import resolve_command
 
 
 class HubControl:

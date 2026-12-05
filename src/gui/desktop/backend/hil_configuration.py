@@ -1,6 +1,6 @@
 """Translate GUI fields into the existing HIL configuration format."""
 
-from .hub_discovery import resolve_command
+from src.hardware.hub_discovery import resolve_command
 from datetime import datetime
 from pathlib import PureWindowsPath
 import re

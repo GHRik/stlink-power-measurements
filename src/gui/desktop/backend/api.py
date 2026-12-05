@@ -2,21 +2,21 @@
 
 from .file_picker import FilePicker
 from .serial_ports import available_ports
-from src.gui.hil.backend.hub_discovery import available_hubs
-from src.gui.hil.backend.hub_control import HubControl
+from src.hardware.hub_discovery import available_hubs
+from .hub_control import HubControl
 from .capture import CaptureProcess
 from .meter_power import MeterPower
-from src.gui.hil.backend.relay_control import RelayControl
+from .relay_control import RelayControl
 from threading import Lock
 import sys
 import json
 import subprocess
 import os
 from pathlib import Path
-from src.gui.hil.backend.hil import hil_configuration
+from .hil_configuration import hil_configuration
 from .results_gallery import ResultsGallery
 from .comparison import ComparisonService
-from src.gui.hil.backend.upload import load_profiles
+from src.hardware.uploader import load_profiles
 from .dialogs import disconnect_hub_dialog
 from .preferences import load_preferences, save_preferences
 
@@ -46,7 +46,7 @@ class DesktopApi:
         return self._picker.pick_file(kind)
 
     def edit_board_profiles(self):
-        path = Path(__file__).resolve().parents[2] / "hil/board_profiles.json"
+        path = Path(__file__).resolve().parents[3] / "hil/board_profiles.json"
         if os.name == "nt":
             subprocess.Popen(["notepad.exe", str(path)])
         else:
@@ -122,7 +122,7 @@ class DesktopApi:
                     sys.executable,
                     "-u",
                     "-m",
-                    "src.gui.hil.backend.upload",
+                    "src.cli.arduino_upload",
                     board,
                     port,
                     sketch,
@@ -141,7 +141,7 @@ class DesktopApi:
                     sys.executable,
                     "-u",
                     "-m",
-                    "src.gui.hil.backend.hil_worker",
+                    "src.gui.desktop.backend.hil_worker",
                     json.dumps(configuration),
                     *(["--out", config["out"]] if config.get("out") else []),
                 ],

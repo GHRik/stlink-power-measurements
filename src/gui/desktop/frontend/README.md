@@ -49,7 +49,7 @@ Disable all physical relay channels (four for Numato, two for LCUS-2), then disa
 
 ### HIL Run
 
-Generate a configuration from the GUI and launch the existing [HIL runner](../../hil/run.py). Each `connected_boards` entry uses the selected profile, sketch, upload COM, physical Hub 2 socket and relay channel. Names follow `<test_name>_<board_profile>-relayN`, with one-based physical channel N. Description becomes measurement notes; the optional controller is passed to capture.
+Generate a configuration from the GUI and launch the [HIL CLI](../../../cli/README.md). Each `connected_boards` entry uses the selected profile, sketch, upload COM, physical Hub 2 socket and relay channel. Names follow `<test_name>_<board_profile>-relayN`, with one-based physical channel N. Description becomes measurement notes; the optional controller is passed to capture.
 
 The runner manages the DUT hub (Hub 2), relays, uploads and measurements. Hub 1 remains under manual control and must keep the STLINK, relay controller and Hub 2 connected. Logs appear in the GUI; the runner saves its configuration and results under `results/automation_...`. STOP delegates interruption and cleanup to `run.py`.
 
@@ -99,7 +99,7 @@ In **One hub** and **HIL**, a **Sketch queue** sits beside each DUT. **Add sketc
 
 Current entries glow and completed entries dim. The large timer shows programmed time remaining in the current step; the smaller line shows current/total steps and total remaining programmed time. Estimates cover warm-up and acquisition. **STOP** stops the queue and waits for the existing runner cleanup; errors abort subsequent steps. HIL runs unattended. One hub retains the STLINK disconnect/reconnect confirmation dialogs for each upload. Results and configuration snapshots are grouped under `results/queue_<timestamp>/step_XXX/`. Browser/demo mode uses an accelerated 60× simulation and never controls hardware. Ordinary **Run** still uses the single Arduino sketch.
 
-Each DUT also has a board profile selector. The prototype lists the currently configured profile, `nodemcu`. **Add profile** opens [board_profiles.json](../../hil/board_profiles.json) in a new browser tab; edit the file in your editor. The static selector does not automatically reload profiles from JSON.
+Each DUT also has a board profile selector. The prototype lists the currently configured profile, `nodemcu`. **Add profile** opens [board_profiles.json](../../../hil/board_profiles.json) in a new browser tab; edit the file in your editor. The static selector does not automatically reload profiles from JSON.
 
 Select **Relay channels** (1–3) in **Relay contacts** to show the matching number of relay contacts, DUT cards and wiring branches. Only visible devices participate in port validation; selections are retained when a DUT is hidden.
 

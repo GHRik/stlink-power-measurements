@@ -1,23 +1,22 @@
-# Desktop GUI and HIL
+﻿# GUI architecture
 
-The GUI frontend and its Python bridge are in `standalone/`. Hardware-in-the-loop sequencing and device adapters are in `hil/`.
+The desktop application combines shared frontend layouts with a Python bridge. The demo uses the same frontend and a simulated backend.
 
-| Area | Contents |
-| --- | --- |
-| [Standalone GUI](standalone/frontend/README.md) | Desktop interface, browser demo, wiring layouts, live plots and results comparison |
-| [HIL runner](hil/README.md) | Board profiles, upload configuration, relays, USB hubs and automated capture |
-| [Measurement controllers](../controllers/README.md) | Optional scripts shared by Standalone, HIL and the CLI |
-| [GUI demo](../gui_demo/README.md) | Synthetic backend shared by all GUI layouts |
-| `standalone/backend/` | Desktop app lifecycle, UI bridge, capture, results gallery and comparison window |
-| `hil/backend/` | Hub, relay and upload adapters shared by the GUI and HIL runner |
+| Area | Responsibility | Documentation |
+| --- | --- | --- |
+| `desktop/` | Desktop window, frontend, bridge, capture and result comparison | [Frontend guide](desktop/frontend/README.md) |
+| `../hil/` | HIL configuration and measurement sequence | [HIL guide](../hil/README.md) |
+| `../hardware/` | Reusable hub, relay and Arduino upload drivers | Source modules |
+| `../gui_demo/` | Simulated backend for `stlink-gui --demo` | [Demo guide](../gui_demo/README.md) |
+| `../controllers/` | Optional scripts run during capture | [Controller guide](../controllers/README.md) |
 
 ## Commands
 
 ```powershell
 stlink-gui
 stlink-gui --demo
-stlink-hil --config src/gui/hil/config.local.jsonc
+stlink-hil --config src/hil/config.local.jsonc
 arduino-upload nodemcu COM22 path/to/sketch.ino
 ```
 
-The GUI uses the shared measurement and analysis modules in [`../stlink/`](../stlink/). The CLI entry point is in [`../cli/`](../cli/).
+All CLI entry points are documented in [src/cli](../cli/README.md). GUI code calls those command interfaces for capture, upload and HIL execution.

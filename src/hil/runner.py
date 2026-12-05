@@ -14,12 +14,12 @@ import sys
 import time
 import uuid
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.gui.hil.backend.relays import create_relay
-from src.gui.hil.backend.hubs import create_hub
+from src.hardware.relays import create_relay
+from src.hardware.hubs import create_hub
 from src.stlink.events import emit, check_stop
 from src.stlink.options import DEFAULT_OFF_SECONDS
 
@@ -105,13 +105,13 @@ def load_config(path):
             raise ValueError("Board ykush_usb_port is not in hub.ports")
         if type(board["relay"]) is not int or not 0 <= board["relay"] < count:
             raise ValueError("Board relay must be a zero-based controller channel")
-    from src.gui.hil.backend.upload import load_profiles
+    from src.hardware.uploader import load_profiles
 
     profiles = load_profiles()
     for board in boards:
         if board.get("upload_profile") not in profiles:
             raise ValueError(
-                f"Board {board['name']}: upload_profile must match a profile in src/gui/hil/board_profiles.json"
+                f"Board {board['name']}: upload_profile must match a profile in src/hil/board_profiles.json"
             )
     for field in ("step_delay_s", "port_timeout_s", "flash_timeout_s"):
         if not math.isfinite(config[field]) or config[field] <= 0:
@@ -181,7 +181,7 @@ def run_command(command, timeout, log=None, cwd=None):
                     if command[0] == sys.executable:
                         check_stop()
                 except KeyboardInterrupt:
-                    if "src.gui.standalone.backend.capture_worker" not in command:
+                    if "src.gui.desktop.backend.capture_worker" not in command:
                         raise
                     # Let the measurement subprocess power OUT off before relay cleanup.
                     stopping_since = stopping_since or time.monotonic()
@@ -269,7 +269,7 @@ class Hardware:
                     sys.executable,
                     "-u",
                     "-m",
-                    "src.gui.hil.backend.upload",
+                    "src.cli.arduino_upload",
                     board["upload_profile"],
                     board["com"],
                     board["sketch"],
@@ -285,7 +285,7 @@ class Hardware:
     def measure(self, board):
         self.event("measure", board=board["name"])
         module = (
-            "src.gui.standalone.backend.capture_worker"
+            "src.gui.desktop.backend.capture_worker"
             if os.environ.get("STLINK_GUI_STOP_FILE")
             else "src.cli.stlink_measure"
         )
@@ -444,20 +444,14 @@ class DryRun(Hardware):
         )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", required=True)
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Print sequence without hardware access or uploads"
-    )
-    parser.add_argument("--out", default=str(ROOT / "results"))
-    args = parser.parse_args()
-    config = load_config(args.config)
-    if args.dry_run:
+def run(config_path, *, dry_run=False, out=None):
+    """Run one HIL sequence from its config file."""
+    config = load_config(config_path)
+    if dry_run:
         sequence(config, DryRun(config, None))
-        return
+        return 0
     if config["arduino_cli"] == "arduino-cli":
-        from src.gui.hil.backend.upload import default_arduino_cli
+        from src.hardware.uploader import default_arduino_cli
 
         config["arduino_cli"] = default_arduino_cli()
     for key, executable in (
@@ -468,26 +462,10 @@ def main():
             raise ValueError(f"{key}: executable not found: {executable}")
     if "REPLACE" in config["hub"]["serial"]:
         raise ValueError("Set the actual YKUSH serial number in the configuration")
-    directory = Path(args.out).resolve() / (
-        "automation_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    )
+    output_root = Path(out).resolve() if out else ROOT / "results"
+    directory = output_root / ("automation_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
     directory.mkdir(parents=True)
     (directory / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
     print(f"Logs and measurements: {directory}", flush=True)
     sequence(config, Hardware(config, directory))
-
-
-def cli():
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("Interrupted; cleanup attempted.", file=sys.stderr)
-        return 130
-    except Exception as error:
-        print(f"ERROR: {error}", file=sys.stderr)
-        return 1
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(cli())

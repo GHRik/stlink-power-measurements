@@ -18,7 +18,7 @@ def resolve_command(command):
                     break
     if executable is None:
         raise FileNotFoundError(
-            "ykushcmd not found. Set hub.cmd in src/gui/standalone/backend/config.json."
+            "ykushcmd not found. Set hub.cmd in src/gui/desktop/backend/config.json."
         )
     return executable
 

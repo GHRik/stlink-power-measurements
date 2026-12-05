@@ -16,17 +16,17 @@ dev = ["pre-commit>=4,<5", "ruff==0.17.6"]
 
 [project.scripts]
 stlink-measure = "src.cli.stlink_measure:main"
-stlink-hil = "src.gui.hil.run:cli"
-arduino-upload = "src.gui.hil.backend.upload:main"
-stlink-gui = "src.gui.standalone.backend.launcher:main"
+stlink-hil = "src.cli.stlink_hil:cli"
+arduino-upload = "src.cli.arduino_upload:main"
+stlink-gui = "src.gui.desktop.backend.launcher:main"
 
 [tool.setuptools.packages.find]
 include = ["src", "src.*"]
 
 [tool.setuptools.package-data]
-"src.gui.hil" = ["board_profiles.json", "config.example.jsonc", "config.lcus2.json", "example/*.ino"]
-"src.gui.standalone.frontend" = ["*.html", "*.js", "*.css", "assets/*.ico", "assets/*.png", "assets/*.svg"]
-"src.gui.standalone.backend" = ["config.json"]
+"src.hil" = ["board_profiles.json", "config.example.jsonc", "config.lcus2.json"]
+"src.gui.desktop.frontend" = ["*.html", "*.js", "*.css", "assets/*.ico", "assets/*.png", "assets/*.svg"]
+"src.gui.desktop.backend" = ["config.json"]
 "src.gui_demo" = ["README.md"]
 "src.gui_demo.frontend" = ["*.js"]
 

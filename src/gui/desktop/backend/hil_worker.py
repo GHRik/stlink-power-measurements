@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from src.gui.hil.run import cli
+from src.cli.stlink_hil import cli
 
 
 def main():

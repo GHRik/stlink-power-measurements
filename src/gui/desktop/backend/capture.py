@@ -16,7 +16,7 @@ def capture_command(config):
         sys.executable,
         "-u",
         "-m",
-        "src.gui.standalone.backend.capture_worker",
+        "src.gui.desktop.backend.capture_worker",
         "capture",
         "--port",
         config["port"],

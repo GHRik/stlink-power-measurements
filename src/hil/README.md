@@ -1,6 +1,6 @@
 # Sequential upload and measurement
 
-[![HIL power measurement testbench: STLINK-V3PWR, Numato relay module, YKUSH3 USB hub and DUTs 1–3](../../../docs/images/testbench_annotated_landscape_eng.png)](../../../docs/images/testbench_annotated_landscape_eng.png)
+[![HIL power measurement testbench: STLINK-V3PWR, Numato relay module, YKUSH3 USB hub and DUTs 1–3](../../docs/images/testbench_annotated_landscape_eng.png)](../../docs/images/testbench_annotated_landscape_eng.png)
 
 ```mermaid
 flowchart LR
@@ -56,7 +56,7 @@ Three settings need distinguishing:
 
 Each board defines its own `upload_profile` and maps `ykush_usb_port` (**1–3**) to an upload `com` and a physical `relay` channel (**zero-based**). Names, USB ports, board COM ports and relay assignments must be unique. Example: three boards use relays 0, 1, 2 while relay 3 remains unused. Replace example COM ports with actual values; the script cannot infer the physical mapping.
 
-The `nodemcu` profile in [board_profiles.json](board_profiles.json) selects NodeMCU 1.0, 80 MHz, full flash erase and 115200 baud upload. Add profiles to this JSON file; the HIL configuration only selects a profile. Profiles are resolved from the package location, independently of the working directory. The shared uploader is [backend/upload.py](backend/upload.py). Install **ESP8266 Core 3.1.2** in Arduino CLI before running; the script does not install packages. `ESP.deepSleep(0)` sleeps indefinitely until reset or a power cycle; no periodic wakeup is configured.
+The `nodemcu` profile in [board_profiles.json](board_profiles.json) selects NodeMCU 1.0, 80 MHz, full flash erase and 115200 baud upload. Add profiles to this JSON file; the HIL configuration only selects a profile. Profiles are resolved from the package location, independently of the working directory. The shared uploader is [../hardware/uploader.py](../hardware/uploader.py). Install **ESP8266 Core 3.1.2** in Arduino CLI before running; the script does not install packages. `ESP.deepSleep(0)` sleeps indefinitely until reset or a power cycle; no periodic wakeup is configured.
 
 ### Find board profiles
 
@@ -87,15 +87,15 @@ From the repository root:
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e .
 .\.venv\Scripts\Activate.ps1
-stlink-hil --config src/gui/hil/config.local.jsonc --dry-run
-stlink-hil --config src/gui/hil/config.local.jsonc
+stlink-hil --config src/hil/config.local.jsonc --dry-run
+stlink-hil --config src/hil/config.local.jsonc
 ```
 
 Sequence (2 s delay after each switching/upload/measurement step):
 
 1. Switch off **every relay channel**. Numato verifies readback; LCUS-2 accepts successful write and flush as completion.
 2. Switch on all configured YKUSH ports, verifying states with `-g` through the selected hub driver.
-3. For each board: wait for its upload COM → compile/upload using `upload.py` → switch that board's USB port off.
+3. For each board: wait for its upload COM → compile/upload using the `arduino-upload` CLI → switch that board's USB port off.
 4. For each board: relay on → run STLINK capture → relay off.
 5. On completion, failure or Ctrl+C: attempt to switch off all configured relays. USB ports keep their last state: successfully uploaded DUTs are off; ports without a completed upload remain on.
 
@@ -105,7 +105,7 @@ The selected relay stays on throughout the existing STLINK procedure, including 
 
 Results: `results/automation_<timestamp>/` contains the configuration snapshot, `events.jsonl`, per-board upload/measurement logs, and standard STLINK sessions under `measurements/`. `--out` changes the parent directory. Arduino/upload failures stop the batch; external processes have timeouts and their process trees are terminated before cleanup.
 
-## Standalone upload
+## Arduino upload
 
 ```powershell
 arduino-upload nodemcu COM22 firmware/nodemcu_led_cycles/00_no_code.ino
@@ -131,7 +131,7 @@ For Numato, use `"driver": "numato"`, the actual channel count and `"channel_dig
 
 LCUS-2 uses 9600 baud and four-byte binary commands. A complete serial write followed by flush counts as completion; no state query is sent. The event log records the requested state, channel and command bytes with `confirmation: write_and_flush`. Numato uses 19200 baud, ASCII commands and state readback.
 
-Both implementations inherit [Relay](backend/relays.py), exposing `open()`, `set(channel, enabled)` and `close()`. Adding another model requires a driver and a factory entry; the measurement sequence stays unchanged.
+Both implementations inherit [Relay](../hardware/relays.py), exposing `open()`, `set(channel, enabled)` and `close()`. Adding another model requires a driver and a factory entry; the measurement sequence stays unchanged.
 
 ## Protocol references
 
@@ -164,6 +164,6 @@ For YKUSH3, configure:
 }
 ```
 
-`Ykush3` selects the `ykush3` CLI subcommand automatically; no `model_argument` is needed. Both hub drivers inherit [Hub](backend/hubs.py) with `open()`, `set(port, enabled)` and `close()`. Each switch is followed by a CLI state query; a command error or state mismatch aborts the batch. Port numbers remain 1-based. Existing `ykush` configuration sections are still accepted.
+`Ykush3` selects the `ykush3` CLI subcommand automatically; no `model_argument` is needed. Both hub drivers inherit [Hub](../hardware/hubs.py) with `open()`, `set(port, enabled)` and `close()`. Each switch is followed by a CLI state query; a command error or state mismatch aborts the batch. Port numbers remain 1-based. Existing `ykush` configuration sections are still accepted.
 
 [Official YKUSH3 Windows commands](https://www.yepkit.com/learn/setup-guide-ykush3_windows).

@@ -322,7 +322,7 @@ def run_comparison(
     command = [
         sys.executable,
         "-m",
-        "src.gui.standalone.backend.comparison",
+        "src.gui.desktop.backend.comparison",
         "--root",
         str(root),
         "--out",
@@ -449,7 +449,7 @@ class ComparisonService:
                     [
                         sys.executable,
                         "-m",
-                        "src.gui.standalone.backend.comparison_window",
+                        "src.gui.desktop.backend.comparison_window",
                         directory.name,
                     ],
                     cwd=Path(__file__).resolve().parents[4],

@@ -1,6 +1,5 @@
 """Compile and upload a local Arduino sketch using a named board profile."""
 
-import argparse
 import json
 import os
 from pathlib import Path
@@ -35,7 +34,7 @@ def default_arduino_cli():
 
 
 def load_profiles():
-    path = Path(__file__).resolve().parents[1] / "board_profiles.json"
+    path = Path(__file__).resolve().parents[1] / "hil" / "board_profiles.json"
     return {
         name: fqbn
         for name, fqbn in json.loads(path.read_text(encoding="utf-8-sig")).items()
@@ -69,49 +68,38 @@ def run_cli(command):
     return code
 
 
-def main(argv=None):
+def upload(board, port, sketch, cli=None):
     profiles = load_profiles()
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("board", choices=profiles, help="Board configuration profile")
-    parser.add_argument("port", help="Board upload port, e.g. COM22 (not STLINK)")
-    parser.add_argument("sketch", help="Local .ino file or sketch directory")
-    parser.add_argument(
-        "--cli",
-        default=default_arduino_cli(),
-        help="Arduino CLI executable; default: ARDUINO_CLI, PATH or Arduino IDE bundle",
-    )
-    args = parser.parse_args(argv)
+    if board not in profiles:
+        raise ValueError(f"Unknown board profile: {board!r}")
+    cli = cli or default_arduino_cli()
     # Keep compilation and upload exit codes separate; inherit Arduino CLI diagnostics.
     with TemporaryDirectory(prefix="arduino_upload_") as build:
         code = run_cli(
             [
-                args.cli,
+                cli,
                 "compile",
                 "--verbose",
                 "--fqbn",
-                profiles[args.board],
+                profiles[board],
                 "--build-path",
                 build,
-                args.sketch,
+                sketch,
             ]
         )
         if code:
             return code
         return run_cli(
             [
-                args.cli,
+                cli,
                 "upload",
                 "--verbose",
                 "--fqbn",
-                profiles[args.board],
+                profiles[board],
                 "--port",
-                args.port,
+                port,
                 "--input-dir",
                 build,
-                args.sketch,
+                sketch,
             ]
         )
-
-
-if __name__ == "__main__":
-    sys.exit(main())

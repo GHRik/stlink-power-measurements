@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 import time
 
-from src.gui.hil.backend.hubs import YkushXs
-from src.gui.hil.backend.hub_discovery import available_hubs, resolve_command
+from src.hardware.hubs import YkushXs
+from src.hardware.hub_discovery import available_hubs, resolve_command
 from src.stlink.events import emit
 
 

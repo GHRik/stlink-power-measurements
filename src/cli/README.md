@@ -1,8 +1,29 @@
-# STLINK CLI
+# CLI commands
 
-Run commands from the repository root in an activated virtual environment. Install the CLI with `python -m pip install -e .` if `stlink-measure` is not available yet.
+Run commands from the repository root in an activated virtual environment. Install the CLI with `python -m pip install -e .` if the commands are not available yet.
 
-## Find the STLINK port
+## HIL batch
+
+Copy `src/hil/config.example.jsonc` to `src/hil/config.local.jsonc`, edit the device and port settings, then validate and run:
+
+```powershell
+stlink-hil --config src/hil/config.local.jsonc --dry-run
+stlink-hil --config src/hil/config.local.jsonc
+```
+
+See the [HIL guide](../hil/README.md) for the configuration fields and sequence.
+
+## Arduino upload
+
+```powershell
+arduino-upload nodemcu COM22 firmware/nodemcu_led_cycles/00_no_code.ino
+```
+
+This compiles and uploads using the selected profile from `src/hil/board_profiles.json`. See the [board profile list](../hil/board_profiles.json).
+
+## STLINK capture and analysis
+
+### Find the STLINK port
 
 ```powershell
 stlink-measure ports
@@ -10,7 +31,7 @@ stlink-measure ports
 
 Use the STLINK-V3PWR **SMU** port, not a board's debug UART.
 
-## Capture a measurement
+### Capture a measurement
 
 ```powershell
 stlink-measure capture `
@@ -34,7 +55,7 @@ To run a script alongside each acquisition, add `--controller path\to\controller
 
 Each run is saved under `results/<name>_<timestamp>/`. The command prints the exact output path when finished; use that path for analysis.
 
-## Analyze saved data
+### Analyze saved data
 
 Analysis reads saved CSVs and does not connect to the STLINK. Rebuild the reports for a session:
 
@@ -49,7 +70,7 @@ stlink-measure analyze --root results/pico2w_empty_20261205_120000_123456 `
   --from-s 5 --to-s 30
 ```
 
-## Other commands
+### Other commands
 
 Generate clearly labeled synthetic example results without hardware:
 

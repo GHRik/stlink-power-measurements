@@ -2,7 +2,7 @@
 
 from threading import Lock
 
-from src.gui.hil.backend.relays import create_relay
+from src.hardware.relays import create_relay
 
 
 class RelayControl:

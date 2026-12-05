@@ -1271,7 +1271,7 @@
   document.querySelectorAll('.add-profile').forEach(button => button.addEventListener('click', async () => {
     if (isRunning) return;
     if (!desktopReady) {
-      status.textContent = 'Open src/gui/hil/board_profiles.json in a text editor. Desktop mode opens it automatically.';
+      status.textContent = 'Open src/hil/board_profiles.json in a text editor. Desktop mode opens it automatically.';
       return;
     }
     try { await window.pywebview.api.edit_board_profiles(); }
