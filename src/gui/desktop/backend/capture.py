@@ -161,7 +161,8 @@ class CaptureProcess:
     def close(self):
         self.stop()
         if self._thread is not None:
-            self._thread.join(timeout=20)
+            # Give the worker a short window to stop acquisition and turn OUT off.
+            self._thread.join(timeout=3)
             if self._thread.is_alive():
                 process = self._process
                 if process is not None and process.poll() is None:
@@ -170,10 +171,10 @@ class CaptureProcess:
                             ["taskkill", "/PID", str(process.pid), "/T", "/F"],
                             stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL,
-                            timeout=10,
+                            timeout=5,
                         )
                     else:
                         process.kill()
-                    process.wait(timeout=10)
-                self._thread.join(timeout=5)
+                    process.wait(timeout=5)
+                self._thread.join(timeout=2)
         return not self.status()["running"]

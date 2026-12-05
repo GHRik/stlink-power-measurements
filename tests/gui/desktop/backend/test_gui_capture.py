@@ -214,7 +214,7 @@ sys.exit(capture_worker.main(measure))
             runner._stop_file = Path(directory) / "stop"
 
             def joined(timeout):
-                if timeout == 5:
+                if timeout == 2:
                     runner._running = False
 
             runner._thread.join.side_effect = joined
@@ -227,4 +227,4 @@ sys.exit(capture_worker.main(measure))
                 )
             else:
                 runner._process.kill.assert_called_once()
-            runner._process.wait.assert_called_once_with(timeout=10)
+            runner._process.wait.assert_called_once_with(timeout=5)
