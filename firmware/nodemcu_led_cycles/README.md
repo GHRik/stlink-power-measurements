@@ -1,7 +1,9 @@
 # NodeMCU measurements
 
+[![NodeMCU dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24862301.svg)](https://doi.org/10.5281/zenodo.24862301)
+
 Firmware variants and their measurement results. See the main [quick start and methodology](../../README.md) for the measurement setup. Click a plot to open the full-size image.
-Plots are stored in docs/images/. Raw captures remain local and can be archived separately.
+Plots are stored in `docs/images/`. The NodeMCU raw capture dataset is archived on [Zenodo](https://doi.org/10.5281/zenodo.24862301).
 
 
 ## 00 — No code
