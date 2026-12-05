@@ -65,6 +65,14 @@ The demo uses synthetic data and does not switch hardware. The recording below s
 
 [![GUI demo: wiring, live current, and generated reports](docs/images/gui-demo.gif)](docs/images/gui-demo.gif)
 
+### Compare measurement sessions
+
+The comparison window overlays current traces from selected sessions and shows each repeat's mean current in a second plot. Large markers and error bars summarize the session mean and sample SD across repeats. This makes it easier to compare DUTs, firmware versions, or Reference and HIL paths, and to spot both systematic offsets and repeat-to-repeat variation.
+
+Select sessions and individual repeats, adjust the analysis time range, and export the figures or selected samples for further analysis or reporting.
+
+[![Measurement comparison: overlaid current traces and per-repeat means with sample SD](docs/images/comparison-view.png)](docs/images/comparison-view.png)
+
 See the [GUI guide](src/gui/README.md).
 
 ## Repository contents
