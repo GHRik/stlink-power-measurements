@@ -107,16 +107,6 @@ Use `stlink-hil --config src/cli/configuration/config.local.jsonc` for batch mea
 
 ## Citation
 
-Record the commit used for your measurements when citing the repository.
-
-```bibtex
-@misc{panasiuk2026stlink,
-  author       = {Panasiuk, Damian},
-  title        = {{STLINK} Power Measurements},
-  year         = {2026},
-  howpublished = {GitHub repository},
-  url          = {https://github.com/GHRik/stlink_experiment}
-}
-```
+Citation metadata is available in [`CITATION.cff`](CITATION.cff).
 
 [MIT license](LICENSE.txt) · Damian Panasiuk

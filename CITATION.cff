@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it as follows."
+type: software
+title: "STLINK Power Measurements"
+authors:
+  - family-names: "Panasiuk"
+    given-names: "Damian"
+version: 0.1.0
+date-released: 2026-12-05
+url: "https://github.com/GHRik/stlink_experiment"
+repository-code: "https://github.com/GHRik/stlink_experiment"
+license: MIT
+keywords:
+  - power measurement
+  - embedded systems
+  - STLINK-V3PWR
+  - energy measurement
+  - hardware-in-the-loop
+  - Python
