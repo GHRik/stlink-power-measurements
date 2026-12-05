@@ -33,11 +33,27 @@ These examples can be adapted to compare other boards, firmware, or measurement 
 
 ## Quick start
 
-Requires Python 3.10+. From the repository root, create and activate a virtual environment, then install either the CLI alone or the GUI (which includes the CLI):
+Requires Python 3.10+. From the repository root, create a virtual environment:
 
 ```powershell
 py -m venv .venv
+```
+
+Activate it in **Command Prompt (CMD)**:
+
+```cmd
+.venv\Scripts\activate.bat
+```
+
+Or activate it in **PowerShell**:
+
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+Then install either the CLI alone or the GUI (which includes the CLI):
+
+```text
 # CLI only
 python -m pip install -e ".[cli]"
 
