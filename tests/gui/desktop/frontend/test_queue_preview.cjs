@@ -19,6 +19,7 @@ test('Queue preview skips missing sketches, updates both clocks, highlights prog
   let stop;
   fields['#stop'].addEventListener=(name,handler)=>{stop=handler;};
   const context=vm.createContext({sketchQueues:queues,sketchQueueViews:views,
+    notifyMeasurementsCompleted(){},
     document:{querySelector:id=>fields[id],createElement:ready},performance:{now:()=>0},setInterval:()=>1,clearInterval(){}});
   vm.runInContext("let isRunning=false;let currentLayout='hil';function setRunning(value){isRunning=value;}",context);
   vm.runInContext(fs.readFileSync('src/gui/desktop/frontend/queue-preview.js','utf8'),context);

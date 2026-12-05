@@ -46,9 +46,11 @@ class QueueFileTests(unittest.TestCase):
         api._capture = Mock()
         api._meter_power = Mock()
         api._capture.status.return_value = dict(running=False)
+        api._capture.start.return_value = {"running": True}
         config = gui_configuration()
         config["out"] = "results/queue_test/step_001"
-        api.start_hil(config)
+        result = api.start_hil(config)
         command = api._capture.start.call_args.kwargs["command"]
         self.assertEqual(command[3], "src.gui.desktop.backend.hil_worker")
         self.assertEqual(command[-2:], ["--out", config["out"]])
+        self.assertEqual(len(result["board_names"]), len(config["boards"]))

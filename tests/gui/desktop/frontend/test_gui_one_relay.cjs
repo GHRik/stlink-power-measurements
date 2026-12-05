@@ -29,7 +29,7 @@ function setup({driver = 'numato', failedCapture = false, stopDuringCapture = fa
     window: {pywebview: {api}}, document: {querySelector: selector => fields[selector.slice(1)]},
     relayChannelNumber: (channel,driver) => channel + (driver === "lcus2" ? 1 : 0),
     standaloneConfiguration: () => config, relaySwitches: buttons, captureInProgress: false,
-    beginRunProgress() {}, applyRunEvents() {}, finishRunProgress() {},
+    beginRunProgress() {}, applyRunEvents() {}, finishRunProgress() {}, runProgress: {boards: []},
     setRunning(value) {calls.push(['locked', value]);},
     stopButton: {}, status: {classList: {remove() {}, toggle() {}}},
     displayMeterPower() {}, updateConnectionFlows() {}, updateMeterControls() {}, updateRelayControls() {},

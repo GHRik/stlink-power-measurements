@@ -1,7 +1,7 @@
 """Desktop switching must address a selected hub and confirm CLI readback."""
 
 import unittest
-from unittest.mock import Mock, call, patch
+from unittest.mock import call, patch
 
 from src.gui.desktop.backend.hub_control import HubControl
 

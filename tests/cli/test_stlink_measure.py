@@ -230,7 +230,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(peak[1][1], min(current[:4]))
         labels = [label.get_text() for label in zoom.texts]
         self.assertTrue(any("155.000 mA" in label and "Max" in label for label in labels))
-        self.assertTrue(any("Min 0Ă˘â‚¬â€ś0.2 s" in label for label in labels))
+        self.assertTrue(any(label.startswith("Min ") and "0.2 s" in label for label in labels))
         results.plt.close(fig)
         fig, (overview, zoom) = results.plt.subplots(1, 2)
         peak = results.startup_trace(overview, zoom, times[-2:], current[-2:])

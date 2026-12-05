@@ -87,25 +87,19 @@ class DesktopAppTests(unittest.TestCase):
         )
 
     @patch("src.gui.desktop.backend.api.DesktopApi")
-    def test_demo_exposes_only_temporary_results_without_hardware(self, api):
+    def test_demo_uses_simulated_backend_and_cleans_temporary_results(self, api):
         webview = MagicMock()
         run_desktop(webview, demo=True)
         api.assert_not_called()
         demo = webview.create_window.call_args.kwargs["js_api"]
         self.assertTrue(callable(demo.compare_results))
-        self.assertFalse(
-            any(
-                hasattr(demo, name)
-                for name in (
-                    "list_ports",
-                    "start_capture",
-                    "start_upload",
-                    "set_meter_power",
-                    "set_hub_port",
-                    "set_relay",
-                )
-            )
-        )
+        self.assertTrue(callable(demo.start_capture))
+        self.assertTrue(callable(demo.start_upload))
+        self.assertTrue(callable(demo.start_hil))
+        self.assertTrue(callable(demo.set_meter_power))
+        self.assertTrue(callable(demo.set_hub_port))
+        self.assertTrue(callable(demo.set_relay))
+        self.assertTrue(demo._closed)
         self.assertFalse(demo._root.exists())
         self.assertIn("Demo", webview.create_window.call_args.args[0])
         self.assertEqual(Path(webview.start.call_args.kwargs["icon"]).name, "stlink-demo.ico")

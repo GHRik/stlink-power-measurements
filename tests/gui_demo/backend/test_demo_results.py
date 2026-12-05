@@ -1,6 +1,5 @@
 """Demo results use only disposable files and the normal comparison implementation."""
 
-from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock

@@ -11,7 +11,6 @@ from unittest.mock import Mock, patch
 
 from src.gui.desktop.backend.capture import CaptureProcess
 from src.hil.runner import Hardware
-from src.stlink.events import emit
 from src.stlink.stlink_protocol import Device
 
 

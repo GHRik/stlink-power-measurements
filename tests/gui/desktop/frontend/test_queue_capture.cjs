@@ -14,6 +14,7 @@ for(const mode of ['hil','one-hub']) for(const outcome of ['success','failure','
       return Promise.resolve();
     };
     const context=vm.createContext({sketchQueues:new Map([[cards[0],files],[cards[1],[files[0]]]]),
+      demoMode:false, notifyMeasurementsCompleted(){},
       status:{classList:{add(){}},textContent:''},stopButton:{},hubConfigured:()=>true,
       hilConfiguration:()=>({name:'test',controller:'C:/control.py',hub:{driver:'ykush3',serial:'YK123'},
         relay:{driver:'numato',port:'COM19'},boards:[{upload_profile:'nodemcu',com:'COM22',ykush_usb_port:3,relay:3},

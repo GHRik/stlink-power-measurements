@@ -9,7 +9,6 @@ from unittest.mock import Mock
 from src.gui.desktop.backend.comparison import (
     generate_comparison,
     ComparisonData,
-    export_samples,
 )
 from src.gui.desktop.backend.comparison_window import ComparisonFigure, select_repeats
 from matplotlib.figure import Figure
