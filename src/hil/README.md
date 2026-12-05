@@ -1,169 +1,47 @@
-# Sequential upload and measurement
+# HIL batch measurements
 
-[![HIL power measurement testbench: STLINK-V3PWR, Numato relay module, YKUSH3 USB hub and DUTs 1–3](../../docs/images/testbench_annotated_landscape_eng.png)](../../docs/images/testbench_annotated_landscape_eng.png)
+HIL uploads a sketch to each configured device, then measures the devices one at a time through STLINK-V3PWR. USB hubs handle firmware connections; relay channels select the DUT powered by STLINK OUT.
+
+[![HIL testbench](../../docs/images/testbench_annotated_landscape_eng.png)](../../docs/images/testbench_annotated_landscape_eng.png)
 
 ```mermaid
 flowchart LR
-    PC["PC"] -->|USB| HUB1["Hub 1"]
-    HUB1 -->|USB| STLINK["STLINK-V3PWR"]
-    HUB1 -->|USB control| RELAY["Relay controller"]
-    HUB1 -->|USB| HUB2["Hub 2 — YKUSH"]
-
-    HUB2 -.->|USB port 1: firmware upload| DUT1["Device Under Test 1"]
-    HUB2 -.->|USB port 2: firmware upload| DUT2["Device Under Test 2"]
-    HUB2 -.->|USB port 3: firmware upload| DUT3["Device Under Test 3"]
-
-    STLINK ==>|OUT + GND| CONTACTS
-
-    subgraph CONTACTS["Relay contacts"]
-        R1["Relay 1"]
-        R2["Relay 2"]
-        R3["Relay 3"]
-    end
-
-    RELAY -->|Control| CONTACTS
-
-    R1 ==>|OUT + GND| DUT1
-    R2 ==>|OUT + GND| DUT2
-    R3 ==>|OUT + GND| DUT3
+    PC[PC] --> HUB1[Hub 1]
+    HUB1 --> STLINK[STLINK-V3PWR]
+    HUB1 --> RELAY[Relay controller]
+    HUB1 --> HUB2[DUT USB hub]
+    HUB2 -.->|USB upload| D1[DUT 1]
+    HUB2 -.->|USB upload| D2[DUT 2]
+    HUB2 -.->|USB upload| D3[DUT 3]
+    STLINK ==>|OUT + GND| CONTACTS[Relay contacts]
+    RELAY --> CONTACTS
+    CONTACTS --> D1
+    CONTACTS --> D2
+    CONTACTS --> D3
 ```
 
-Dashed lines: USB firmware upload. Thick lines: measurement supply and return. Connect OUT to the DUT's supply input (NodeMCU: **3V3**; Raspberry Pi Pico 2 W: **VSYS**), and connect GND to GND. Each relay branch switches both OUT and GND, requiring two contacts per DUT. Relay labels 1–3 identify physical branches; configuration channels are zero-based. Hub 1 keeps the meter and relay controller connected while Hub 2 switches the DUT USB connections.
+Hub 1 is optional; without it, connect the STLINK, relay controller, and DUT USB hub to separate PC ports. Connect STLINK OUT to the DUT's supply input (NodeMCU: **3V3**; Pico 2 W: **VSYS**) and GND to GND. Only one DUT is connected to the measurement path at a time.
 
-Flash 1–3 ESP8266 boards through YKUSH, then measure each board through a separate relay channel (Numato or LCUS-2). The existing STLINK capture script is unchanged. USB hub and relay drivers are selected independently.
+## Configure and run
 
-## Configure
+Copy [`config.example.jsonc`](../cli/configuration/config.example.jsonc) to `src/cli/configuration/config.local.jsonc`. Edit the COM ports, hub serial, board profiles, sketches, and physical channel assignments. The example file documents each field; profiles are in [`board_profiles.json`](../cli/configuration/board_profiles.json).
 
-Configuration files are stored in [`src/cli/configuration/`](../cli/configuration/). The [`configuration/`](configuration/README.md) folder here is a shortcut to that location. Copy [config.example.jsonc](../cli/configuration/config.example.jsonc) to `src/cli/configuration/config.local.jsonc` and edit it. Each section groups one device or task; fields are described directly in the file using full-line `//` comments. Inline comments, block comments and trailing commas are not supported.
+Each `connected_boards` entry defines one DUT:
 
-| Setting | Meaning |
-| --- | --- |
-| `hub` | Driver (`ykush` or `ykush3`), executable, serial number and switched USB ports |
-| `relay_controller` | Driver (`numato` or `lcus2`), COM port, total channels; Numato also accepts `channel_digits` |
-| `stlink` | SMU COM and acquisition settings under `measurement` |
-| `upload` | Arduino CLI executable and upload timeout |
-| `timing` | Inter-step delay and board COM enumeration timeout |
-| `connected_boards` | List of 1–3 boards; list length is the connected-board count |
-| `connected_boards[].upload_profile` | Per-board profile name from [`board_profiles.json`](../cli/configuration/board_profiles.json), e.g. `nodemcu` |
-| `connected_boards[].sketch` | Per-board .ino path, relative to the config file; each board may use a different sketch |
-
-Three settings need distinguishing:
-
-- `hub.driver`: `"ykush3"` uses `ykushcmd ykush3 -s SERIAL ...`; `"ykush"` uses `ykushcmd ykush -s SERIAL ...`. For older CLI builds, only the `"ykush"` driver accepts `model_argument: ""` to omit the subcommand. State verification checks both the physical port number and ON/OFF.
-- `relay_controller.channel_digits`: number formatting only: `1` sends channel `0`, `2` sends `00`, `3` sends `000`. It is not the relay count; use `1` for the standard 4-channel USB relay module.
-- STLINK OUT uses the CLI default one-second off interval after calibration and before each repeat. This setting is not configurable in the GUI or HIL config; USB/relay switching delays remain under `timing`.
-- `stlink.measurement.trigger_delay_ms`: delay after OUT powers on and before STLINK begins collecting samples. The STLINK API uses 1 ms resolution; `0` preserves immediate acquisition.
-
-Each board defines its own `upload_profile` and maps `ykush_usb_port` (**1–3**) to an upload `com` and a physical `relay` channel (**zero-based**). Names, USB ports, board COM ports and relay assignments must be unique. Example: three boards use relays 0, 1, 2 while relay 3 remains unused. Replace example COM ports with actual values; the script cannot infer the physical mapping.
-
-The `nodemcu` profile in [board_profiles.json](../cli/configuration/board_profiles.json) selects NodeMCU 1.0, 80 MHz, full flash erase and 115200 baud upload. Add profiles to this JSON file; the HIL configuration only selects a profile. Profiles are resolved from the package location, independently of the working directory. The shared uploader is [../hardware/uploader.py](../hardware/uploader.py). Install **ESP8266 Core 3.1.2** in Arduino CLI before running; the script does not install packages. `ESP.deepSleep(0)` sleeps indefinitely until reset or a power cycle; no periodic wakeup is configured.
-
-### Find board profiles
-
-List installed core packages:
-
-```powershell
-arduino-cli core list
-```
-
-List connected boards and their COM ports:
-
-```powershell
-arduino-cli board list
-```
-
-Find the FQBN for a profile among boards supported by installed packages:
-
-```powershell
-arduino-cli board listall | Select-String "pico"
-```
-
-Use the FQBN as the value in [`board_profiles.json`](../cli/configuration/board_profiles.json); configure the COM port separately for each board.
-
-## Run
+- `sketch` and `upload_profile` select its firmware and board.
+- `com` is its upload COM port; `ykush_usb_port` is the physical hub socket (1-based).
+- `relay` is its relay channel (0-based); assign a separate channel to each DUT.
 
 From the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -e .
-.\.venv\Scripts\Activate.ps1
+python -m pip install -e .
 stlink-hil --config src/cli/configuration/config.local.jsonc --dry-run
 stlink-hil --config src/cli/configuration/config.local.jsonc
 ```
 
-Sequence (2 s delay after each switching/upload/measurement step):
+The sequence disables all relays, enables the configured USB ports, uploads each sketch, then disables that DUT's USB port. It disconnects the DUT USB hub from the PC before measurement, then enables each relay in turn and runs the normal STLINK capture. Relays are switched off during cleanup. Measurement settings are passed to `stlink-measure`; use `stlink-hil -h` for command options.
 
-1. Switch off **every relay channel**. Numato verifies readback; LCUS-2 accepts successful write and flush as completion.
-2. Switch on all configured YKUSH ports, verifying states with `-g` through the selected hub driver.
-3. For each board: wait for its upload COM → compile/upload using the `arduino-upload` CLI → switch that board's USB port off.
-4. For each board: relay on → run STLINK capture → relay off.
-5. On completion, failure or Ctrl+C: attempt to switch off all configured relays. USB ports keep their last state: successfully uploaded DUTs are off; ports without a completed upload remain on.
+**During measurement:** follow the prompt to disconnect the DUT USB hub from the PC; leave the STLINK and relay controller connected. With VBUS-only hubs, USB data lines are not switched. The HIL setup does not provide USB data-line isolation.
 
-Only one board is connected to STLINK OUT during measurement. Use **normally open** relay contacts to disconnect each board's OUT supply during USB upload. Keep the hub and relay controller available independently of the switched downstream ports. With VBUS-only YKUSH models, data lines remain connected: this script does not provide additional USB isolation.
-
-The selected relay stays on throughout the existing STLINK procedure, including warm-up, calibration and all repeats. The existing capture code power-cycles OUT before each repeat. Results include board consumption and any remaining USB-related load.
-
-Results: `results/automation_<timestamp>/` contains the configuration snapshot, `events.jsonl`, per-board upload/measurement logs, and standard STLINK sessions under `measurements/`. `--out` changes the parent directory. Arduino/upload failures stop the batch; external processes have timeouts and their process trees are terminated before cleanup.
-
-## Arduino upload
-
-```powershell
-arduino-upload nodemcu COM22 firmware/nodemcu_led_cycles/00_no_code.ino
-```
-
-This command only compiles/uploads; it does not switch USB, relays or meter power. The last argument is a local `.ino` path or sketch directory, not an HTTP URL. Pass `--cli "C:\path\to\arduino-cli.exe"` if Arduino CLI is not on PATH, or set `ARDUINO_CLI`. Compiler and uploader output is passed through unchanged with verbose logging and the original CLI exit code. Batch runs save this output in each board's upload log. No Python wrapper library is required.
-
-## Relay driver
-
-Select the device in `relay_controller`:
-
-```json
-"relay_controller": {
-  "driver": "lcus2",
-  "port": "COM22",
-  "channels": 2
-}
-```
-
-For Numato, use `"driver": "numato"`, the actual channel count and `"channel_digits": 1`. The old `numato` configuration section is still accepted.
-
-[config.lcus2.json](../cli/configuration/config.lcus2.json) is a complete single-board example. Set its actual COM ports and YKUSH serial number before running. Each board's `relay` selects **one** physical channel, numbered from zero. LCUS-2 converts 0/1 to device addresses 1/2. Channels are switched sequentially, with the configured delay after each operation.
-
-LCUS-2 uses 9600 baud and four-byte binary commands. A complete serial write followed by flush counts as completion; no state query is sent. The event log records the requested state, channel and command bytes with `confirmation: write_and_flush`. Numato uses 19200 baud, ASCII commands and state readback.
-
-Both implementations inherit [Relay](../hardware/relays.py), exposing `open()`, `set(channel, enabled)` and `close()`. Adding another model requires a driver and a factory entry; the measurement sequence stays unchanged.
-
-## Protocol references
-
-- [YKUSH Windows commands](https://www.yepkit.com/learn/hookup-guide-ykush-windows): serial selection is **`-s SERIAL`**, e.g. `ykushcmd -s SERIAL -d 1`.
-- [Current YKUSH CLI syntax](https://github.com/Yepkit/ykush/blob/master/doc/reference-manual-ykushcmd/ykushcmd-reference-ykush.html): model subcommand where required, e.g. `ykushcmd ykush -s SERIAL -d 1`.
-- [Numato 4-channel USB powered relay manual](https://productdata.numato.com/assets/downloads/usbrelay/usbpoweredrelay4/UsbPoweredRelay4UserManualV9.pdf): `relay on/off/read`, channels 0–3.
-- [Arduino CLI compile](https://docs.arduino.cc/arduino-cli/commands-reference/arduino-cli_compile): `--upload` and verbose compiler/uploader output.
-
-## Hub driver
-
-**YKUSH XS** uses `"driver": "ykushxs"` and `"ports": [1]`. It has one downstream port. The existing board mapping still uses `ykush_usb_port: 1`, but its CLI commands omit the port argument:
-
-```powershell
-ykushcmd ykushxs -l
-ykushcmd ykushxs -s SERIAL -u
-ykushcmd ykushxs -s SERIAL -d
-ykushcmd ykushxs -s SERIAL -g
-```
-
-See the [YKUSH XS setup guide](https://www.yepkit.com/learn/setup-guide-ykushxs_windows). Multiport XS configurations are rejected before any switching.
-
-For YKUSH3, configure:
-
-```json
-"hub": {
-  "driver": "ykush3",
-  "cmd": "C:\\path\\to\\ykushcmd.exe",
-  "serial": "YOUR_HUB_SERIAL",
-  "ports": [1, 2, 3]
-}
-```
-
-`Ykush3` selects the `ykush3` CLI subcommand automatically; no `model_argument` is needed. Both hub drivers inherit [Hub](../hardware/hubs.py) with `open()`, `set(port, enabled)` and `close()`. Each switch is followed by a CLI state query; a command error or state mismatch aborts the batch. Port numbers remain 1-based. Existing `ykush` configuration sections are still accepted.
-
-[Official YKUSH3 Windows commands](https://www.yepkit.com/learn/setup-guide-ykush3_windows).
+Runs are saved under `results/automation_<timestamp>/`, including configuration, logs, and per-DUT STLINK sessions. For standalone capture, upload, and analysis commands, see the [CLI guide](../cli/README.md). For controller scripts, see the [controller guide](../controllers/README.md).
