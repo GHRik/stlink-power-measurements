@@ -1,8 +1,10 @@
 # STLINK Power Measurements
 
+**An open-source framework for automated power measurement, analysis, and comparison of embedded systems.**
+
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
 
-**STLINK Power Measurements** is an open-source Python toolkit for repeatable current measurement of embedded boards with the STLINK-V3PWR. It covers the workflow from firmware upload and data acquisition to analysis, plots, and automated multi-board HIL runs. Captures retain raw samples and metadata alongside per-repeat and aggregate results.
+The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
 
 [![Example current traces](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)
 
