@@ -96,9 +96,9 @@ async function showDemoReports(name, traces, config) {
 }
 
 async function saveDemoCaptureResult(event) {
-  const config = {...standaloneConfiguration(), seconds: event.seconds,
-    voltage: event.voltage, repeats: event.repeats};
-  await showDemoReports(event.name, event.traces, config);
+  // DemoApi writes each synthetic result before publishing this event.
+  // Refresh only; saving it again here created duplicate result sets.
+  await refreshResults();
 }
 
 async function seedDemoResults() {

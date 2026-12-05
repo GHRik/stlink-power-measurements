@@ -12,7 +12,8 @@ SVG = "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.
 
 class DemoResultTests(unittest.TestCase):
     def test_demo_sessions_are_comparable_and_removed_when_owner_closes(self):
-        api = DemoApi(Mock())
+        repository_results = TemporaryDirectory()
+        api = DemoApi(Mock(), results_root=repository_results.name)
         root = api._root
         try:
 
@@ -49,8 +50,10 @@ class DemoResultTests(unittest.TestCase):
                 self.assertAlmostEqual(rows[0]["sd_mA"], 8**0.5)
                 self.assertAlmostEqual(rows[0]["energy_J"], 0.0396)
             api._comparisons = Mock()
-            api.compare_results([first, second])
-            api._comparisons.open.assert_called_once_with([first, second])
+            api.compare_results([f"demo:{first}", f"demo:{second}"])
+            staged_names = api._comparisons.open.call_args.args[0]
+            self.assertEqual(len(staged_names), 2)
+            self.assertTrue(all((root / name).is_dir() for name in staged_names))
             api._on_closing()
             api._comparisons.close.assert_called_once()
             self.assertFalse(root.exists())
@@ -59,6 +62,7 @@ class DemoResultTests(unittest.TestCase):
                 save("late", [1])
         finally:
             api._on_closing()
+            repository_results.cleanup()
 
     def test_demo_api_simulates_gui_actions_without_device_discovery(self):
         api = DemoApi(Mock())

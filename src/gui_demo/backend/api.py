@@ -3,11 +3,14 @@
 from collections import deque
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 from tempfile import TemporaryDirectory
 from threading import Event, RLock, Thread
 from urllib.parse import unquote
+from uuid import uuid4
 
 from src.gui.desktop.backend.comparison import ComparisonService
 from src.gui.desktop.backend.results_gallery import ResultsGallery
@@ -15,15 +18,21 @@ from src.stlink.storage import write_csv
 
 
 class DemoApi:
-    def __init__(self, webview):
+    def __init__(self, webview, results_root=None):
         self._directory = TemporaryDirectory(prefix="stlink_demo_")
         self._root = Path(self._directory.name)
+        self._results_root = Path(
+            results_root or Path(__file__).resolve().parents[3] / "results"
+        ).resolve()
+        self._repository_gallery = ResultsGallery(self._results_root)
         self._gallery = ResultsGallery(self._root)
         self._comparisons = ComparisonService(webview, self._root)
         self._lock, self._closed = RLock(), False
         self._job_lock = RLock()
         self._job_thread = None
         self._job_stop = Event()
+        self._confirmation_ack = Event()
+        self._confirmation_shown = False
         self._job_running = False
         self._job_stopping = False
         self._job_returncode = None
@@ -120,10 +129,10 @@ class DemoApi:
 
     def measurements_completed(self):
         if hasattr(self, "_window"):
-            self._window.create_confirmation_dialog(
-                "Demo completed", "Synthetic demo results are available below."
-            )
-        return True
+            from src.gui.desktop.backend.dialogs import measurements_completed_dialog
+
+            return measurements_completed_dialog(self._window, demo=True)
+        return False
 
     def start_capture(self, config):
         return self._start_job("capture", [dict(config)])
@@ -133,6 +142,9 @@ class DemoApi:
 
     def start_hil(self, config):
         boards = [dict(board) for board in config.get("boards", [])]
+        if not boards or any(not board.get("sketch") for board in boards):
+            raise ValueError("Select a sketch for each active DUT before running.")
+        self.validate_sketches([board["sketch"] for board in boards])
         driver = config.get("relay", {}).get("driver", "numato")
         names = [
             f"{config.get('name', '').strip()}_{board.get('upload_profile', 'board')}-relay"
@@ -144,7 +156,7 @@ class DemoApi:
 
     def capture_status(self, after=0):
         with self._job_lock:
-            return {
+            result = {
                 "running": self._job_running,
                 "stopping": self._job_stopping,
                 "returncode": self._job_returncode,
@@ -152,6 +164,23 @@ class DemoApi:
                 "events": [event for sequence, event in self._job_events if sequence > after],
                 "lines": [line for sequence, line in self._job_lines if sequence > after],
             }
+            show_disconnect_prompt = (
+                not self._confirmation_shown
+                and self._job_running
+                and any(event["type"] == "confirmation" for event in result["events"])
+            )
+            if show_disconnect_prompt:
+                self._confirmation_shown = True
+
+        if show_disconnect_prompt:
+            from src.gui.desktop.backend.dialogs import disconnect_hub_dialog
+
+            accepted = disconnect_hub_dialog(self._window)
+            if accepted:
+                self._confirmation_ack.set()
+            else:
+                self.stop_capture()
+        return result
 
     def stop_capture(self):
         with self._job_lock:
@@ -166,6 +195,8 @@ class DemoApi:
             if self._job_running:
                 raise RuntimeError("A capture or upload is already running")
             self._job_stop.clear()
+            self._confirmation_ack.clear()
+            self._confirmation_shown = False
             self._job_events.clear()
             self._job_lines.clear()
             self._job_sequence = 0
@@ -221,7 +252,11 @@ class DemoApi:
                         False,
                     )
                     self._event("upload", name=name, state="completed")
-                    self._run_measurement(config, name, board, index)
+                self._request_hub_disconnect()
+                for index, board in enumerate(config["boards"]):
+                    if self._job_stop.is_set():
+                        raise InterruptedError
+                    self._run_measurement(config, config["_demo_names"][index], board, index)
             else:
                 self._run_measurement(configs[0], configs[0].get("name", "demo"), None, 0)
         except InterruptedError:
@@ -248,6 +283,20 @@ class DemoApi:
                 self._job_running = False
                 self._job_stopping = code == 130
 
+    def _request_hub_disconnect(self):
+        message = (
+            "Firmware upload completed. Physically disconnect the DUT USB hub from the PC "
+            "before measurement. A connected hub, even with its ports switched off, "
+            "may affect current readings. Keep STLINK and the relay controller connected. "
+            "Click OK to continue; leaving the hub connected is an intentional choice."
+        )
+        self._line(f"DEMO: {message}")
+        self._confirmation_ack.clear()
+        self._event("confirmation", request_id=uuid4().hex, message=message)
+        while not self._confirmation_ack.wait(0.1):
+            if self._job_stop.is_set():
+                raise InterruptedError
+
     def _run_measurement(self, config, name, board, board_index):
         repeats = max(1, int(config.get("repeats", 1)))
         seconds = max(0.1, float(config.get("seconds", 10)))
@@ -256,6 +305,8 @@ class DemoApi:
         hz = max(1, int(config.get("hz", 1000)))
         channel = int(board.get("relay", 0)) if board else None
         relay_driver = config.get("relay", {}).get("driver", "numato")
+        result_session = None
+        collected_traces = []
         self._event(
             "capture_plan",
             name=name,
@@ -303,9 +354,16 @@ class DemoApi:
             self._pause(0.08)
             self._event("analysis", state="completed", repeat=repeat)
             self._event("report", state="started", repeat=repeat, final=repeat == repeats)
+            collected_traces.append(points)
+            result_session = self.save_demo_result(
+                name,
+                collected_traces,
+                {"seconds": seconds, "voltage": voltage},
+                session_id=result_session,
+            )
             self._event(
                 "demo_result_ready",
-                name=f"{name}_repeat{repeat:03d}",
+                name=name,
                 traces=[points],
                 seconds=seconds,
                 voltage=voltage,
@@ -335,15 +393,19 @@ class DemoApi:
         if self._job_stop.wait(seconds):
             raise InterruptedError
 
-    def save_demo_result(self, name, traces, config, plots):
+    def save_demo_result(self, name, traces, config, plots=None, session_id=None):
         import numpy as np
+        from src.stlink.results import report
 
         with self._lock:
             if self._closed:
                 raise RuntimeError("Demo is closed")
             label = "DEMO_" + re.sub(r"[^A-Za-z0-9_-]", "_", name)[:80]
-            folder = self._root / (label + "_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
-            folder.mkdir()
+            folder_name = session_id or (label + "_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
+            if Path(folder_name).name != folder_name:
+                raise ValueError("Invalid demo session identifier")
+            folder = self._root / folder_name
+            folder.mkdir(exist_ok=session_id is not None)
             seconds, voltage = float(config["seconds"]), float(config["voltage"])
             for index, trace in enumerate(traces, 1):
                 points = np.asarray(trace, dtype=float)
@@ -352,11 +414,19 @@ class DemoApi:
                 times = np.arange(count) / hz
                 current = np.interp(times, points[:, 0], points[:, 1]) * 1000
                 repeat = folder / f"repeat_{index:03d}"
-                repeat.mkdir()
+                repeat.mkdir(exist_ok=True)
+                energy = np.cumsum(current / 1_000_000 * voltage / hz)
                 write_csv(
                     repeat / "samples.csv",
                     [
-                        dict(sample_index=i, time_s=float(t), current_uA=float(c))
+                        dict(
+                            sample_index=i,
+                            time_s=float(t),
+                            current_uA=float(c),
+                            voltage_V=voltage,
+                            power_mW=float(c / 1000 * voltage),
+                            energy_estimate_J=float(energy[i]),
+                        )
                         for i, (t, c) in enumerate(zip(times, current))
                     ],
                 )
@@ -364,48 +434,119 @@ class DemoApi:
                     json.dumps(
                         dict(
                             status="valid",
-                            synthetic=True,
+                            issues=[],
                             configuration=label,
+                            repeat=index,
                             voltage_V=voltage,
                             sampling_Hz=hz,
                             samples=count,
                             requested_duration_s=seconds,
                             board_notes="Synthetic demo data; not a hardware measurement.",
-                            identity=dict(demo=True),
+                            identity={"whoami": "SIMULATED"},
                         )
                     ),
                     encoding="utf-8",
                 )
-            for stem, source in zip(("comparison_eng", "statistics_eng"), plots):
-                if not source.startswith("data:image/svg+xml;charset=utf-8,"):
-                    raise ValueError("Expected a synthetic SVG preview")
-                (folder / f"{stem}.svg").write_text(
-                    unquote(source.partition(",")[2]), encoding="utf-8"
-                )
+            if plots is None:
+                report(folder, begin=0, end=None)
+            else:
+                if len(plots) != 2:
+                    raise ValueError("Two demo report previews are required")
+                for stem, source in zip(("comparison_eng", "statistics_eng"), plots):
+                    if not source.startswith("data:image/svg+xml;charset=utf-8,"):
+                        raise ValueError("Expected a synthetic SVG preview")
+                    (folder / f"{stem}.svg").write_text(
+                        unquote(source.partition(",")[2]), encoding="utf-8"
+                    )
             return folder.name
 
     def list_results(self):
         with self._lock:
-            return [] if self._closed else self._gallery.list_results()
+            if self._closed:
+                return []
+            sessions = []
+            for source, gallery in (
+                ("repository", self._repository_gallery),
+                ("demo", self._gallery),
+            ):
+                for session in gallery.list_results():
+                    relative_name = session["name"]
+                    session["id"] = f"{source}:{relative_name}"
+                    for plot in session["plots"]:
+                        plot["preview"] = f"{source}/{plot['preview']}"
+                        plot["path"] = f"{source}/{plot['path']}"
+                    sessions.append(session)
+            sessions.sort(key=lambda session: session["modified"], reverse=True)
+            return sessions
 
     def result_preview(self, path):
         with self._lock:
-            return self._gallery.result_preview(path)
+            source, separator, relative_path = path.partition("/")
+            if not separator or source not in {"repository", "demo"}:
+                raise ValueError("Unknown demo results path")
+            gallery = self._repository_gallery if source == "repository" else self._gallery
+            return gallery.result_preview(relative_path)
 
     def open_result(self, path):
         with self._lock:
-            return self._gallery.open_result(path)
+            source, separator, relative_path = path.partition("/")
+            if not separator or source not in {"repository", "demo"}:
+                raise ValueError("Unknown demo results path")
+            gallery = self._repository_gallery if source == "repository" else self._gallery
+            return gallery.open_result(relative_path)
+
+    def _stage_comparison_sessions(self, sessions):
+        staging_root = self._root / "comparison_sources" / uuid4().hex
+        staging_root.mkdir(parents=True)
+        names = []
+        for index, identifier in enumerate(sessions, 1):
+            source, separator, relative_name = identifier.partition(":")
+            if not separator or source not in {"repository", "demo"}:
+                raise ValueError("Unknown demo result set")
+            source_root = (self._results_root if source == "repository" else self._root).resolve()
+            source_folder = (source_root / relative_name).resolve()
+            if not source_folder.is_relative_to(source_root) or not source_folder.is_dir():
+                raise ValueError("Selected result is outside its results directory")
+            folder_name = re.sub(r"[^A-Za-z0-9_.-]", "_", relative_name)[-80:]
+            destination = staging_root / f"S{index}_{folder_name}"
+            destination.mkdir()
+            for metadata in source_folder.rglob("metadata.json"):
+                repeat = destination / metadata.parent.relative_to(source_folder)
+                repeat.mkdir(parents=True, exist_ok=True)
+                for filename in ("metadata.json", "samples.csv"):
+                    original = metadata.parent / filename
+                    if not original.is_file():
+                        continue
+                    target = repeat / filename
+                    try:
+                        os.link(original, target)
+                    except OSError:
+                        shutil.copy2(original, target)
+            names.append(destination.relative_to(self._root).as_posix())
+        return names
 
     def compare_results(self, sessions):
         with self._lock:
             if self._closed:
                 raise RuntimeError("Demo is closed")
-            return self._comparisons.open(sessions)
+            return self._comparisons.open(self._stage_comparison_sessions(sessions))
 
     def _on_closing(self, confirm=True):
         with self._lock:
             if self._closed:
                 return True
+            running = self._job_running
+        if (
+            confirm
+            and running
+            and not self._window.create_confirmation_dialog(
+                "Exit application?",
+                "An operation is still running. Are you sure you want to exit? "
+                "The operation will be stopped before the application closes.",
+            )
+        ):
+            return False
+        with self._lock:
             self._closed = True
         self.stop_capture()
         if self._job_thread is not None:
