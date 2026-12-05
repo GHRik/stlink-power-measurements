@@ -224,6 +224,7 @@ __marimo__/
 .vscode/
 /results/*
 !/results/wifi_modem_sleep_5s_flash_all_20261117_200057_785780/
+!/results/HIL_DUT1_relay3_20261203_100438_556427/
 /test_results/
 /tmp_agent/
 /demo_results/

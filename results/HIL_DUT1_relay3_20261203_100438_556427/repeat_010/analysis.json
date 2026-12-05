@@ -1,0 +1,17 @@
+{
+  "configuration": "HIL_DUT1_relay3",
+  "run": "repeat_010",
+  "directory": "C:\\Users\\P50\\Downloads\\stlink_experiment\\results\\HIL_DUT1_relay3_20261203_100438_556427\\repeat_010",
+  "voltage_V": 3.3,
+  "sampling_Hz": 5000,
+  "begin_s": 0,
+  "end_s": 10.0,
+  "duration_s": 10.0,
+  "samples": 50000,
+  "mean_current_mA": 22.522947529600003,
+  "min_current_mA": 0.06906999999999999,
+  "max_current_mA": 435.4,
+  "within_run_sd_mA": 10.820611621183241,
+  "mean_power_mW": 74.32572684768,
+  "energy_estimate_J": 0.7432572684768
+}
