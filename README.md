@@ -38,24 +38,14 @@ py -m venv .venv
 
 The editable install provides `stlink-measure` in the activated environment and uses the code in this checkout. The command works from any directory; relative paths such as `results/` are resolved from the current working directory.
 
-### 2. Connect
+### 2. Connect the hardware
 
-```mermaid
-flowchart LR
-    PC[PC] -->|USB-C: power and data| Meter[STLINK-V3PWR]
-    Meter -->|OUT: 3.3 V| Power
-    Meter -->|GND| Ground
-    subgraph Board[NodeMCU — board under test]
-        Power[3V3]
-        Ground[G / GND]
-    end
-```
+Choose the wiring for your setup:
 
-For the default **3.3 V** supply, use NodeMCU's **3V3** pin. **VIN** feeds the onboard voltage regulator and is a different supply input.
+- [Standalone STLINK and DUT wiring](docs/methodology.md#scope-and-test-setup)
+- [HIL wiring diagram and connections](src/hil/README.md)
 
-- Flash a [NodeMCU sketch](firmware/nodemcu_led_cycles/README.md), with STLINK output wiring disconnected.
-- Disconnect the board's USB. Connect STLINK **OUT → 3V3** and **GND → GND**; the default supply is **3.3 V**. For timed ESP8266 deep-sleep wakeup, also connect **D0 → RST**.
-- Close STM32CubeMonitor-Power and any terminal using the meter. Identify its **SMU** port:
+Close STM32CubeMonitor-Power and any terminal using the meter. Identify its **SMU** port:
 
 ```powershell
 stlink-measure ports
@@ -63,7 +53,7 @@ stlink-measure ports
 
 ### 3. Capture and analyze
 
-Replace `COM18` with the SMU port and match `--name` / `--notes` to your board and firmware:
+Replace `COM18` with the SMU port and set the name and notes for your board and firmware:
 
 ```powershell
 stlink-measure capture --port COM18 --name no_code --notes "NodeMCU V3; Core 3.1.2; CPU 80 MHz; 00_no_code; USB disconnected" --repeats 10 --seconds 100 --hz 1000
@@ -82,21 +72,12 @@ stlink-measure analyze --root results/no_code_20261114_183000_123456
 - [Interpreting the plots](docs/interpretation.md)
 - [Software architecture](docs/ARCHITECTURE.md)
 
-## Code layout
+## Project guides
 
-- `src/stlink/` — shared capture protocol, storage, analysis and measurement helpers.
-- `src/cli/` — command-line entry points for `stlink-measure`, `stlink-hil` and `arduino-upload`.
-- `src/gui/desktop/` — desktop frontend and its Python bridge.
-- `src/hil/` — HIL sequencing and board profiles.
-- `src/hardware/` - reusable hub, relay and Arduino upload drivers.
-- `src/controllers/` — measurement-time scripts usable from Standalone, HIL or the CLI.
-- `tests/` — Python backend and browser frontend checks.
-
-See the [GUI and HIL overview](src/gui/README.md) for entry points and component links.
-
-Firmware and results: [idle scenarios](firmware/nodemcu_nocode_cycles/README.md) · [LED cycles](firmware/nodemcu_led_cycles/README.md).
-
-GUI and HIL: [desktop interface](src/gui/README.md) · [measurement controllers](src/controllers/README.md).
+- [Desktop GUI](src/gui/README.md)
+- [HIL configuration and wiring](src/hil/README.md)
+- [Measurement controllers](src/controllers/README.md)
+- Firmware examples: [idle scenarios](firmware/nodemcu_nocode_cycles/README.md) · [LED cycles](firmware/nodemcu_led_cycles/README.md)
 
 ## FAQ
 
