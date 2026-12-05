@@ -371,7 +371,7 @@ class DemoApi:
                 hz=hz,
                 board_index=board_index,
             )
-            self._event("results_ready", name=name, repeat=repeat)
+            self._event("results_ready", name=name, repeat=repeat, session=f"demo:{result_session}")
             self._event("report", state="completed", repeat=repeat, final=repeat == repeats)
             if channel is not None:
                 self._set_fake_relay(
@@ -479,6 +479,18 @@ class DemoApi:
             sessions.sort(key=lambda session: session["modified"], reverse=True)
             return sessions
 
+    def get_result(self, session):
+        source, separator, relative_name = session.partition(":")
+        if not separator or source not in {"repository", "demo"}:
+            raise ValueError("Unknown demo results path")
+        gallery = self._repository_gallery if source == "repository" else self._gallery
+        result = gallery.get_result(relative_name)
+        result["id"] = f"{source}:{result['name']}"
+        for plot in result["plots"]:
+            plot["preview"] = f"{source}/{plot['preview']}"
+            plot["path"] = f"{source}/{plot['path']}"
+        return result
+
     def result_preview(self, path):
         with self._lock:
             source, separator, relative_path = path.partition("/")
@@ -486,6 +498,14 @@ class DemoApi:
                 raise ValueError("Unknown demo results path")
             gallery = self._repository_gallery if source == "repository" else self._gallery
             return gallery.result_preview(relative_path)
+
+    def result_preview_url(self, path):
+        with self._lock:
+            source, separator, relative_path = path.partition("/")
+            if not separator or source not in {"repository", "demo"}:
+                raise ValueError("Unknown demo results path")
+            gallery = self._repository_gallery if source == "repository" else self._gallery
+            return gallery.result_preview_url(relative_path)
 
     def open_result(self, path):
         with self._lock:

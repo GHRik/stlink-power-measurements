@@ -65,8 +65,8 @@ async function showDemoReports(name, traces, config) {
   if(typeof window.pywebview?.api?.save_demo_result==='function') {
     const plots=[demoReport(name,traces,Number(config.seconds),Number(config.voltage),false),
                  demoReport(name,traces,Number(config.seconds),Number(config.voltage),true)];
-    await window.pywebview.api.save_demo_result(name,traces,config,plots);
-    await refreshResults();
+    const session=await window.pywebview.api.save_demo_result(name,traces,config,plots);
+    await updateResult(`demo:${session}`);
     return;
   }
   const gallery=document.querySelector('#results-gallery');
@@ -93,12 +93,6 @@ async function showDemoReports(name, traces, config) {
   card.append(heading,plots); group.prepend(card);
   document.querySelector('#results-note').textContent='Demo results only · synthetic data, not measurements. Click a preview to enlarge.';
   filterResults();
-}
-
-async function saveDemoCaptureResult(event) {
-  // DemoApi writes each synthetic result before publishing this event.
-  // Refresh only; saving it again here created duplicate result sets.
-  await refreshResults();
 }
 
 async function seedDemoResults() {

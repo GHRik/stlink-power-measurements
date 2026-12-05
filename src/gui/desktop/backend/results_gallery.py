@@ -26,62 +26,78 @@ class ResultsGallery:
                 folders.add(Path(current))
                 # Session reports live beside their repeats. Do not scan raw data below them.
                 directories.clear()
-        sessions = []
-        for folder in folders:
-            plots = []
-            for label, stems in (
-                ("Current traces", ["comparison_eng"]),
-                ("Summary statistics", ["statistics_eng", "statistic_eng"]),
-            ):
-                files = [
-                    folder / (stem + extension) for stem in stems for extension in (".png", ".svg")
-                ]
-                files = [path for path in files if path.is_file()]
-                if not files:
-                    continue
-                preview = next((path for path in files if path.suffix == ".png"), files[0])
-                full = next((path for path in files if path.suffix == ".svg"), files[0])
-                plots.append(
-                    dict(
-                        label=label,
-                        preview=preview.relative_to(self._root).as_posix(),
-                        path=full.relative_to(self._root).as_posix(),
-                    )
-                )
-            if plots:
-                sessions.append(
-                    dict(
-                        name=folder.relative_to(self._root).as_posix(),
-                        plots=plots,
-                        modified=max(
-                            path.stat().st_mtime
-                            for path in folder.iterdir()
-                            if path.name
-                            in (
-                                "comparison_eng.png",
-                                "comparison_eng.svg",
-                                "statistics_eng.png",
-                                "statistics_eng.svg",
-                                "statistic_eng.png",
-                                "statistic_eng.svg",
-                            )
-                        ),
-                    )
-                )
-
-        def recorded_date(session):
-            # Session names retain acquisition time even after reports are regenerated.
-            for part in reversed(Path(session["name"]).parts):
-                match = re.search(r"_(\d{8}_\d{6})(?:_(\d{6}))?$", part)
-                if match:
-                    return match[1] + "_" + (match[2] or "000000")
-            return datetime.fromtimestamp(session["modified"]).strftime("%Y%m%d_%H%M%S_%f")
-
-        sessions.sort(key=lambda session: (recorded_date(session), session["name"]), reverse=True)
+        sessions = [session for folder in folders if (session := self._describe_folder(folder))]
+        sessions.sort(
+            key=lambda session: (self._recorded_date(session), session["name"]), reverse=True
+        )
         for session in sessions:
-            date = recorded_date(session)
-            session["date"] = f"{date[6:8]}.{date[4:6]}.{date[:4]}"
+            session["date"] = self._display_date(session)
         return sessions
+
+    def get_result(self, session_path):
+        candidate = Path(session_path)
+        folder = (candidate if candidate.is_absolute() else self._root / candidate).resolve()
+        if not folder.is_relative_to(self._root) or not folder.is_dir():
+            raise ValueError("Select a result session inside the results directory")
+        session = self._describe_folder(folder)
+        if session is None:
+            raise FileNotFoundError(f"No summary plots found in {folder}")
+        session["date"] = self._display_date(session)
+        return session
+
+    def _describe_folder(self, folder):
+        plots = []
+        for label, stems in (
+            ("Current traces", ["comparison_eng"]),
+            ("Summary statistics", ["statistics_eng", "statistic_eng"]),
+        ):
+            files = [
+                folder / (stem + extension) for stem in stems for extension in (".png", ".svg")
+            ]
+            files = [path for path in files if path.is_file()]
+            if not files:
+                continue
+            preview = next((path for path in files if path.suffix == ".png"), files[0])
+            full = next((path for path in files if path.suffix == ".svg"), files[0])
+            plots.append(
+                dict(
+                    label=label,
+                    preview=preview.relative_to(self._root).as_posix(),
+                    path=full.relative_to(self._root).as_posix(),
+                )
+            )
+        if not plots:
+            return None
+        return dict(
+            name=folder.relative_to(self._root).as_posix(),
+            plots=plots,
+            modified=max(
+                path.stat().st_mtime
+                for path in folder.iterdir()
+                if path.name
+                in {
+                    "comparison_eng.png",
+                    "comparison_eng.svg",
+                    "statistics_eng.png",
+                    "statistics_eng.svg",
+                    "statistic_eng.png",
+                    "statistic_eng.svg",
+                }
+            ),
+        )
+
+    @staticmethod
+    def _recorded_date(session):
+        # Session names retain acquisition time even after reports are regenerated.
+        for part in reversed(Path(session["name"]).parts):
+            match = re.search(r"_(\d{8}_\d{6})(?:_(\d{6}))?$", part)
+            if match:
+                return match[1] + "_" + (match[2] or "000000")
+        return datetime.fromtimestamp(session["modified"]).strftime("%Y%m%d_%H%M%S_%f")
+
+    def _display_date(self, session):
+        date = self._recorded_date(session)
+        return f"{date[6:8]}.{date[4:6]}.{date[:4]}"
 
     def _plot(self, relative_path):
         path = (self._root / relative_path).resolve()
@@ -124,6 +140,11 @@ class ResultsGallery:
         if len(self._preview_cache) > 48:
             self._preview_cache.pop(next(iter(self._preview_cache)))
         return result
+
+    def result_preview_url(self, relative_path):
+        """Return a local file URL so the webview can load an existing preview directly."""
+        path = self._plot(relative_path)
+        return f"{path.as_uri()}?v={path.stat().st_mtime_ns}"
 
     def open_result(self, relative_path):
         path = self._plot(relative_path)

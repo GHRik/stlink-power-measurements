@@ -15,12 +15,9 @@ function beginRunProgress(config, names = [config.name], uploads = false) {
 }
 
 async function applyRunEvents(result) {
-  let resultsReady = false;
+  const updatedSessions = new Set();
   for (const event of result.events || []) {
-    if (event.type === 'demo_result_ready' && typeof saveDemoCaptureResult === 'function') {
-      await saveDemoCaptureResult(event);
-    }
-    if (event.type === 'results_ready') resultsReady = true;
+    if (event.type === 'results_ready' && event.session) updatedSessions.add(event.session);
     if (typeof updateLiveCurrent === 'function') updateLiveCurrent(event);
     if (event.type === 'meter_power') displayMeterPower(event.enabled);
     if (event.type === 'hub' || event.type === 'relay') {
@@ -74,7 +71,12 @@ async function applyRunEvents(result) {
     }
   }
   renderRunProgress();
-  if (resultsReady && typeof refreshResults === 'function') await refreshResults();
+  if (updatedSessions.size && typeof updateResult === 'function') {
+    for (const session of updatedSessions) await updateResult(session);
+  } else if (result.events?.some(event => event.type === 'results_ready')
+    && typeof refreshResults === 'function') {
+    await refreshResults();
+  }
 }
 
 function finishRunProgress(label) {
@@ -83,7 +85,6 @@ function finishRunProgress(label) {
   runProgress.clock = null;
   runProgress.phase = label;
   renderRunProgress();
-  if (typeof refreshResults === 'function') refreshResults();
   if (label === 'Completed' && !(typeof sketchQueuePreview !== 'undefined' && sketchQueuePreview?.running)) {
     notifyMeasurementsCompleted();
   }

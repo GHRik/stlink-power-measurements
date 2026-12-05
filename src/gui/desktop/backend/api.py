@@ -71,11 +71,17 @@ class DesktopApi:
     def list_results(self):
         return self._results_gallery.list_results()
 
+    def get_result(self, session_path):
+        return self._results_gallery.get_result(session_path)
+
     def open_result(self, relative_path):
         return self._results_gallery.open_result(relative_path)
 
     def result_preview(self, relative_path):
         return self._results_gallery.result_preview(relative_path)
+
+    def result_preview_url(self, relative_path):
+        return self._results_gallery.result_preview_url(relative_path)
 
     def compare_results(self, sessions):
         return self._comparisons.open(sessions)
