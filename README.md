@@ -8,8 +8,6 @@ The Python framework uses STLINK-V3PWR to automate current capture, firmware upl
 
 [![Example current traces](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)
 
-**[Testbench validation](docs/testbench_validation/README.md)** reports reference-versus-HIL measurements on Raspberry Pi Pico 2 W.
-
 ## What the repository provides
 
 - **Measurement CLI:** repeated STLINK captures, port discovery, saved-session analysis, and synthetic demo data.
@@ -91,7 +89,7 @@ See the [GUI guide](src/gui/README.md).
 - [Measurement methodology and calibration](docs/methodology.md)
 - [Output files](docs/outputs.md) · [Interpreting plots](docs/interpretation.md)
 - [HIL wiring and configuration](src/hil/README.md) · [GUI guide](src/gui/README.md)
-- [Testbench validation and example datasets](docs/testbench_validation/README.md)
+- [Testbench validation notes](docs/testbench_validation/README.md)
 - [Software architecture](docs/ARCHITECTURE.md)
 
 Run the test suite from the repository root with `python tests/test.py`. Frontend tests require Node.js 20 or newer; automated hardware access is mocked. See [tests/README.md](tests/README.md).
