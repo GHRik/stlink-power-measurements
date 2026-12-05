@@ -74,7 +74,7 @@ async function applyRunEvents(result) {
     }
   }
   renderRunProgress();
-  if (resultsReady && typeof refreshResults === 'function') refreshResults();
+  if (resultsReady && typeof refreshResults === 'function') await refreshResults();
 }
 
 function finishRunProgress(label) {

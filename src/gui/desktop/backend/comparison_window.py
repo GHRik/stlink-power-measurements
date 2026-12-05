@@ -226,6 +226,11 @@ class ComparisonWindow:
         from tkinter import ttk
         from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 
+        class ComparisonToolbar(NavigationToolbar2Tk):
+            toolitems = tuple(
+                item for item in NavigationToolbar2Tk.toolitems if item[0] != "Subplots"
+            )
+
         self.root, self.directory = root, Path(directory)
         self.data = ComparisonData(SimpleNamespace(name=str(directory), cleanup=lambda: None))
         self.result = self.data.get_comparison()
@@ -297,7 +302,7 @@ class ComparisonWindow:
         self.sessions.pack(fill="x")
         self.figure = Figure(figsize=(14, 5), layout="constrained")
         self.canvas = FigureCanvasTkAgg(self.figure, master=self.body)
-        self.toolbar = NavigationToolbar2Tk(self.canvas, self.body, pack_toolbar=False)
+        self.toolbar = ComparisonToolbar(self.canvas, self.body, pack_toolbar=False)
         self.toolbar.pack(fill="x")
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
         columns = ("session", "n", "duration", "voltage", "mean", "sd", "energy")

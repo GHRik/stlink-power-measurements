@@ -15,7 +15,17 @@
 .result-session[open] > summary { margin-bottom: 14px; }
 .result-plots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .result-preview { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--panel-border); border-radius: 3px; background: #eef2f6; color: inherit; cursor: pointer; font: inherit; }
-.result-preview img { display: block; width: 100%; height: auto; background: #fff; }
+.preview-frame { position: relative; display: grid; width: 100%; min-height: 190px; aspect-ratio: 16 / 9; place-items: center; overflow: hidden; background: #fff; }
+.result-preview img { grid-area: 1 / 1; display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.result-preview img[hidden] { display: none; }
+.preview-state { grid-area: 1 / 1; z-index: 1; color: #526174; font-size: 14px; }
+.preview-frame:not(.is-loading):not(.is-error) .preview-state { display: none; }
+.preview-spinner { display: none; grid-area: 1 / 1; width: 30px; height: 30px; margin-top: -34px; border: 3px solid #c8d2de; border-top-color: #1683b5; border-radius: 50%; animation: preview-spin .8s linear infinite; }
+.preview-frame.is-loading .preview-spinner { display: block; }
+.preview-frame.is-error { background: #f2eeee; }
+.preview-frame.is-error .preview-state { color: #9f3939; }
+@keyframes preview-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .preview-spinner { animation-duration: 2s; } }
 .result-preview:hover:not(:disabled), .result-preview:focus-visible { outline: 2px solid #648fc2; outline-offset: 2px; }
 .result-preview:disabled { cursor: default; }
 [data-theme="dark"] .result-session { background: #202c3c; }

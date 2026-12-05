@@ -16,31 +16,57 @@ function filterResults() {
 document.querySelector('#results-search').addEventListener('input', filterResults);
 
 async function loadResultPreview(image) {
-  try { image.src = await window.pywebview.api.result_preview(image.dataset.path); }
-  catch (error) { image.alt += ` (preview unavailable: ${error.message || error})`; }
+  const paths = [image.dataset.path, image.dataset.fallbackPath]
+    .filter((path, index, all) => path && all.indexOf(path) === index);
+  let lastError = 'image could not be decoded';
+  for (const path of paths) {
+    try {
+      const source = await window.pywebview.api.result_preview(path);
+      const loaded = await new Promise(resolve => {
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = source;
+      });
+      if (loaded) {
+        image.hidden = false;
+        image.closest('.preview-frame').classList.remove('is-loading');
+        return;
+      }
+      lastError = 'image could not be decoded';
+    } catch (error) {
+      lastError = error.message || String(error);
+    }
+  }
+  image.alt += ` (preview unavailable: ${lastError})`;
+  const frame = image.closest('.preview-frame');
+  frame.classList.remove('is-loading');
+  frame.classList.add('is-error');
+  frame.querySelector('.preview-state').textContent = `Preview unavailable: ${lastError}`;
 }
 
 const resultsPreviewObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
-    const image = entry.target;
-    resultsPreviewObserver.unobserve(image);
+    const frame = entry.target;
+    const image = frame.querySelector('img');
+    resultsPreviewObserver.unobserve(frame);
     loadResultPreview(image);
   }
 }, {rootMargin: '400px'});
 
 async function refreshResults() {
-  if ((!desktopReady && !demoMode) || typeof window.pywebview?.api?.list_results !== 'function') return;
+  if (typeof window.pywebview?.api?.list_results !== 'function') return;
   const note = document.querySelector('#results-note');
   try {
     const sessions = await window.pywebview.api.list_results();
     const expanded = new Set([...document.querySelectorAll('#results-gallery .result-session[open]')]
       .map(card => card.dataset.sessionName));
-    const available = new Set(sessions.map(session => session.name));
+    const available = new Set(sessions.map(session => session.id || session.name));
     for (const name of comparisonSelection) if (!available.has(name)) comparisonSelection.delete(name);
     resultsPreviewObserver.disconnect();
     const groups = new Map();
     sessions.forEach(session => {
+      const sessionId = session.id || session.name;
       if (!groups.has(session.date)) {
         const group = document.createElement('section');
         group.className = 'result-day';
@@ -51,13 +77,13 @@ async function refreshResults() {
       }
       const card = document.createElement('details');
       card.className = 'result-session';
-      card.dataset.sessionName = session.name;
-      card.open = expanded.has(session.name);
+      card.dataset.sessionName = sessionId;
+      card.open = expanded.has(sessionId);
       card.dataset.name = `${session.name} ${session.date}`.toLowerCase();
       const title = document.createElement('summary');
       title.title = session.name;
       const sessionLabel = session.name.split('/').filter(Boolean).at(-1);
-      title.append(comparisonCheckbox(session.name), document.createTextNode(session.name === '.' ? 'results' : sessionLabel));
+      title.append(comparisonCheckbox(sessionId), document.createTextNode(session.name === '.' ? 'results' : sessionLabel));
       const plots = document.createElement('div');
       plots.className = 'result-plots';
       for (const plot of session.plots) {
@@ -67,11 +93,22 @@ async function refreshResults() {
         button.title = `Open ${plot.path}`;
         const image = document.createElement('img');
         image.dataset.path = plot.preview;
+        image.dataset.fallbackPath = plot.path;
         image.alt = `${session.name}: ${plot.label}`;
-        resultsPreviewObserver.observe(image);
+        image.hidden = true;
+        const frame = document.createElement('span');
+        frame.className = 'preview-frame is-loading';
+        const spinner = document.createElement('span');
+        spinner.className = 'preview-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        const loading = document.createElement('span');
+        loading.className = 'preview-state';
+        loading.textContent = 'Loading preview…';
+        frame.append(image, spinner, loading);
+        resultsPreviewObserver.observe(frame);
         const caption = document.createElement('span');
         caption.textContent = plot.label;
-        button.append(image, caption);
+        button.append(frame, caption);
         button.addEventListener('click', async () => {
           try { await window.pywebview.api.open_result(plot.path); }
           catch (error) { note.textContent = `Could not open plot: ${error.message || error}`; }
@@ -84,7 +121,9 @@ async function refreshResults() {
     document.querySelector('#results-gallery').replaceChildren(...groups.values());
     filterResults();
     updateComparisonSelection();
-    note.textContent = demoMode ? `${sessions.length} demo result sets · synthetic data · removed when Demo closes.` : sessions.length
+    note.textContent = demoMode
+      ? `${sessions.length} result sets · includes repository results and temporary synthetic captures (removed when Demo closes).`
+      : sessions.length
       ? `${sessions.length} result sets · newest first. Click a preview to open the full plot (SVG when available).`
       : 'No English summary plots in results yet.';
   } catch (error) {

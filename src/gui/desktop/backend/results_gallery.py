@@ -1,25 +1,31 @@
 """Discover English summary plots and open their full-size versions."""
 
-from pathlib import Path
-import webbrowser
 import base64
-import re
 from datetime import datetime
+from io import BytesIO
+import os
+from pathlib import Path
+import re
+import webbrowser
 
 
 class ResultsGallery:
     def __init__(self, root=None):
         self._root = Path(root or Path(__file__).resolve().parents[4] / "results").resolve()
+        self._preview_cache = {}
 
     def list_results(self):
         folders = set()
-        for path in self._root.rglob("*_eng.*"):
-            if path.stem in (
-                "comparison_eng",
-                "statistics_eng",
-                "statistic_eng",
-            ) and path.suffix in (".png", ".svg"):
-                folders.add(path.parent)
+        plot_names = {
+            f"{stem}.{extension}"
+            for stem in ("comparison_eng", "statistics_eng", "statistic_eng")
+            for extension in ("png", "svg")
+        }
+        for current, directories, filenames in os.walk(self._root):
+            if plot_names.intersection(filenames):
+                folders.add(Path(current))
+                # Session reports live beside their repeats. Do not scan raw data below them.
+                directories.clear()
         sessions = []
         for folder in folders:
             plots = []
@@ -91,8 +97,33 @@ class ResultsGallery:
 
     def result_preview(self, relative_path):
         path = self._plot(relative_path)
+        stat = path.stat()
+        cache_key = (path, stat.st_mtime_ns, stat.st_size)
+        cached = self._preview_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        content = path.read_bytes()
         mime = "image/png" if path.suffix == ".png" else "image/svg+xml"
-        return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+        if path.suffix == ".png":
+            try:
+                from PIL import Image
+
+                with Image.open(BytesIO(content)) as image:
+                    if image.width > 1000 or image.height > 700:
+                        resampling = getattr(Image, "Resampling", Image)
+                        image.thumbnail((1000, 700), resampling.LANCZOS)
+                        preview = BytesIO()
+                        image.save(preview, format="PNG", optimize=True)
+                        content = preview.getvalue()
+            except ImportError:
+                pass
+
+        result = f"data:{mime};base64," + base64.b64encode(content).decode("ascii")
+        self._preview_cache[cache_key] = result
+        if len(self._preview_cache) > 48:
+            self._preview_cache.pop(next(iter(self._preview_cache)))
+        return result
 
     def open_result(self, relative_path):
         path = self._plot(relative_path)
