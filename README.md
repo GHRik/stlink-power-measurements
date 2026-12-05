@@ -4,7 +4,6 @@
 
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24851382.svg)](https://doi.org/10.5281/zenodo.24851382)
-[![Cite NodeMCU dataset](https://img.shields.io/badge/Cite-NodeMCU%20dataset-blue)](https://doi.org/10.5281/zenodo.24862301)
 
 The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
 
@@ -24,6 +23,8 @@ The Python framework uses STLINK-V3PWR to automate current capture, firmware upl
 ## Example measurement studies
 
 The firmware examples show how to use the tool to investigate power behavior, not only how to operate the meter:
+
+[![Cite NodeMCU dataset](https://img.shields.io/badge/Cite-NodeMCU%20dataset-blue)](https://doi.org/10.5281/zenodo.24862301)
 
 - [NodeMCU idle scenarios](firmware/nodemcu_nocode_cycles/README.md) compare an empty sketch with Wi-Fi, radio, and serial settings, forced Wi-Fi sleep, loop delay, and deep sleep. The recorded sessions report mean current, repeat-to-repeat variation, and estimated energy under the documented capture conditions. [Dataset DOI](https://doi.org/10.5281/zenodo.24862301).
 - [NodeMCU LED and sleep cycles](firmware/nodemcu_led_cycles/README.md) examine how LED activity and modem, light, or deep sleep affect a repeating workload. Current traces help distinguish active, sleep, and wake-up portions of the cycle; the README marks scenarios whose measurements are still ongoing. [Dataset DOI](https://doi.org/10.5281/zenodo.24862301).

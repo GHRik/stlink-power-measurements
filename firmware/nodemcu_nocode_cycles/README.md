@@ -2,8 +2,21 @@
 
 [![NodeMCU dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24862301.svg)](https://doi.org/10.5281/zenodo.24862301)
 
-Platform: **NodeMCU V3**, Arduino board **NodeMCU 1.0 (ESP-12E Module)**, **ESP8266 Core 3.1.2**, **80 MHz**; upload with **Erase All Flash** (**Erase Flash → All Flash Contents**). Each scenario uses **10 × 100 s** captures at **3.3 V**, **1000 Hz**, including power-on startup; variants are independent, with no explicit LED configuration or access-point connection. Scenarios 01–06 use an empty `loop()`, 07 and 10 use a five-second loop delay, and 08–09 enter deep sleep from `setup()`; measurement commands are in the [quick start](../../README.md).
-Plots are in `docs/images`. The complete raw measurement dataset, including historical captures, is archived on [Zenodo](https://doi.org/10.5281/zenodo.24862301). The latest raw session is also tracked under `results/`.
+## Common setup
+
+| Board | Core / clock | Upload | Capture conditions |
+| --- | --- | --- | --- |
+| NodeMCU V3 · NodeMCU 1.0 (ESP-12E) | ESP8266 Core 3.1.2 · 80 MHz | Erase All Flash | 10 × 100 s · 3.3 V · 1000 Hz · startup included |
+
+Scenarios are independent; no LED state or access-point connection is configured. Measurement commands are in the [quick start](../../README.md). Raw captures are archived on [Zenodo](https://doi.org/10.5281/zenodo.24862301); plots are in `docs/images`, with the latest raw session also tracked under `results/`.
+
+## Scenario map
+
+| Scenarios | What changes | Quick read |
+| --- | --- | --- |
+| [01–06](#01--empty) | Empty `loop()`; Wi-Fi, radio, and serial settings vary | Idle-current baselines and radio-off behavior |
+| [07, 10](#07--five-second-delay-in-loop) | Five-second loop delay; default or modem-sleep radio mode | Periodic active/sleep workload |
+| [08–09](#08--five-second-deep-sleep-from-setup) | Five-second deep sleep; radio disabled or default wake mode | Deep-sleep current and wake configuration |
 
 | Scenario | Key API / Config | Mean Current [mA] | SD [mA] | Energy / 100s [J] |
 | --- | --- | ---: | ---: | ---: |
