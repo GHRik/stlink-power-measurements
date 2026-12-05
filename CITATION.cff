@@ -7,6 +7,7 @@ authors:
     given-names: "Damian"
 version: 0.1.1
 date-released: 2026-12-05
+doi: 10.5281/zenodo.24851382
 url: "https://github.com/GHRik/stlink_experiment"
 repository-code: "https://github.com/GHRik/stlink_experiment"
 license: MIT
