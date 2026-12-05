@@ -330,8 +330,8 @@ finally:
             self.assertEqual(
                 [call.args[0][6] for call in command.call_args_list],
                 [
-                    str(Path(folder) / "first/first.ino"),
-                    str(Path(folder) / "second/second.ino"),
+                    str((Path(folder) / "first/first.ino").resolve()),
+                    str((Path(folder) / "second/second.ino").resolve()),
                 ],
             )
 
