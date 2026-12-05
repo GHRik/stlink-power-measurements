@@ -1,5 +1,7 @@
 # STLINK power measurements
 
+[![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
+
 Capture board current with **STLINK-V3PWR** through the CLI or [desktop GUI](#desktop-gui). Save raw samples, generate current traces, estimate energy, and compare repeated measurements using mean ± SD.
 
 [![Example: NodeMCU deep-sleep current traces](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)](results/deep_sleep_5s_flash_all_20261117_190910_277967/comparison_eng.svg)
@@ -78,6 +80,7 @@ stlink-measure analyze --root results/no_code_20261114_183000_123456
 - [Measurement methodology and calibration](docs/methodology.md)
 - [Output file formats](docs/outputs.md)
 - [Interpreting the plots](docs/interpretation.md)
+- [Software architecture](docs/ARCHITECTURE.md)
 
 ## Code layout
 
