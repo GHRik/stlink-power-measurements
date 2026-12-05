@@ -18,4 +18,4 @@ class FakeDevice:
         pass
 
     def line(self):
-        return next(self.lines, b"end\r\n")
+        return next(self.lines, None)

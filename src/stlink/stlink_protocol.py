@@ -327,9 +327,10 @@ def capture_one(device, directory, args, identity, repeat):
                             controller.start()
                         started_ack = True
                 elif line == "end":
-                    emit("meter_power", enabled=False)
-                    ended = True
-                    end_clock = time.monotonic()
+                    if not ended:
+                        emit("meter_power", enabled=False)
+                        ended = True
+                        end_clock = time.monotonic()
                 elif line and not (line.startswith("pwr ") or line.startswith("summary")):
                     # Unknown metadata is retained; do not silently parse as current.
                     metadata["issues"].append(f"Unknown protocol line: {line[:160]}")
