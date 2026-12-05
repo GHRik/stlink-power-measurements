@@ -124,8 +124,10 @@ class DemoApi:
         return {"enabled": self._meter_enabled}
 
     def confirm_connection(self, message):
-        self._line("Demo: connection prompt accepted automatically.")
-        return True
+        self._line("Demo: waiting for confirmation before continuing.")
+        if not hasattr(self, "_window"):
+            return True
+        return self._window.create_confirmation_dialog("One hub setup", message)
 
     def measurements_completed(self):
         if hasattr(self, "_window"):
