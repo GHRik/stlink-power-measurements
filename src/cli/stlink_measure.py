@@ -25,10 +25,22 @@ from src.stlink.stlink_protocol import (
 )
 
 
+def analyze_run(*args, **kwargs):
+    """Load report analysis only when a capture has produced data to analyze."""
+    from src.stlink.results import analyze_run as analyze
+
+    return analyze(*args, **kwargs)
+
+
+def report(*args, **kwargs):
+    """Load report generation only when a report is requested."""
+    from src.stlink.results import report as generate_report
+
+    return generate_report(*args, **kwargs)
+
+
 def run_experiment(settings):
     """Prepare the meter, capture repeats, close the device, and summarize results."""
-    from src.stlink.results import analyze_run, report
-
     validate_settings(settings)
     emit(
         "capture_plan",
@@ -85,8 +97,6 @@ def run_experiment(settings):
 
 def analyze_saved_measurements(settings):
     """Reanalyze the selected time window without connecting to the meter."""
-    from src.stlink.results import report
-
     report(Path(settings.root), begin=settings.from_s, end=settings.to_s)
 
 
