@@ -33,11 +33,15 @@ These examples can be adapted to compare other boards, firmware, or measurement 
 
 ## Quick start
 
-Requires Python 3.10+. From the repository root, create and activate a virtual environment, then install the GUI and CLI:
+Requires Python 3.10+. From the repository root, create and activate a virtual environment, then install either the CLI alone or the GUI (which includes the CLI):
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+# CLI only
+python -m pip install -e ".[cli]"
+
+# GUI and CLI
 python -m pip install -e ".[gui]"
 ```
 

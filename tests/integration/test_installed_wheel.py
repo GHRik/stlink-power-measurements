@@ -10,7 +10,8 @@ import venv
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ENTRY_POINTS = ("stlink-measure", "stlink-hil", "arduino-upload", "stlink-gui")
+CLI_ENTRY_POINTS = ("stlink-measure", "stlink-hil", "arduino-upload")
+ENTRY_POINTS = (*CLI_ENTRY_POINTS, "stlink-gui")
 
 
 class InstalledWheelTests(unittest.TestCase):
@@ -39,52 +40,59 @@ class InstalledWheelTests(unittest.TestCase):
             wheels = list(wheelhouse.glob("*.whl"))
             self.assertEqual(len(wheels), 1)
 
-            environment = workspace / "venv"
-            venv.EnvBuilder(with_pip=True).create(environment)
-            scripts = environment / ("Scripts" if os.name == "nt" else "bin")
-            python = scripts / ("python.exe" if os.name == "nt" else "python")
-            subprocess.run(
-                [str(python), "-m", "pip", "install", str(wheels[0])],
-                check=True,
-                cwd=workspace,
-                capture_output=True,
-                text=True,
-                timeout=600,
-            )
-
             isolated_env = os.environ.copy()
             isolated_env.pop("PYTHONPATH", None)
-            for entry_point in ENTRY_POINTS:
-                executable = scripts / (f"{entry_point}.exe" if os.name == "nt" else entry_point)
-                with self.subTest(entry_point=entry_point):
-                    result = subprocess.run(
-                        [str(executable), "--help"],
-                        check=False,
+            for extra, expected_entry_points in (
+                ("cli", CLI_ENTRY_POINTS),
+                ("gui", ENTRY_POINTS),
+            ):
+                environment = workspace / f"venv-{extra}"
+                venv.EnvBuilder(with_pip=True).create(environment)
+                scripts = environment / ("Scripts" if os.name == "nt" else "bin")
+                python = scripts / ("python.exe" if os.name == "nt" else "python")
+                subprocess.run(
+                    [str(python), "-m", "pip", "install", f"{wheels[0]}[{extra}]"],
+                    check=True,
+                    cwd=workspace,
+                    capture_output=True,
+                    text=True,
+                    timeout=600,
+                )
+
+                for entry_point in expected_entry_points:
+                    executable = scripts / (
+                        f"{entry_point}.exe" if os.name == "nt" else entry_point
+                    )
+                    with self.subTest(extra=extra, entry_point=entry_point):
+                        result = subprocess.run(
+                            [str(executable), "--help"],
+                            check=False,
+                            cwd=workspace,
+                            env=isolated_env,
+                            capture_output=True,
+                            text=True,
+                            timeout=60,
+                        )
+                        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                        self.assertIn("usage:", result.stdout.lower())
+
+                if extra == "gui":
+                    installed_module = subprocess.run(
+                        [
+                            str(python),
+                            "-c",
+                            "from importlib.resources import files; import src; "
+                            "assert files('src.gui.desktop.frontend').joinpath('index.html').is_file(); "
+                            "print(src.__file__)",
+                        ],
+                        check=True,
                         cwd=workspace,
                         env=isolated_env,
                         capture_output=True,
                         text=True,
-                        timeout=60,
-                    )
-                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    self.assertIn("usage:", result.stdout.lower())
-
-            installed_module = subprocess.run(
-                [
-                    str(python),
-                    "-c",
-                    "from importlib.resources import files; import src; "
-                    "assert files('src.gui.desktop.frontend').joinpath('index.html').is_file(); "
-                    "print(src.__file__)",
-                ],
-                check=True,
-                cwd=workspace,
-                env=isolated_env,
-                capture_output=True,
-                text=True,
-            ).stdout.strip()
-            self.assertIn(str(environment), installed_module)
-            self.assertNotIn(str(ROOT), installed_module)
+                    ).stdout.strip()
+                    self.assertIn(str(environment), installed_module)
+                    self.assertNotIn(str(ROOT), installed_module)
 
 
 if __name__ == "__main__":

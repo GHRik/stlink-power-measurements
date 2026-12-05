@@ -8,10 +8,17 @@ version = "0.1.1"
 description = "Capture and analyze board current measurements with STLINK-V3PWR."
 readme = "README.md"
 requires-python = ">=3.10"
-dynamic = ["dependencies"]
 
 [project.optional-dependencies]
-gui = ["pywebview>=6", "mplcursors>=0.6,<1"]
+cli = ["pyserial>=3.5,<4", "numpy>=1.24", "matplotlib>=3.7", "scipy>=1.10"]
+gui = [
+    "pyserial>=3.5,<4",
+    "numpy>=1.24",
+    "matplotlib>=3.7",
+    "scipy>=1.10",
+    "pywebview>=6",
+    "mplcursors>=0.6,<1",
+]
 dev = ["pre-commit>=4,<5", "ruff==0.17.6"]
 
 [project.scripts]
@@ -30,9 +37,6 @@ include = ["src", "src.*"]
 "src.gui.desktop.backend" = ["config.json"]
 "src.gui_demo" = ["README.md"]
 "src.gui_demo.frontend" = ["*.js"]
-
-[tool.setuptools.dynamic]
-dependencies = {file = ["requirements.txt"]}
 
 [tool.ruff]
 line-length = 100

@@ -19,7 +19,7 @@ Hardware is mocked; automated tests do not require an STLINK, relay, or USB hub.
 
 ## Run everything
 
-Install the project and GUI dependencies in a virtual environment, install Node.js 20 or newer, then run from the repository root:
+Install the project with GUI and CLI dependencies in a virtual environment, install Node.js 20 or newer, then run from the repository root:
 
 ```powershell
 python -m pip install -e ".[gui]"
