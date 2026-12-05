@@ -47,17 +47,21 @@ class UploadTests(unittest.TestCase):
             self.assertEqual(upload.default_arduino_cli(), "C:/custom/arduino-cli.exe")
 
     def test_compilation_failure_skips_upload_and_preserves_exit_code(self):
-        with patch.object(upload, "run_cli") as command:
-            command.return_value = 7
-            result = upload.main(
-                [
-                    "nodemcu",
-                    "COM22",
-                    "path with spaces/sketch.ino",
-                    "--cli",
-                    "arduino-cli.exe",
-                ]
-            )
+        with tempfile.TemporaryDirectory() as temporary:
+            sketch = Path(temporary) / "example sketch.ino"
+            sketch.write_text("void setup() {}\nvoid loop() {}\n")
+
+            def fail_compile(arguments):
+                staged = Path(arguments[-1])
+                self.assertEqual(staged.name, "example sketch")
+                self.assertEqual(
+                    (staged / "example sketch.ino").read_text(),
+                    "void setup() {}\nvoid loop() {}\n",
+                )
+                return 7
+
+            with patch.object(upload, "run_cli", side_effect=fail_compile) as command:
+                result = upload.upload("nodemcu", "COM22", sketch, "arduino-cli.exe")
             self.assertEqual(result, 7)
             self.assertEqual(command.call_count, 1)
             self.assertEqual(
@@ -70,29 +74,44 @@ class UploadTests(unittest.TestCase):
                     "esp8266:esp8266:nodemcuv2:xtal=80,wipe=all,baud=115200",
                 ],
             )
-            self.assertEqual(command.call_args.args[0][-1], "path with spaces/sketch.ino")
 
     def test_upload_failure_is_not_masked_by_successful_compilation(self):
-        with patch.object(upload, "run_cli") as command:
-            command.side_effect = [0, 2]
-            result = upload.main(
-                [
-                    "nodemcu",
-                    "COM17",
-                    "path with spaces/sketch.ino",
-                    "--cli",
-                    "arduino-cli.exe",
-                ]
-            )
+        with tempfile.TemporaryDirectory() as temporary:
+            sketch = Path(temporary) / "sketch.ino"
+            sketch.write_text("void setup() {}\nvoid loop() {}\n")
+            with patch.object(upload, "run_cli", side_effect=[0, 2]) as command:
+                result = upload.upload("nodemcu", "COM17", sketch, "arduino-cli.exe")
             self.assertEqual(result, 2)
             compile_args = command.call_args_list[0].args[0]
             upload_args = command.call_args_list[1].args[0]
             self.assertEqual(upload_args[1], "upload")
             self.assertEqual(upload_args[upload_args.index("--port") + 1], "COM17")
+            self.assertEqual(upload_args[-1], compile_args[-1])
             self.assertEqual(
                 upload_args[upload_args.index("--input-dir") + 1],
                 compile_args[compile_args.index("--build-path") + 1],
             )
+
+    def test_selected_ino_is_staged_without_other_example_ino_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            selected = folder / "00_no_code.ino"
+            selected.write_text("void setup() {}\nvoid loop() {}\n")
+            (folder / "01_blink.ino").write_text("void setup() { pinMode(LED_BUILTIN, OUTPUT); }\n")
+            (folder / "settings.h").write_text("#define TEST_VALUE 1\n")
+
+            def compile_and_upload(command):
+                if command[1] == "compile":
+                    staged = Path(command[-1])
+                    self.assertTrue((staged / "00_no_code.ino").is_file())
+                    self.assertFalse((staged / "01_blink.ino").exists())
+                    self.assertTrue((staged / "settings.h").is_file())
+                return 0
+
+            with patch.object(upload, "run_cli", side_effect=compile_and_upload):
+                self.assertEqual(upload.upload("nodemcu", "COM22", selected, "arduino-cli.exe"), 0)
+            self.assertTrue(selected.is_file())
+            self.assertTrue((folder / "01_blink.ino").is_file())
 
 
 if __name__ == "__main__":

@@ -68,13 +68,46 @@ def run_cli(command):
     return code
 
 
+def prepare_sketch(sketch, workspace):
+    """Stage a selected .ino file using Arduino CLI's folder/main-file convention."""
+    path = Path(sketch).expanduser().resolve()
+    if path.suffix.lower() != ".ino" or not path.is_file():
+        return str(path)
+
+    workspace = Path(workspace)
+    workspace.mkdir(parents=True, exist_ok=True)
+    staged = workspace / path.stem
+
+    def ignore(directory, names):
+        ignored = []
+        for name in names:
+            item = Path(directory) / name
+            if item.suffix.lower() == ".ino" or name in {
+                ".git",
+                ".venv",
+                "__pycache__",
+                "build",
+                "dist",
+            }:
+                ignored.append(name)
+        return ignored
+
+    shutil.copytree(path.parent, staged, ignore=ignore)
+    shutil.copy2(path, staged / f"{path.stem}.ino")
+    return str(staged)
+
+
 def upload(board, port, sketch, cli=None):
     profiles = load_profiles()
     if board not in profiles:
         raise ValueError(f"Unknown board profile: {board!r}")
     cli = cli or default_arduino_cli()
-    # Keep compilation and upload exit codes separate; inherit Arduino CLI diagnostics.
-    with TemporaryDirectory(prefix="arduino_upload_") as build:
+    # Keep the selected source unchanged and stage a CLI-compatible sketch directory.
+    with TemporaryDirectory(prefix="arduino_upload_") as workspace:
+        workspace = Path(workspace)
+        build = workspace / "build"
+        build.mkdir()
+        sketch = prepare_sketch(sketch, workspace / "sketches")
         code = run_cli(
             [
                 cli,
@@ -83,7 +116,7 @@ def upload(board, port, sketch, cli=None):
                 "--fqbn",
                 profiles[board],
                 "--build-path",
-                build,
+                str(build),
                 sketch,
             ]
         )
@@ -99,7 +132,7 @@ def upload(board, port, sketch, cli=None):
                 "--port",
                 port,
                 "--input-dir",
-                build,
+                str(build),
                 sketch,
             ]
         )
