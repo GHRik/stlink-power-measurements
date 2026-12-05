@@ -75,19 +75,6 @@ Select sessions and individual repeats, adjust the analysis time range, and expo
 
 See the [GUI guide](src/gui/README.md).
 
-## Repository contents
-
-| Path | Contents |
-| --- | --- |
-| `src/cli/` | CLI entry points, example configurations, and board profiles. |
-| `src/stlink/` | STLINK communication, capture, storage, analysis, and report generation. |
-| `src/hil/`, `src/hardware/` | HIL sequencing and USB hub, relay, and uploader drivers. |
-| `src/gui/`, `src/gui_demo/` | Desktop UI and its simulated demo backend. |
-| `src/controllers/` | Optional scripts that run during measurements. |
-| `firmware/` | Example firmware workloads used in measurements. |
-| `docs/` | Methodology, output formats, plot interpretation, architecture, and testbench validation. |
-| `tests/` | Backend, frontend, integration, and installed-wheel tests. |
-
 ## Documentation and validation
 
 - [Measurement methodology and calibration](docs/methodology.md)
