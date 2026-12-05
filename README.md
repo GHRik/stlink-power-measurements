@@ -3,7 +3,7 @@
 **An open-source framework for automated power measurement, analysis, and comparison of embedded systems.**
 
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24851382.svg)](https://doi.org/10.5281/zenodo.24851382)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24866989.svg)](https://doi.org/10.5281/zenodo.24866989)
 
 The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
 
@@ -105,4 +105,4 @@ Run the test suite from the repository root with `python tests/test.py`. Fronten
 
 ## Citation and license
 
-Use the metadata in [`CITATION.cff`](CITATION.cff) when citing the software. Version 0.1.1 is archived on Zenodo: [10.5281/zenodo.24851382](https://doi.org/10.5281/zenodo.24851382). The project is distributed under the [MIT license](LICENSE.txt).
+Use the metadata in [`CITATION.cff`](CITATION.cff) when citing the software. Version 0.1.2 is archived on Zenodo: [10.5281/zenodo.24866989](https://doi.org/10.5281/zenodo.24866989). The project is distributed under the [MIT license](LICENSE.txt).
