@@ -3,7 +3,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from src.gui.desktop.backend.file_picker import FilePicker
 from src.gui.desktop.backend.capture import capture_command
@@ -49,7 +49,11 @@ class QueueFileTests(unittest.TestCase):
         api._capture.start.return_value = {"running": True}
         config = gui_configuration()
         config["out"] = "results/queue_test/step_001"
-        result = api.start_hil(config)
+        with patch(
+            "src.gui.desktop.backend.hil_configuration.resolve_command",
+            return_value="ykushcmd.exe",
+        ):
+            result = api.start_hil(config)
         command = api._capture.start.call_args.kwargs["command"]
         self.assertEqual(command[3], "src.gui.desktop.backend.hil_worker")
         self.assertEqual(command[-2:], ["--out", config["out"]])

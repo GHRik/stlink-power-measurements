@@ -60,7 +60,7 @@ class ResultsGalleryTests(unittest.TestCase):
             self.assertTrue(plot["path"].endswith("comparison_eng.svg"))
             with patch("src.gui.desktop.backend.results_gallery.webbrowser.open") as open_plot:
                 gallery.open_result(plot["path"])
-            open_plot.assert_called_once_with((session / "comparison_eng.svg").as_uri())
+            open_plot.assert_called_once_with((session / "comparison_eng.svg").resolve().as_uri())
 
     def test_handles_partial_results_svg_only_and_singular_statistics_name(self):
         with tempfile.TemporaryDirectory() as directory:
