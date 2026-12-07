@@ -68,8 +68,9 @@ def legend_label(row):
 class ComparisonFigure:
     """Matplotlib artists shared by the desktop view and explicit exports."""
 
-    def __init__(self, figure, result, hidden=()):
+    def __init__(self, figure, result, hidden=(), font_size=8):
         self.figure, self.result, self.hidden = figure, result, set(hidden)
+        self.font_size = font_size
         self.axes = figure.subplots(1, 2)
         self.targets = []
         self.draw()
@@ -82,6 +83,7 @@ class ComparisonFigure:
         for ax in self.axes:
             ax.clear()
             ax.grid(alpha=0.25)
+            ax.tick_params(labelsize=self.font_size)
             ax.ticklabel_format(axis="y", style="plain", useOffset=False)
         for series in self.result["preview"]["series"]:
             if series["id"] in self.hidden:
@@ -139,6 +141,10 @@ class ComparisonFigure:
             range(len(self.result["rows"])), [row["id"] for row in self.result["rows"]]
         )
         right.set_xlim(-0.5, max(0.5, len(self.result["rows"]) - 0.5))
+        for ax in self.axes:
+            ax.xaxis.label.set_size(self.font_size)
+            ax.yaxis.label.set_size(self.font_size)
+            ax.title.set_size(self.font_size + 2)
         if limits:
             for ax, (xlim, ylim) in zip(self.axes, limits):
                 ax.set_xlim(*xlim)
@@ -154,7 +160,7 @@ class ComparisonFigure:
         ]
         if handles:
             self.figure.legend(
-                handles=handles, loc="outside lower center", fontsize=8, frameon=False
+                handles=handles, loc="outside lower center", fontsize=self.font_size, frameon=False
             )
 
     def fit_trace_y(self):
@@ -193,14 +199,16 @@ class ComparisonFigure:
 
         return cursor
 
-    def save(self, destination):
+    def save(self, destination, sides=(0, 1)):
         folder = Path(destination) / ("comparison_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f"))
         folder.mkdir()
         limits = [(ax.get_xlim(), ax.get_ylim()) for ax in self.axes]
         # Reuse the same artists and exact view limits without hover decorations.
         for index, base in enumerate(("comparison_traces", "comparison_statistics")):
+            if index not in sides:
+                continue
             export = Figure(figsize=(14, 6), layout="constrained")
-            plots = ComparisonFigure(export, self.result, self.hidden)
+            plots = ComparisonFigure(export, self.result, self.hidden, self.font_size)
             plots.draw(limits)
             export.delaxes(plots.axes[1 - index])
             plots.axes[index].set_subplotspec(export.add_gridspec(1, 1)[0])
@@ -282,6 +290,7 @@ class ComparisonWindow:
         controls = ttk.Frame(self.body, padding=8)
         controls.pack(fill="x")
         self.begin, self.end = tk.StringVar(), tk.StringVar()
+        self.font_size = tk.IntVar(value=8)
         self.buttons, self.entries = [], []
         for label, variable in [("From [s]", self.begin), ("To [s]", self.end)]:
             ttk.Label(controls, text=label).pack(side="left", padx=4)
@@ -298,6 +307,19 @@ class ComparisonWindow:
             button = ttk.Button(controls, text=text, command=action)
             button.pack(side="left", padx=4)
             self.buttons.append(button)
+        ttk.Label(controls, text="Font size:").pack(side="left", padx=(12, 4))
+        font_picker = ttk.Spinbox(
+            controls,
+            from_=6,
+            to=24,
+            width=4,
+            textvariable=self.font_size,
+            command=lambda: self.render(keep_time=True, keep_limits=True),
+        )
+        font_picker.pack(side="left")
+        font_picker.bind("<Return>", lambda event: self.render(keep_time=True, keep_limits=True))
+        font_picker.bind("<FocusOut>", lambda event: self.render(keep_time=True, keep_limits=True))
+        self.entries.append(font_picker)
         self.sessions = ttk.Frame(self.body, padding=8)
         self.sessions.pack(fill="x")
         self.figure = Figure(figsize=(14, 5), layout="constrained")
@@ -375,7 +397,9 @@ class ComparisonWindow:
             }
             for series in self.selected_result["preview"]["series"]
         ]
-        self.plot = ComparisonFigure(self.figure, self.selected_result, self.hidden)
+        self.plot = ComparisonFigure(
+            self.figure, self.selected_result, self.hidden, self.font_size.get()
+        )
         if limits:
             self.plot.draw(limits)
         elif time_view:
@@ -681,6 +705,8 @@ class ComparisonWindow:
 
     def save(self):
         from tkinter import filedialog
+        import tkinter as tk
+        from tkinter import ttk
 
         if not any(
             row["id"] not in self.hidden and row["repeats"] for row in self.selected_result["rows"]
@@ -689,14 +715,50 @@ class ComparisonWindow:
         folder = filedialog.askdirectory(parent=self.root)
         if not folder:
             return
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Save figures")
+        dialog.transient(self.root)
+        dialog.resizable(False, False)
+        dialog.grab_set()
+        ttk.Label(dialog, text="Choose which comparison figure to save:").pack(
+            padx=16, pady=(16, 10)
+        )
+        buttons = ttk.Frame(dialog, padding=(12, 0, 12, 12))
+        buttons.pack(fill="x")
+        selected_sides = []
+
+        def finish(sides):
+            selected_sides[:] = [sides]
+            dialog.destroy()
+
+        for label, sides in (
+            ("Left", (0,)),
+            ("Right", (1,)),
+            ("Left + right", (0, 1)),
+            ("Cancel", None),
+        ):
+            ttk.Button(
+                buttons,
+                text=label,
+                command=lambda choice=sides: finish(choice),
+            ).pack(side="left", padx=3)
+        dialog.protocol("WM_DELETE_WINDOW", lambda: finish(None))
+        dialog.bind("<Escape>", lambda event: finish(None))
+        dialog.wait_window()
+        if not selected_sides or selected_sides[0] is None:
+            return
+        sides = selected_sides[0]
         # Snapshot prevents toolbar changes from affecting an export in progress.
         plot = ComparisonFigure(
-            Figure(figsize=(14, 6), layout="constrained"), self.selected_result, self.hidden
+            Figure(figsize=(14, 6), layout="constrained"),
+            self.selected_result,
+            self.hidden,
+            self.font_size.get(),
         )
         plot.draw([(ax.get_xlim(), ax.get_ylim()) for ax in self.plot.axes])
         self.task(
             "Saving figures…",
-            lambda: plot.save(folder),
+            lambda: plot.save(folder, sides),
             lambda path: self.status.set(f"Saved to {path}"),
         )
 
