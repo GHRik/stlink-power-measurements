@@ -60,11 +60,16 @@ function initializeSketchQueues() {
         const profile = document.createElement('select');
         profile.className = 'queue-board-profile';
         profile.setAttribute('aria-label', `Board profile for ${file.name}`);
-        const defaultProfile = card.querySelector('.board-profile')?.value || '';
         const profiles = window.queueBoardProfiles || [];
-        profile.replaceChildren(new Option('Use DUT profile', ''), ...profiles.map(item => new Option(item, item)));
+        const option = (label, value) => {
+          const item = document.createElement('option');
+          item.textContent = label;
+          item.value = value;
+          return item;
+        };
+        profile.replaceChildren(option('Use DUT profile', ''), ...profiles.map(item => option(item, item)));
         if (file.upload_profile && !profiles.includes(file.upload_profile))
-          profile.add(new Option(file.upload_profile, file.upload_profile));
+          profile.append(option(file.upload_profile, file.upload_profile));
         profile.value = file.upload_profile || '';
         profile.addEventListener('change', () => { file.upload_profile = profile.value; });
         row.append(order, name, profile, up, down, button('×', `Remove ${file.name}`, () => { files.splice(position, 1); render(); }));
