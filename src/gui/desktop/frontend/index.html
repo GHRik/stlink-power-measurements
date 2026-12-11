@@ -1260,6 +1260,8 @@
     let profiles;
     if (desktopReady && window.pywebview?.api?.list_board_profiles) {
       profiles = await window.pywebview.api.list_board_profiles();
+    } else if (demoMode && window.pywebview?.api?.list_board_profiles) {
+      profiles = await window.pywebview.api.list_board_profiles();
     } else {
       profiles = ['nodemcu', 'raspberrypico2W'];
     }
@@ -1289,6 +1291,8 @@
     const api = window.pywebview?.api;
     if (await api?.is_demo?.() || typeof api?.list_ports !== 'function') {
       demoMode = true;
+      try { await refreshBoardProfiles(); }
+      catch (error) { status.textContent = `Could not load board profiles: ${error.message || error}`; }
       document.querySelector('link[rel="icon"]').href = 'assets/stlink-demo.png';
       document.querySelector('#live-current-demo').hidden = false;
       document.querySelector('#demo-mode').hidden = false;
