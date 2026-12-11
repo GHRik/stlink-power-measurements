@@ -61,8 +61,9 @@ class HilGuiTests(unittest.TestCase):
                 )
             ],
         )
+        api._skip_hil_disconnect_warning = False
         for accepted in (True, False):
-            dialog.return_value = accepted
+            dialog.return_value = (accepted, False)
             api._capture.reset_mock()
             api.capture_status(12)
             if accepted:
@@ -72,6 +73,24 @@ class HilGuiTests(unittest.TestCase):
                 api._capture.stop.assert_called_once()
                 api._capture.confirm.assert_not_called()
         dialog.assert_called_with(api._picker._window)
+
+    @patch("src.gui.desktop.backend.api.disconnect_hub_dialog", return_value=(True, True))
+    def test_disconnect_warning_can_be_suppressed_for_gui_run(self, dialog):
+        api = DesktopApi.__new__(DesktopApi)
+        api._picker, api._capture = Mock(), Mock()
+        api._skip_hil_disconnect_warning = False
+        event = dict(type="confirmation", request_id="hub-check", message="Disconnect hub")
+        api._capture.status.return_value = dict(stopping=False, events=[event])
+        api.capture_status()
+        self.assertTrue(api._skip_hil_disconnect_warning)
+        api._capture.confirm.assert_called_once_with("hub-check")
+
+        api._capture.status.return_value = dict(
+            stopping=False, events=[dict(event, request_id="hub-check-2")]
+        )
+        api.capture_status()
+        dialog.assert_called_once()
+        api._capture.confirm.assert_called_with("hub-check-2")
 
     @patch("src.gui.desktop.backend.hil_configuration.resolve_command", return_value="ykushcmd")
     def test_empty_name_uses_profile_and_sketch_stem(self, resolve):

@@ -32,6 +32,7 @@ class DesktopApi:
         self._meter_status_lock = Lock()
         self._meter_status = {}
         self._meter_reads_pending = set()
+        self._skip_hil_disconnect_warning = False
         self._results_gallery = ResultsGallery()
         self._comparisons = ComparisonService(webview, self._capture._directory / "results")
         self._hub_command = (settings or {}).get("hub", {}).get("cmd", "ykushcmd")
@@ -201,11 +202,16 @@ class DesktopApi:
         result = self._capture.status(after)
         for event in result["events"]:
             if event["type"] == "confirmation" and not result["stopping"]:
-                accepted = disconnect_hub_dialog(self._picker._window)
-                if accepted:
+                if self._skip_hil_disconnect_warning:
                     self._capture.confirm(event["request_id"])
                 else:
-                    self._capture.stop()
+                    accepted, dont_remind = disconnect_hub_dialog(self._picker._window)
+                    if accepted:
+                        if dont_remind:
+                            self._skip_hil_disconnect_warning = True
+                        self._capture.confirm(event["request_id"])
+                    else:
+                        self._capture.stop()
         return result
 
     def stop_capture(self):
