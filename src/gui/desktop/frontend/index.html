@@ -1256,14 +1256,21 @@
 <script src="mappings.js"></script>
 <script>
   async function refreshBoardProfiles() {
-    if (!desktopReady || isRunning) return;
-    const profiles = await window.pywebview.api.list_board_profiles();
+    if (isRunning) return;
+    let profiles;
+    if (desktopReady && window.pywebview?.api?.list_board_profiles) {
+      profiles = await window.pywebview.api.list_board_profiles();
+    } else {
+      profiles = ['nodemcu', 'raspberrypico2W'];
+    }
+    window.queueBoardProfiles = profiles;
     document.querySelectorAll('.board-profile').forEach(select => {
       const selected = select.value || savedGuiControlValue(select.id);
       select.replaceChildren(new Option('Select a board profile', ''), ...profiles.map(name => new Option(name, name)));
       select.value = profiles.includes(selected) ? selected : '';
       select.dispatchEvent(new Event('options-updated'));
     });
+    for (const view of sketchQueueViews.values()) view.render();
   }
   window.addEventListener('focus', () => {
     refreshBoardProfiles().catch(error => { status.textContent = `Could not refresh board profiles: ${error.message || error}`; });

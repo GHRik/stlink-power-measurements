@@ -21,7 +21,7 @@ async function startSketchQueueCapture() {
       && !hubConfigured(document.querySelector('.primary-hub'))) {
     fail('Select the Hub 1 model and serial number, or disable Connect via USB HUB.');return;
   }
-  if(steps.some(step=>step.active.some(board=>!boards.get(board.card)?.upload_profile))) {
+  if(steps.some(step=>step.active.some(board=>!(board.file.upload_profile || boards.get(board.card)?.upload_profile)))) {
     fail('Select a board profile for each active DUT.');return;
   }
   // A single-sketch selection uses the same native path as ordinary Run.
@@ -44,7 +44,9 @@ async function startSketchQueueCapture() {
       queue.index=index;queue.elapsed=0;queue.currentStepDone=false;
       const config={...shared,name:shared.name.trim() ? `${shared.name.trim()}_step${String(index+1).padStart(3,'0')}` : '',
         out:`${output}/step_${String(index+1).padStart(3,'0')}`,hub,relay,
-        boards:steps[index].active.map(board=>({...boards.get(board.card),sketch:board.file.path}))};
+        boards:steps[index].active.map(board=>({...boards.get(board.card),
+          upload_profile:board.file.upload_profile || boards.get(board.card)?.upload_profile,
+          sketch:board.file.path}))};
       const result=await new Promise(resolve=>{
         const started=mode==='hil'
           ? startStandaloneCapture(false,config,'start_hil',resolve)

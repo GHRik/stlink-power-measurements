@@ -57,7 +57,17 @@ function initializeSketchQueues() {
         const move = delta => { [files[position], files[position+delta]] = [files[position+delta], files[position]]; render(); };
         const up = button('↑', `Move ${file.name} up`, () => move(-1)); up.disabled = position === 0;
         const down = button('↓', `Move ${file.name} down`, () => move(1)); down.disabled = position === files.length-1;
-        row.append(order, name, up, down, button('×', `Remove ${file.name}`, () => { files.splice(position, 1); render(); }));
+        const profile = document.createElement('select');
+        profile.className = 'queue-board-profile';
+        profile.setAttribute('aria-label', `Board profile for ${file.name}`);
+        const defaultProfile = card.querySelector('.board-profile')?.value || '';
+        const profiles = window.queueBoardProfiles || [];
+        profile.replaceChildren(new Option('Use DUT profile', ''), ...profiles.map(item => new Option(item, item)));
+        if (file.upload_profile && !profiles.includes(file.upload_profile))
+          profile.add(new Option(file.upload_profile, file.upload_profile));
+        profile.value = file.upload_profile || '';
+        profile.addEventListener('change', () => { file.upload_profile = profile.value; });
+        row.append(order, name, profile, up, down, button('×', `Remove ${file.name}`, () => { files.splice(position, 1); render(); }));
         list.append(row);
       });
       clear.disabled = files.length === 0;
