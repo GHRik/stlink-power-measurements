@@ -26,7 +26,9 @@ class DemoApi:
         ).resolve()
         self._repository_gallery = ResultsGallery(self._results_root)
         self._gallery = ResultsGallery(self._root)
-        self._comparisons = ComparisonService(webview, self._root)
+        self._comparisons = ComparisonService(
+            webview, self._root, extra_roots=(self._results_root,)
+        )
         self._lock, self._closed = RLock(), False
         self._job_lock = RLock()
         self._job_thread = None
@@ -552,6 +554,9 @@ class DemoApi:
             if self._closed:
                 raise RuntimeError("Demo is closed")
             return self._comparisons.open(self._stage_comparison_sessions(sessions))
+
+    def import_comparison(self):
+        return self._comparisons.open_saved(self._window)
 
     def _on_closing(self, confirm=True):
         with self._lock:

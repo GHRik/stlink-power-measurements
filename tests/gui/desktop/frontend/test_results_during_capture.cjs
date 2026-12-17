@@ -28,20 +28,28 @@ test('RUN locks configuration but keeps saved results, previews and comparison c
 
 test('Compare remains available during capture and prevents duplicate generation',async()=>{
   const listeners={},fields={};
-  for(const id of ['#compare-results','#comparison-status']) fields[id]={classList:{add(){},remove(){}},setAttribute(){},
-    addEventListener:(name,handler)=>{listeners[name]=handler;}};
-  let finish,calls=0;
+  for(const id of ['#compare-results','#import-comparison','#comparison-status']) fields[id]={classList:{add(){},remove(){}},setAttribute(){},
+    addEventListener:(name,handler)=>{listeners[id]=handler;}};
+  let finish,calls=0,imports=0;
   const context=vm.createContext({isRunning:true,
     document:{querySelector:selector=>fields[selector]},
-    window:{pywebview:{api:{compare_results:()=>{calls++;return new Promise(resolve=>{finish=resolve;});}}}}});
+    window:{pywebview:{api:{
+      compare_results:()=>{calls++;return new Promise(resolve=>{finish=resolve;});},
+      import_comparison:async()=>{imports++;return false;}
+    }}}});
   vm.runInContext(fs.readFileSync('src/gui/desktop/frontend/compare.js','utf8'),context);
+  await listeners['#import-comparison']();
+  assert.equal(imports,1);
+  assert.equal(fields['#comparison-status'].textContent,'');
   vm.runInContext("comparisonSelection.add('DUT1');updateComparisonSelection()",context);
   assert.equal(fields['#compare-results'].disabled,true);
   vm.runInContext("comparisonSelection.add('DUT2');updateComparisonSelection()",context);
   assert.equal(fields['#compare-results'].disabled,false);
-  const generation=listeners.click({currentTarget:fields['#compare-results']});
+  const generation=listeners['#compare-results']();
   assert.equal(fields['#compare-results'].disabled,true);
-  await listeners.click({currentTarget:fields['#compare-results']});
+  await listeners['#import-comparison']();
+  await listeners['#compare-results']();
+  assert.equal(imports,1);
   assert.equal(calls,1);
   finish();await generation;
   assert.equal(fields['#compare-results'].disabled,false);

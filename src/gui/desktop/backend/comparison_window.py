@@ -299,6 +299,7 @@ class ComparisonWindow:
             self.entries.append(entry)
         for text, action in [
             ("Apply range", self.apply),
+            ("Import comparison…", self.import_comparison),
             ("Use visible range", self.use_view),
             ("Full range", lambda: self.apply(full=True)),
             ("Save figures…", self.save),
@@ -371,7 +372,12 @@ class ComparisonWindow:
         self.canvas.mpl_connect("button_press_event", self.dismiss_point)
         root.bind("<Escape>", lambda event: self.dismiss_point())
         root.protocol("WM_DELETE_WINDOW", self.close)
-        self.render()
+        saved_view = self.directory / "saved_view.json"
+        if saved_view.is_file():
+            saved = json.loads(saved_view.read_text(encoding="utf-8"))
+            self.restore_comparison((self.result, saved["rows"], saved["limits"]))
+        else:
+            self.render()
         root.after(100, self.poll)
 
     def layout_scroll_area(self, event=None):
@@ -390,12 +396,16 @@ class ComparisonWindow:
             (-1 if event.delta > 0 else 1) * max(1, abs(event.delta) // 120), "units"
         )
 
-    def render(self, keep_time=False, keep_limits=False):
+    def render(self, keep_time=False, keep_limits=False, view_limits=None):
         import tkinter as tk
         from tkinter import ttk
 
         time_view = self.plot.axes[0].get_xlim() if keep_time else None
-        limits = [(ax.get_xlim(), ax.get_ylim()) for ax in self.plot.axes] if keep_limits else None
+        limits = (
+            [(ax.get_xlim(), ax.get_ylim()) for ax in self.plot.axes]
+            if keep_limits
+            else view_limits
+        )
         if self.cursor:
             self.cursor.remove()
         self.figure.clear()
@@ -763,6 +773,38 @@ class ComparisonWindow:
             lambda: self.data.apply_range(begin, end),
             finished,
         )
+
+    def import_comparison(self):
+        from tkinter import filedialog
+
+        folder = filedialog.askdirectory(parent=self.root, title="Open saved comparison folder")
+        if not folder:
+            return
+
+        self.task(
+            "Importing comparison…",
+            lambda: self.data.import_comparison(folder),
+            self.restore_comparison,
+        )
+
+    def restore_comparison(self, imported):
+        self.result, rows, limits = imported
+        for widget in self.sessions.winfo_children():
+            widget.destroy()
+        self.selection_vars.clear()
+        self.repeat_buttons.clear()
+        self.name_vars.clear()
+        self.swatches.clear()
+        self.session_checks.clear()
+        self.session_order = tuple(row["id"] for row in rows)
+        self.table_sort = (None, False)
+        self.hidden = {row["id"] for row in rows if not row.get("visible", True) and row["repeats"]}
+        self.excluded_repeats = {
+            (row["id"], repeat) for row in rows for repeat in row.get("omitted_repeats", ())
+        }
+        self.display_names = {row["id"]: row.get("display_name", row["name"]) for row in rows}
+        self.colors = {row["id"]: row["color"] for row in rows}
+        self.render(view_limits=limits)
 
     def save(self):
         from tkinter import filedialog

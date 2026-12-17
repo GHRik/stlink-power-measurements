@@ -17,19 +17,23 @@ function updateComparisonSelection() {
   const button = document.querySelector('#compare-results');
   button.textContent = `Compare selected (${comparisonSelection.size})`;
   button.disabled = comparisonSelection.size < 2 || comparisonGenerating;
+  document.querySelector('#import-comparison').disabled = comparisonGenerating;
 }
 
-document.querySelector('#compare-results').addEventListener('click', async event => {
+async function openComparison(importSaved) {
   if (comparisonGenerating) return;
   comparisonGenerating = true;
-  const button = event.currentTarget; button.disabled = true;
+  updateComparisonSelection();
   const message = document.querySelector('#comparison-status');
   message.classList.add('is-busy');
   message.setAttribute('aria-busy','true');
-  message.textContent = 'Generating comparison from saved samples…';
+  message.textContent = importSaved ? 'Opening saved comparison…' : 'Generating comparison from saved samples…';
   try {
-    await window.pywebview.api.compare_results([...comparisonSelection]);
-    message.textContent = 'Comparison opened in a separate window.';
+    const api = window.pywebview.api;
+    const opened = importSaved
+      ? await api.import_comparison()
+      : await api.compare_results([...comparisonSelection]);
+    message.textContent = opened === false ? '' : 'Comparison opened in a separate window.';
   } catch (error) { message.textContent = `Could not compare results: ${error.message || error}`; }
   finally {
     comparisonGenerating = false;
@@ -37,4 +41,7 @@ document.querySelector('#compare-results').addEventListener('click', async event
     message.setAttribute('aria-busy','false');
     updateComparisonSelection();
   }
-});
+}
+
+document.querySelector('#compare-results').addEventListener('click', () => openComparison(false));
+document.querySelector('#import-comparison').addEventListener('click', () => openComparison(true));

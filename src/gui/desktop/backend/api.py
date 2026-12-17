@@ -87,6 +87,9 @@ class DesktopApi:
     def compare_results(self, sessions):
         return self._comparisons.open(sessions)
 
+    def import_comparison(self):
+        return self._comparisons.open_saved(self._picker._window)
+
     def list_hubs(self, driver):
         return available_hubs(driver, self._hub_command)
 

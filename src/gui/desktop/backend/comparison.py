@@ -371,16 +371,32 @@ class ComparisonData:
                 preview=json.loads((root / "preview.json").read_text(encoding="utf-8")),
             )
 
-    def _render(self, begin, end, view=None, render=False, hidden=()):
+    def _render(self, begin, end, view=None, render=False, hidden=(), names=None):
         if self._closed:
             raise RuntimeError("Comparison window is closed")
         root = Path(self._directory.name)
         context = json.loads((root / "context.json").read_text(encoding="utf-8"))
+        source_root = context["root"]
+        extra_roots = context.get("extra_roots", [])
+        if names is not None:
+            for candidate in (source_root, *extra_roots):
+                candidate = Path(candidate).resolve()
+                if all(
+                    (candidate / name).resolve().is_relative_to(candidate)
+                    and (candidate / name).is_dir()
+                    for name in names
+                ):
+                    source_root = str(candidate)
+                    break
+            else:
+                raise ValueError(
+                    "The original sessions for this comparison were not found in results."
+                )
         # Failed recalculation cannot replace the last successful comparison.
         with TemporaryDirectory(prefix="work_", dir=root) as stage:
             run_comparison(
-                context["root"],
-                context["names"],
+                source_root,
+                context["names"] if names is None else names,
                 stage,
                 begin,
                 end,
@@ -388,6 +404,11 @@ class ComparisonData:
                 render=render,
                 hidden=hidden,
             )
+            if extra_roots:
+                staged_context = Path(stage) / "context.json"
+                updated = json.loads(staged_context.read_text(encoding="utf-8"))
+                updated["extra_roots"] = list(dict.fromkeys([context["root"], *extra_roots]))
+                staged_context.write_text(json.dumps(updated), encoding="utf-8")
             for file in Path(stage).iterdir():
                 shutil.copy2(file, root)
 
@@ -395,6 +416,39 @@ class ComparisonData:
         with self._lock:
             self._render(begin, end)
             return self.get_comparison()
+
+    def import_comparison(self, folder):
+        """Rebuild a saved comparison using the original measurement sessions."""
+        from math import isfinite
+
+        folder = Path(folder)
+        rows = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+        view = json.loads((folder / "view.json").read_text(encoding="utf-8"))
+        ids = {f"S{index}" for index in range(1, len(rows) + 1)}
+        if (
+            len(rows) < 2
+            or {row["id"] for row in rows} != ids
+            or len({row["name"] for row in rows}) != len(rows)
+        ):
+            raise ValueError("Invalid comparison session list")
+        begin, end = view["analysis_range"]
+        limits = view["limits"]
+        if (
+            not isfinite(begin)
+            or (end is not None and not isfinite(end))
+            or len(limits) != 2
+            or any(len(axis) != 2 for axis in limits)
+            or any(
+                len(bounds) != 2 or not all(isfinite(value) for value in bounds)
+                for axis in limits
+                for bounds in axis
+            )
+        ):
+            raise ValueError("Invalid comparison view")
+        names = [row["name"] for row in sorted(rows, key=lambda row: int(row["id"][1:]))]
+        with self._lock:
+            self._render(begin, end, names=names)
+            return self.get_comparison(), rows, limits
 
     def export_selected_samples(self, destination, begin, end, excluded=()):
         with self._lock:
@@ -425,8 +479,9 @@ class ComparisonData:
 
 
 class ComparisonService:
-    def __init__(self, webview, root):
+    def __init__(self, webview, root, *, extra_roots=()):
         self._webview, self._root = webview, Path(root)
+        self._extra_roots = [str(Path(path).resolve()) for path in extra_roots]
         self._children = []
         self._lock = RLock()
 
@@ -439,10 +494,29 @@ class ComparisonService:
         for process, _ in children:
             process.wait()
 
-    def open(self, sessions):
+    def open_saved(self, window):
+        folders = window.create_file_dialog(self._webview.FileDialog.FOLDER)
+        if not folders:
+            return False
+        return self.open(saved=folders[0])
+
+    def open(self, sessions=(), *, saved=None):
         directory = TemporaryDirectory(prefix="stlink_comparison_")
         try:
-            run_comparison(self._root, sessions, directory.name)
+            root = Path(directory.name)
+            context_path = root / "context.json"
+            if saved is None:
+                run_comparison(self._root, sessions, directory.name)
+                context = json.loads(context_path.read_text(encoding="utf-8"))
+            else:
+                context = {"root": str(self._root.resolve())}
+            context["extra_roots"] = self._extra_roots
+            context_path.write_text(json.dumps(context), encoding="utf-8")
+            if saved is not None:
+                _, rows, limits = ComparisonData(directory).import_comparison(saved)
+                (root / "saved_view.json").write_text(
+                    json.dumps({"rows": rows, "limits": limits}), encoding="utf-8"
+                )
             log = Path(directory.name) / "window.log"
             with log.open("w", encoding="utf-8") as stream:
                 process = subprocess.Popen(
