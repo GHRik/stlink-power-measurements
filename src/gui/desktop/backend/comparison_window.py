@@ -329,6 +329,8 @@ class ComparisonWindow:
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
         columns = ("session", "n", "duration", "voltage", "mean", "sd", "energy")
         self.table_sort = (None, False)
+        self.session_order = ()
+        self.dragged_session = None
         self.table_headings = dict(
             zip(
                 columns,
@@ -343,12 +345,27 @@ class ComparisonWindow:
                 ),
             )
         )
-        self.table = ttk.Treeview(self.body, columns=columns, show="tree headings", height=4)
+        table_frame = ttk.Frame(self.body)
+        table_frame.pack(fill="x", padx=8, pady=8)
+        ttk.Label(table_frame, text="Drag a session row to change plot order.").pack(anchor="w")
+        table_scrollbar = ttk.Scrollbar(table_frame, orient="vertical")
+        self.table = ttk.Treeview(
+            table_frame,
+            columns=columns,
+            show="tree headings",
+            height=4,
+            yscrollcommand=table_scrollbar.set,
+        )
+        table_scrollbar.configure(command=self.table.yview)
+        table_scrollbar.pack(side="right", fill="y")
         self.table.column("#0", width=40, minwidth=40, stretch=False)
         for key, heading in self.table_headings.items():
             self.table.heading(key, text=heading, command=lambda key=key: self.sort_table(key))
             self.table.column(key, width=110 if key != "session" else 400)
-        self.table.pack(fill="x", padx=8, pady=8)
+        self.table.pack(side="left", fill="x", expand=True)
+        self.table.bind("<ButtonPress-1>", self.start_session_drag)
+        self.table.bind("<B1-Motion>", self.move_session_drag)
+        self.table.bind("<ButtonRelease-1>", self.finish_session_drag)
         self.canvas.mpl_connect("scroll_event", self.scroll)
         self.canvas.mpl_connect("key_press_event", self.dismiss_point)
         self.canvas.mpl_connect("button_press_event", self.dismiss_point)
@@ -383,19 +400,26 @@ class ComparisonWindow:
             self.cursor.remove()
         self.figure.clear()
         self.selected_result = select_repeats(self.result, self.excluded_repeats)
+        order = {sid: index for index, sid in enumerate(self.session_order)}
+        self.selected_result["rows"].sort(key=lambda row: order.get(row["id"], len(order)))
         for row in self.selected_result["rows"]:
             row["display_name"] = self.display_names.get(row["id"], row["name"])
             row["color"] = self.colors.get(row["id"], row["color"])
             if row["id"] not in self.swatches:
                 self.swatches[row["id"]] = tk.PhotoImage(master=self.root, width=14, height=14)
             self.swatches[row["id"]].put(to_hex(row["color"]), to=(0, 0, 14, 14))
+        self.sort_rows()
+        plot_order = {row["id"]: index for index, row in enumerate(self.selected_result["rows"])}
         self.selected_result["preview"]["series"] = [
             {
                 **series,
                 "display_name": self.display_names.get(series["id"], series["name"]),
                 "color": self.colors.get(series["id"], series["color"]),
             }
-            for series in self.selected_result["preview"]["series"]
+            for series in sorted(
+                self.selected_result["preview"]["series"],
+                key=lambda series: plot_order[series["id"]],
+            )
         ]
         self.plot = ComparisonFigure(
             self.figure, self.selected_result, self.hidden, self.font_size.get()
@@ -506,7 +530,7 @@ class ComparisonWindow:
                     "N/A" if row["energy_J"] is None else f"{row['energy_J']:.6f}",
                 ),
             )
-        self.order_table()
+        self.update_table_headings()
         preview = self.result["preview"]
         if not keep_time:
             self.begin.set(str(preview["analysis_range"][0]))
@@ -529,15 +553,49 @@ class ComparisonWindow:
             self.render(keep_time=True, keep_limits=True)
 
     def sort_table(self, column):
+        if self.busy:
+            return
         previous, descending = self.table_sort
         self.table_sort = (column, not descending if previous == column else False)
-        self.order_table()
+        self.render(keep_limits=True)
 
-    def order_table(self):
-        column, descending = self.table_sort
-        if column is None:
+    def start_session_drag(self, event):
+        self.dragged_session = None
+        if not self.busy and self.table.identify_region(event.x, event.y) in {"tree", "cell"}:
+            self.dragged_session = self.table.identify_row(event.y)
+            self.drag_start_order = self.table.get_children()
+
+    def move_session_drag(self, event):
+        if self.busy or not self.dragged_session:
             return
-        field = dict(
+        target = self.table.identify_row(event.y)
+        if event.y >= self.table.winfo_height():
+            self.table.yview_scroll(1, "units")
+            target = self.table.identify_row(self.table.winfo_height() - 3)
+        elif self.table.identify_region(event.x, event.y) == "heading":
+            self.table.yview_scroll(-1, "units")
+        if target and target != self.dragged_session:
+            self.table.move(self.dragged_session, "", self.table.index(target))
+        return "break"
+
+    def finish_session_drag(self, event):
+        if not self.dragged_session:
+            return
+        session, self.dragged_session = self.dragged_session, None
+        order = self.table.get_children()
+        if self.busy or order == self.drag_start_order:
+            return
+        self.session_order = order
+        self.table_sort = (None, False)
+        self.render(keep_limits=True)
+        self.table.selection_set(session)
+        self.table.focus(session)
+        self.table.see(session)
+        return "break"
+
+    def sort_rows(self):
+        column, descending = self.table_sort
+        fields = dict(
             session="display_name",
             n="repeats",
             duration="seconds",
@@ -545,17 +603,20 @@ class ComparisonWindow:
             mean="mean_mA",
             sd="sd_mA",
             energy="energy_J",
-        )[column]
-        rows = self.selected_result["rows"]
-        available = [row for row in rows if row[field] is not None]
-        available.sort(
-            key=lambda row: row[field].casefold() if column == "session" else row[field],
-            reverse=descending,
         )
-        # Undefined statistics stay at the bottom in either sort direction.
-        ordered = available + [row for row in rows if row[field] is None]
-        for index, row in enumerate(ordered):
-            self.table.move(row["id"], "", index)
+        if column is not None:
+            field = fields[column]
+            rows = self.selected_result["rows"]
+            available = [row for row in rows if row[field] is not None]
+            available.sort(
+                key=lambda row: row[field].casefold() if column == "session" else row[field],
+                reverse=descending,
+            )
+            # Undefined statistics stay at the bottom in either sort direction.
+            rows[:] = available + [row for row in rows if row[field] is None]
+
+    def update_table_headings(self):
+        column, descending = self.table_sort
         for key, heading in self.table_headings.items():
             self.table.heading(
                 key, text=heading + (" ▼" if descending else " ▲") if key == column else heading

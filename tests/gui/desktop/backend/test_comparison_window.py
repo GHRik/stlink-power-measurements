@@ -279,6 +279,11 @@ class NativeComparisonTests(unittest.TestCase):
                 self.assertTrue(window.table.heading("mean", "text").endswith("▲"))
                 click_heading("mean")
                 self.assertEqual(window.table.get_children(), ("S2", "S1"))
+                self.assertEqual(
+                    [tick.get_text() for tick in window.plot.axes[1].get_xticklabels()],
+                    ["S2", "S1"],
+                )
+                self.assertEqual([row["id"] for row in window.plot.result["rows"]], ["S2", "S1"])
                 self.assertTrue(window.table.heading("mean", "text").endswith("▼"))
                 window.render(keep_time=True)
                 self.assertEqual(window.table.get_children(), ("S2", "S1"))
@@ -289,6 +294,7 @@ class NativeComparisonTests(unittest.TestCase):
                 self.assertEqual(window.table.get_children(), ("S1", "S2"))
                 click_heading("session")
                 self.assertEqual(window.table.get_children(), ("S2", "S1"))
+                click_heading("session")
                 window.toggle_repeat("S1", "repeat_001")
                 self.assertEqual(window.name_vars["S1"].get(), "Deep sleep reference")
                 limits = [(ax.get_xlim(), ax.get_ylim()) for ax in window.plot.axes]
@@ -333,6 +339,33 @@ class NativeComparisonTests(unittest.TestCase):
                     )
                 window.toggle_repeat("S1", "repeat_001")
                 self.assertEqual(window.swatches["S1"].get(0, 0), (18, 52, 86))
+                if "S2" in window.hidden:
+                    window.toggle("S2")
+                native.deiconify()
+                native.update_idletasks()
+                window.viewport.yview_moveto(1)
+                native.update_idletasks()
+                table = window.table
+                _, first_y, _, first_height = table.bbox("S1")
+                _, second_y, _, second_height = table.bbox("S2")
+                table.event_generate("<ButtonPress-1>", x=60, y=first_y + first_height // 2)
+                table.event_generate("<B1-Motion>", x=60, y=second_y + second_height // 2)
+                table.event_generate("<ButtonRelease-1>", x=60, y=second_y + second_height // 2)
+                self.assertEqual(table.get_children(), ("S2", "S1"))
+                for redraw in (False, True):
+                    if redraw:
+                        window.render(keep_limits=True)
+                    self.assertEqual(
+                        [tick.get_text() for tick in window.plot.axes[1].get_xticklabels()],
+                        ["S2", "S1"],
+                    )
+                    self.assertEqual(
+                        [series["id"] for series in window.selected_result["preview"]["series"]],
+                        ["S2", "S2", "S1"],
+                    )
+                    self.assertTrue(
+                        window.figure.legends[0].get_texts()[0].get_text().startswith("S2")
+                    )
                 window.close()
                 window.poll()
                 self.assertTrue(window.data._closed)
