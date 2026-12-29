@@ -33,7 +33,9 @@ These examples can be adapted to compare other boards, firmware, or measurement 
 
 ## Quick start
 
-Requires Python 3.10+. From the repository root, create a virtual environment:
+Requires Python 3.10+. From the repository root, create and activate a virtual environment.
+
+**Windows**
 
 ```powershell
 py -m venv .venv
@@ -51,7 +53,16 @@ Or activate it in **PowerShell**:
 .\.venv\Scripts\Activate.ps1
 ```
 
-Then install either the CLI alone or the GUI (which includes the CLI):
+**macOS / Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+On macOS, Homebrew's Python ships without Tk, which the comparison window needs. Install it once with `brew install python-tk` (the python.org installer already includes Tk). Firmware upload and USB hub switching call `arduino-cli` and `ykushcmd`; outside Windows, put them on `PATH` (or set `ARDUINO_CLI` for the Arduino CLI).
+
+Then, on any platform, install either the CLI alone or the GUI (which includes the CLI):
 
 ```text
 # CLI only
@@ -76,6 +87,8 @@ stlink-measure ports
 stlink-measure capture --port COM18 --name pico2w_empty --notes "Pico 2 W; empty sketch" --repeats 10 --seconds 30 --hz 1000
 stlink-measure analyze --root results/pico2w_empty_20261205_120000_123456
 ```
+
+The commands are the same on every platform; only the serial port name differs. `COM18` is a Windows example. On macOS, pass the `/dev/cu.*` name printed by `stlink-measure ports`.
 
 `stlink-measure capture` saves a timestamped session under `results/`; replace the example analysis path with the exact path printed after capture. Analysis can be repeated later without connecting to the meter. See [CLI commands and examples](src/cli/README.md).
 
