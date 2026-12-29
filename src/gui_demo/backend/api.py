@@ -179,7 +179,7 @@ class DemoApi:
         if show_disconnect_prompt:
             from src.gui.desktop.backend.dialogs import disconnect_hub_dialog
 
-            accepted = disconnect_hub_dialog(self._window)
+            accepted, _ = disconnect_hub_dialog(self._window)
             if accepted:
                 self._confirmation_ack.set()
             else:

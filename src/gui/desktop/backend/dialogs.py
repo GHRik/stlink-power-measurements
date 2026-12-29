@@ -1,6 +1,58 @@
 """Attention dialogs for hardware steps that require a physical action."""
 
+import json
 import os
+import threading
+
+
+def _page_disconnect_hub_dialog(window, message):
+    """Show the prompt in the page and block until the user answers it."""
+    script = """
+        new Promise(resolve => {
+            const dialog = document.createElement('dialog');
+            const form = document.createElement('form');
+            form.method = 'dialog';
+            const text = document.createElement('p');
+            text.style.whiteSpace = 'pre-line';
+            text.textContent = MESSAGE;
+            const label = document.createElement('label');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            label.append(checkbox, document.createTextNode(' I have ground isolation. Dont remind me more in this gui run.'));
+            const button = document.createElement('button');
+            button.value = 'ok'; button.textContent = 'OK';
+            form.append(text, label, document.createElement('p'), button);
+            // Like the Windows prompt, only OK answers it; Escape does not dismiss it.
+            dialog.addEventListener('cancel', event => event.preventDefault());
+            dialog.addEventListener('close', () => {
+                resolve({accepted: dialog.returnValue === 'ok', dontRemind: checkbox.checked});
+                dialog.remove();
+            });
+            dialog.append(form); document.body.append(dialog); dialog.showModal();
+        })
+    """.replace("MESSAGE", json.dumps(message))
+    answer = {}
+    answered = threading.Event()
+
+    def receive(result):
+        if isinstance(result, dict):
+            answer.update(result)
+        answered.set()
+
+    previous = window.on_top
+    try:
+        window.on_top = True
+        window.restore()
+        window.show()
+        # evaluate_js() returns before a promise settles; the callback delivers its value.
+        window.evaluate_js(script, receive)
+        while not answered.wait(0.2):
+            if window.events.closed.is_set():
+                return False, False
+        accepted = bool(answer.get("accepted"))
+        return accepted, accepted and bool(answer.get("dontRemind"))
+    finally:
+        window.on_top = previous
 
 
 def disconnect_hub_dialog(window):
@@ -13,37 +65,7 @@ def disconnect_hub_dialog(window):
         "Click OK to continue. You may leave the hub connected if this is intentional."
     )
     if os.name != "nt":
-        previous = window.on_top
-        try:
-            window.on_top = True
-            window.restore()
-            window.show()
-            import json
-
-            script = """
-                new Promise(resolve => {
-                    const dialog = document.createElement('dialog');
-                    const form = document.createElement('form');
-                    form.method = 'dialog';
-                    const text = document.createElement('p');
-                    text.textContent = MESSAGE;
-                    const label = document.createElement('label');
-                    const checkbox = document.createElement('input');
-                    checkbox.type = 'checkbox';
-                    label.append(checkbox, document.createTextNode(' I have ground isolation. Dont remind me more in this gui run.'));
-                    const button = document.createElement('button');
-                    button.value = 'ok'; button.textContent = 'OK';
-                    form.append(text, label, document.createElement('p'), button);
-                    form.addEventListener('submit', () => resolve(checkbox.checked));
-                    dialog.addEventListener('cancel', () => resolve(false));
-                    dialog.append(form); document.body.append(dialog); dialog.showModal();
-                    dialog.addEventListener('close', () => dialog.remove());
-                })
-            """.replace("MESSAGE", json.dumps(heading + "\n\n" + explanation))
-            result = window.evaluate_js(script)
-            return (True, bool(result))
-        finally:
-            window.on_top = previous
+        return _page_disconnect_hub_dialog(window, heading + "\n\n" + explanation)
 
     import ctypes
     from ctypes import wintypes
@@ -137,8 +159,6 @@ def measurements_completed_dialog(window, demo=False):
             window.on_top = True
             window.restore()
             window.show()
-            import json
-
             window.evaluate_js(f"alert({json.dumps(message)})")
         finally:
             window.on_top = previous
