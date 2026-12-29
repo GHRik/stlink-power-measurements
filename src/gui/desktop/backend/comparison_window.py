@@ -585,7 +585,13 @@ class ComparisonWindow:
         elif self.table.identify_region(event.x, event.y) == "heading":
             self.table.yview_scroll(-1, "units")
         if target and target != self.dragged_session:
-            self.table.move(self.dragged_session, "", self.table.index(target))
+            # Set the order explicitly: Tk 9.1 counts a Treeview.move() index before
+            # detaching the row, so a downward move lands one row short there.
+            order = list(self.table.get_children())
+            position = order.index(target)
+            order.remove(self.dragged_session)
+            order.insert(position, self.dragged_session)
+            self.table.set_children("", *order)
         return "break"
 
     def finish_session_drag(self, event):
