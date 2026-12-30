@@ -56,3 +56,34 @@ test('hardware readback stays active during capture but leaves HIL relay COM to 
   await vm.runInContext('refreshHardwareStates()',context);
   assert.equal(calls.length,2);
 });
+
+test('switching the relay model to LCUS-2 and back restores the Numato default channels',()=>{
+  const model={value:'numato'},cards=Array.from({length:3},()=>({querySelector:()=>({})}));
+  const buttons=[3,2,1].map(channel=>{
+    // Like a real <select>: a value without a matching option is dropped.
+    const select={options:[],selected:'',replaceChildren(){this.options=[];this.selected='';},
+      add(option){this.options.push(option);if(this.options.length===1)this.selected=option.value;},
+      get value(){return this.selected;},
+      set value(value){this.selected=this.options.some(option=>option.value===String(value))?String(value):'';}};
+    select.add({value:String(channel)});
+    const row={hidden:false,querySelector:()=>select};
+    return {hidden:false,dataset:{channel:String(channel)},parentElement:row,select,
+      classList:{contains:name=>name==='relay-channel'},closest:()=>row};
+  });
+  const context=vm.createContext({relaySwitches:buttons,hub1Switches:[],hub2Switches:[],hubPortCount:()=>3,
+    document:{querySelector:selector=>selector==='#relay-model'?model:{},querySelectorAll:selector=>selector==='.dut'?cards:[]},
+    Option:function(text,value){this.text=text;this.value=value;},currentLayout:'hil'});
+  vm.runInContext(fs.readFileSync('src/gui/desktop/frontend/relay.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('src/gui/desktop/frontend/mappings.js','utf8'),context);
+  const change=(value,count)=>{
+    model.value=value;
+    vm.runInContext('resetRelayChannelMappings()',context);
+    buttons.forEach((button,index)=>{button.hidden=index>=count;});
+    vm.runInContext('updateChannelMappings()',context);
+    return buttons.filter(button=>!button.hidden).map(button=>[button.select.value,button.dataset.channel]);
+  };
+  assert.deepEqual(change('numato',3),[['3','3'],['2','2'],['1','1']]);
+  assert.deepEqual(change('lcus2',2),[['1','0'],['2','1']]);
+  assert.deepEqual(change('numato',2),[['3','3'],['2','2']]);
+  assert.deepEqual(change('numato',3),[['3','3'],['2','2'],['1','1']]);
+});

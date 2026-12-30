@@ -36,6 +36,21 @@ function initializeChannelMappings() {
   updateChannelMappings();
 }
 
+// Default channels for the selected relay model. The selectors still list the previous
+// model's channels at this point, and a <select> drops a value it has no option for.
+function resetRelayChannelMappings() {
+  const lcus = document.querySelector('#relay-model').value === 'lcus2';
+  relaySwitches.forEach((button, index) => {
+    const channel = lcus ? index % 2 : 3 - index;
+    const number = String(relayChannelNumber(channel));
+    const select = button.parentElement.querySelector('select');
+    button.dataset.channel = String(channel);
+    select.replaceChildren();
+    select.add(new Option(number, number));
+    select.value = number;
+  });
+}
+
 function updateChannelMappings() {
   const groups = [
     {buttons: hub1Switches, first: 1, limit: hubPortCount(document.querySelector('.primary-hub'))},

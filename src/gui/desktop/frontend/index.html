@@ -2136,12 +2136,7 @@
     updateDeviceCount();
   }
   document.querySelector('#relay-model').addEventListener('change', () => {
-    const lcus = document.querySelector('#relay-model').value === 'lcus2';
-    relaySwitches.forEach((button, index) => {
-      const channel = lcus ? index % 2 : 3 - index;
-      button.dataset.channel = String(channel);
-      button.parentElement.querySelector('select').value = String(relayChannelNumber(channel));
-    });
+    resetRelayChannelMappings();
     updateRelayCapacity();
   });
   document.querySelector('#relay-model').addEventListener('change', () => {
