@@ -159,6 +159,27 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual((Path(work) / "summary.json").read_bytes(), original)
             self.assertFalse(list(Path(work).glob("work_*")))
 
+    def test_rejected_range_is_reported_without_a_traceback(self):
+        with TemporaryDirectory() as directory, TemporaryDirectory() as work:
+            root = Path(directory)
+            session(root, "DUT1", [10])
+            session(root, "DUT2", [20])
+            generate_comparison(root, ["DUT1", "DUT2"], work)
+            holder = Mock()
+            holder.name = work
+            view = ComparisonData(holder)
+            for begin, end, message in (
+                (1, 0.5, "Range must fit every repeat: 0 <= From < To <= 2 s"),
+                (-1, 1, "Range must fit every repeat: 0 <= From < To <= 2 s"),
+                (0, 3, "Range must fit every repeat: 0 <= From < To <= 2 s"),
+                (float("nan"), 1, "Range must fit every repeat: 0 <= From < To <= 2 s"),
+                (0.1, 0.2, "The selected interval contains no samples"),
+            ):
+                with self.subTest(begin=begin, end=end):
+                    with self.assertRaises(RuntimeError) as failure:
+                        view.apply_range(begin, end)
+                    self.assertEqual(str(failure.exception), message)
+
     def test_mean_sample_sd_single_repeat_exclusion_and_export(self):
         with (
             TemporaryDirectory() as directory,
