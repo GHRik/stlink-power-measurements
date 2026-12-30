@@ -374,3 +374,41 @@ class NativeComparisonTests(unittest.TestCase):
                     native.destroy()
                 except tk.TclError:
                     pass
+
+    def test_unusable_font_size_keeps_the_plot_and_the_last_valid_size(self):
+        with TemporaryDirectory() as directory, TemporaryDirectory() as work:
+            root = Path(directory)
+            session(root, "DUT1", [10, 14])
+            session(root, "DUT2", [100, 104])
+            generate_comparison(root, ["DUT1", "DUT2"], work)
+            native = create_root()
+            native.withdraw()
+            window = ComparisonWindow(native, work)
+            try:
+                box = window.entries[-1]
+                for typed, expected in (
+                    ("12", 12),
+                    ("", 12),
+                    ("abc", 12),
+                    ("0", 6),
+                    ("-5", 6),
+                    ("1000", 24),
+                    ("9", 9),
+                ):
+                    with self.subTest(typed=typed):
+                        box.delete(0, "end")
+                        box.insert(0, typed)
+                        window.toggle("S1")
+                        window.toggle("S1")
+                        self.assertEqual(len(window.figure.axes), 2)
+                        self.assertEqual(box.get(), str(expected))
+                        self.assertEqual(
+                            window.figure.legends[0].get_texts()[0].get_fontsize(), expected
+                        )
+                window.close()
+                window.poll()
+            finally:
+                try:
+                    native.destroy()
+                except tk.TclError:
+                    pass

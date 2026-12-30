@@ -229,6 +229,8 @@ class ComparisonFigure:
 
 
 class ComparisonWindow:
+    FONT_SIZES = (6, 24)
+
     def __init__(self, root, directory):
         import tkinter as tk
         from tkinter import ttk
@@ -291,6 +293,7 @@ class ComparisonWindow:
         controls.pack(fill="x")
         self.begin, self.end = tk.StringVar(), tk.StringVar()
         self.font_size = tk.IntVar(value=8)
+        self.last_font_size = 8
         self.buttons, self.entries = [], []
         for label, variable in [("From [s]", self.begin), ("To [s]", self.end)]:
             ttk.Label(controls, text=label).pack(side="left", padx=4)
@@ -311,8 +314,8 @@ class ComparisonWindow:
         ttk.Label(controls, text="Font size:").pack(side="left", padx=(12, 4))
         font_picker = ttk.Spinbox(
             controls,
-            from_=6,
-            to=24,
+            from_=self.FONT_SIZES[0],
+            to=self.FONT_SIZES[1],
             width=4,
             textvariable=self.font_size,
             command=lambda: self.render(keep_time=True, keep_limits=True),
@@ -432,7 +435,7 @@ class ComparisonWindow:
             )
         ]
         self.plot = ComparisonFigure(
-            self.figure, self.selected_result, self.hidden, self.font_size.get()
+            self.figure, self.selected_result, self.hidden, self.chosen_font_size()
         )
         if limits:
             self.plot.draw(limits)
@@ -550,6 +553,18 @@ class ComparisonWindow:
             if preview["analysis_range"][1] is None
             else f"Statistics: [{self.begin.get()}, {self.end.get()}) s"
         )
+
+    def chosen_font_size(self):
+        """Read the font size box; an unusable entry falls back to the last valid size."""
+        from tkinter import TclError
+
+        try:
+            low, high = self.FONT_SIZES
+            self.last_font_size = min(high, max(low, self.font_size.get()))
+        except TclError:
+            pass
+        self.font_size.set(self.last_font_size)
+        return self.last_font_size
 
     def choose_color(self, session):
         if self.busy:
@@ -856,7 +871,7 @@ class ComparisonWindow:
             Figure(figsize=(14, 6), layout="constrained"),
             self.selected_result,
             self.hidden,
-            self.font_size.get(),
+            self.chosen_font_size(),
         )
         plot.draw([(ax.get_xlim(), ax.get_ylim()) for ax in self.plot.axes])
         self.task(
