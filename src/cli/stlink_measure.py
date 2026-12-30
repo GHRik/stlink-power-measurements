@@ -7,6 +7,7 @@ Example:
 See docs/methodology.md for setup, calibration, and reproducibility guidance.
 """
 
+from contextlib import suppress
 from pathlib import Path
 import sys
 
@@ -51,11 +52,22 @@ def run_experiment(settings):
         off_seconds=settings.off_seconds,
         trigger_delay_ms=getattr(settings, "trigger_delay_ms", 0),
     )
+    # Reserve the output name before touching the meter, especially with --exact-name.
     session = create_session(settings)
-    meter = Device(settings.port)
+    meter = None
+    try:
+        meter = Device(settings.port)
+        identity = identify_device(meter)
+    except BaseException:
+        # Keep the startup error and never remove a session that already contains files.
+        if meter is not None:
+            with suppress(OSError):
+                meter.close()
+        with suppress(OSError):
+            session.rmdir()
+        raise
 
     try:
-        identity = identify_device(meter)
         configure_device(meter, settings)
         save_session_settings(session, meter, settings, identity)
         save_json(session / "warmup.json", warm_up(meter, getattr(settings, "warmup_seconds", 180)))
