@@ -36,7 +36,6 @@ include = ["src", "src.*"]
 "src.gui.desktop.frontend" = ["*.html", "*.js", "*.css", "assets/*.ico", "assets/*.png", "assets/*.svg"]
 "src.gui.desktop.backend" = ["config.json"]
 "src.gui_demo" = ["README.md"]
-"src.gui_demo.frontend" = ["*.js"]
 
 [tool.ruff]
 line-length = 100
