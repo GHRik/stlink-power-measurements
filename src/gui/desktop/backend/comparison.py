@@ -571,23 +571,27 @@ if __name__ == "__main__":
     parser.add_argument("--hidden", nargs="+", default=[])
     parser.add_argument("sessions", nargs="+")
     args = parser.parse_args()
-    if args.export_samples:
-        export_samples(
-            args.root,
-            args.sessions,
-            args.out,
-            args.from_s,
-            args.to_s,
-            {tuple(key) for key in args.excluded_repeats},
-        )
-    else:
-        generate_comparison(
-            args.root,
-            args.sessions,
-            args.out,
-            args.from_s,
-            args.to_s,
-            args.view,
-            args.render,
-            args.hidden,
-        )
+    try:
+        if args.export_samples:
+            export_samples(
+                args.root,
+                args.sessions,
+                args.out,
+                args.from_s,
+                args.to_s,
+                {tuple(key) for key in args.excluded_repeats},
+            )
+        else:
+            generate_comparison(
+                args.root,
+                args.sessions,
+                args.out,
+                args.from_s,
+                args.to_s,
+                args.view,
+                args.render,
+                args.hidden,
+            )
+    except ValueError as error:
+        # A rejected range or selection is shown to the user as it is, without a traceback.
+        sys.exit(str(error))
