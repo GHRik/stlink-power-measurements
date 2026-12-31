@@ -41,8 +41,12 @@ jobs:
         run: node tests/gui/desktop/frontend/run_frontend_tests.cjs
 
   integration-test:
-    name: Integration Test
-    runs-on: windows-latest
+    name: Integration Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
