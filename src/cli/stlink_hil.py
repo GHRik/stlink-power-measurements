@@ -50,8 +50,16 @@ Examples
         metavar="DIR",
         help="Parent directory for automation logs and measurements (default: repository results/).",
     )
+    parser.add_argument(
+        "-gi",
+        "--galvanic-isolation",
+        action="store_true",
+        help="Confirm that the DUT USB connection is galvanically isolated and skip the prompt.",
+    )
     args = parser.parse_args(argv)
-    return run(args.config, dry_run=args.dry_run, out=args.out)
+    return run(
+        args.config, dry_run=args.dry_run, out=args.out, galvanic_isolation=args.galvanic_isolation
+    )
 
 
 def cli():

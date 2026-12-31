@@ -209,9 +209,10 @@ def run_command(command, timeout, log=None, cwd=None):
 
 
 class Hardware:
-    def __init__(self, config, directory):
+    def __init__(self, config, directory, *, galvanic_isolation=False):
         self.config = config
         self.directory = directory
+        self.galvanic_isolation = galvanic_isolation
         self.relays = None
         self.hub = create_hub(config["hub"], run_command, self.event)
 
@@ -330,9 +331,12 @@ class Hardware:
             run_command(command, timeout, log, cwd=ROOT)
 
     def disconnect_hub(self):
+        if self.galvanic_isolation:
+            return
         message = (
             "Firmware upload completed. Physically disconnect the DUT USB hub from the PC "
-            "before measurement. A connected hub, even with its ports switched off, "
+            "before measurement or ensure the DUT USB connection is galvanically isolated. "
+            "A connected hub, even with its ports switched off, "
             "may affect current readings. Keep STLINK and the relay controller connected. "
             "Click OK to continue; leaving the hub connected is an intentional choice."
         )
@@ -348,7 +352,7 @@ class Hardware:
                     break
                 time.sleep(0.1)
         else:
-            input("Disconnect the DUT hub if required, then press Enter to continue: ")
+            input("Press Enter once the DUT hub is disconnected or galvanically isolated: ")
 
     def close(self):
         try:
@@ -444,7 +448,7 @@ class DryRun(Hardware):
         )
 
 
-def run(config_path, *, dry_run=False, out=None):
+def run(config_path, *, dry_run=False, out=None, galvanic_isolation=False):
     """Run one HIL sequence from its config file."""
     config = load_config(config_path)
     if dry_run:
@@ -467,5 +471,5 @@ def run(config_path, *, dry_run=False, out=None):
     directory.mkdir(parents=True)
     (directory / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
     print(f"Logs and measurements: {directory}", flush=True)
-    sequence(config, Hardware(config, directory))
+    sequence(config, Hardware(config, directory, galvanic_isolation=galvanic_isolation))
     return 0
