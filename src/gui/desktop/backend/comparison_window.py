@@ -65,12 +65,17 @@ def legend_label(row):
     )
 
 
+TRACE_MODES = ("Current [mA]", "Log current [mA]", "Deviation from reference [%]")
+
+
 class ComparisonFigure:
     """Matplotlib artists shared by the desktop view and explicit exports."""
 
-    def __init__(self, figure, result, hidden=(), font_size=8):
+    def __init__(self, figure, result, hidden=(), font_size=8, *, mode=0, reference=None):
         self.figure, self.result, self.hidden = figure, result, set(hidden)
         self.font_size = font_size
+        self.mode = mode
+        self.reference = reference
         self.axes = figure.subplots(1, 2)
         self.targets = []
         self.draw()
@@ -85,10 +90,32 @@ class ComparisonFigure:
             ax.grid(alpha=0.25)
             ax.tick_params(labelsize=self.font_size)
             ax.ticklabel_format(axis="y", style="plain", useOffset=False)
-        for series in self.result["preview"]["series"]:
+        if self.mode == 1:
+            left.set_yscale("log", nonpositive="mask")
+        series_list = self.result["preview"]["series"]
+        reference = next(
+            (s for s in series_list if s["points"] and (s["id"], s["repeat"]) == self.reference),
+            None,
+        )
+        self.trace_points = []
+        for series in series_list:
             if series["id"] in self.hidden:
                 continue
-            points = np.asarray(series["points"])
+            points = np.asarray(series["points"], dtype=float)
+            if not points.size:
+                continue
+            if self.mode == 1:
+                points[:, 1:] = np.where(points[:, 1:] > 0, points[:, 1:], np.nan)
+            if self.mode == 2:
+                if reference is None:
+                    continue
+                baseline = np.asarray(reference["points"])
+                current = np.interp(
+                    points[:, 0], baseline[:, 0], baseline[:, 1], left=np.nan, right=np.nan
+                )
+                current[np.abs(current) <= 1e-6] = np.nan
+                points[:, 1:] = 100 * (points[:, 1:] - current[:, None]) / np.abs(current[:, None])
+            self.trace_points.append(points)
             (line,) = left.plot(
                 points[:, 0], points[:, 1], color=series["color"], alpha=0.7, linewidth=0.8
             )
@@ -134,7 +161,13 @@ class ComparisonFigure:
                     "mean",
                 )
             )
-        left.set(xlabel="Time [s]", ylabel="Current [mA]", title="Current traces")
+        left.set(xlabel="Time [s]", ylabel=TRACE_MODES[self.mode], title="Current traces")
+        if self.mode == 2:
+            if reference is None:
+                left.set_title("Select a reference trace")
+            else:
+                left.set_title(f"Reference: {reference['id']} · {reference['repeat']}")
+                left.axhline(0, color="gray", linestyle="--", linewidth=0.8)
         left.set_xlim(*self.result["preview"]["bounds"])
         right.set(xlabel="Session", ylabel="Mean current [mA]", title="Mean current ± sample SD")
         right.set_xticks(
@@ -166,17 +199,19 @@ class ComparisonFigure:
     def fit_trace_y(self):
         low, high = self.axes[0].get_xlim()
         extremes = []
-        for series in self.result["preview"]["series"]:
-            if series["id"] in self.hidden:
-                continue
-            points = np.asarray(series["points"])
+        for points in self.trace_points:
             # Include neighboring bin centers to cover the visible line segments.
             first = max(0, np.searchsorted(points[:, 0], low) - 1)
             last = min(len(points), np.searchsorted(points[:, 0], high) + 1)
             if last > first:
-                extremes.extend([points[first:last, 2].min(), points[first:last, 3].max()])
+                visible = points[first:last, 1:]
+                extremes.extend(visible[np.isfinite(visible)])
         if extremes:
             minimum, maximum = min(extremes), max(extremes)
+            if self.mode == 1:
+                margin = max((np.log(maximum) - np.log(minimum)) * 0.08, 0.01)
+                self.axes[0].set_ylim(minimum * np.exp(-margin), maximum * np.exp(margin))
+                return
             pad = max((maximum - minimum) * 0.08, abs(maximum) * 0.001, 1e-6)
             self.axes[0].set_ylim(minimum - pad, maximum + pad)
 
@@ -191,7 +226,7 @@ class ComparisonFigure:
             label, kind = labels[selection.artist]
             x, y = selection.target
             value = (
-                f"X: {x:.6f} s\nY: {y:.4f} mA (bin mean)"
+                f"X: {x:.6f} s\nY: {y:.4f} {'%' if self.mode == 2 else 'mA'} (bin mean)"
                 if kind == "trace"
                 else f"Mean: {y:.4f} mA"
             )
@@ -208,7 +243,14 @@ class ComparisonFigure:
             if index not in sides:
                 continue
             export = Figure(figsize=(14, 6), layout="constrained")
-            plots = ComparisonFigure(export, self.result, self.hidden, self.font_size)
+            plots = ComparisonFigure(
+                export,
+                self.result,
+                self.hidden,
+                self.font_size,
+                mode=self.mode,
+                reference=self.reference,
+            )
             plots.draw(limits)
             export.delaxes(plots.axes[1 - index])
             plots.axes[index].set_subplotspec(export.add_gridspec(1, 1)[0])
@@ -221,7 +263,12 @@ class ComparisonFigure:
         (folder / "summary.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
         (folder / "view.json").write_text(
             json.dumps(
-                dict(limits=limits, analysis_range=self.result["preview"]["analysis_range"])
+                dict(
+                    limits=limits,
+                    analysis_range=self.result["preview"]["analysis_range"],
+                    trace_mode=self.mode,
+                    reference=self.reference,
+                )
             ),
             encoding="utf-8",
         )
@@ -326,6 +373,19 @@ class ComparisonWindow:
         self.entries.append(font_picker)
         self.sessions = ttk.Frame(self.body, padding=8)
         self.sessions.pack(fill="x")
+        scale_controls = ttk.Frame(self.body, padding=(8, 0))
+        scale_controls.pack(fill="x")
+        ttk.Label(scale_controls, text="Left Y axis").pack(side="left", padx=(0, 4))
+        self.trace_mode = ttk.Combobox(
+            scale_controls, values=TRACE_MODES, width=29, state="readonly"
+        )
+        self.trace_mode.current(0)
+        self.trace_mode.pack(side="left")
+        ttk.Label(scale_controls, text="Reference").pack(side="left", padx=(12, 4))
+        self.reference_picker = ttk.Combobox(scale_controls, width=42, state="disabled")
+        self.reference_picker.pack(side="left", fill="x", expand=True)
+        for picker in (self.trace_mode, self.reference_picker):
+            picker.bind("<<ComboboxSelected>>", lambda event: self.render(keep_time=True))
         self.figure = Figure(figsize=(14, 5), layout="constrained")
         self.canvas = FigureCanvasTkAgg(self.figure, master=self.body)
         self.toolbar = ComparisonToolbar(self.canvas, self.body, pack_toolbar=False)
@@ -434,8 +494,28 @@ class ComparisonWindow:
                 key=lambda series: plot_order[series["id"]],
             )
         ]
+        mode = self.trace_mode.current()
+        references = {
+            f"{series['id']} · {series['display_name']} · {series['repeat']}": (
+                series["id"],
+                series["repeat"],
+            )
+            for series in self.selected_result["preview"]["series"]
+            if series["points"]
+        }
+        selected = self.reference_picker.get()
+        self.reference_picker.configure(
+            values=list(references), state="readonly" if mode == 2 else "disabled"
+        )
+        if selected not in references:
+            self.reference_picker.set("")
         self.plot = ComparisonFigure(
-            self.figure, self.selected_result, self.hidden, self.chosen_font_size()
+            self.figure,
+            self.selected_result,
+            self.hidden,
+            self.chosen_font_size(),
+            mode=mode,
+            reference=references.get(selected),
         )
         if limits:
             self.plot.draw(limits)
@@ -825,6 +905,15 @@ class ComparisonWindow:
         }
         self.display_names = {row["id"]: row.get("display_name", row["name"]) for row in rows}
         self.colors = {row["id"]: row["color"] for row in rows}
+        mode = self.result.pop("trace_mode", 0)
+        reference = self.result.pop("reference", None)
+        self.trace_mode.current(mode)
+        self.reference_picker.set("")
+        for series in self.result["preview"]["series"]:
+            sid, repeat = series["id"], series["repeat"]
+            if reference == [sid, repeat]:
+                self.reference_picker.set(f"{sid} · {self.display_names[sid]} · {repeat}")
+                break
         self.render(view_limits=limits)
 
     def save(self):
@@ -878,6 +967,8 @@ class ComparisonWindow:
             self.selected_result,
             self.hidden,
             self.chosen_font_size(),
+            mode=self.plot.mode,
+            reference=self.plot.reference,
         )
         plot.draw([(ax.get_xlim(), ax.get_ylim()) for ax in self.plot.axes])
         self.task(

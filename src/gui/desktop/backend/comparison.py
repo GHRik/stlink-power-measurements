@@ -448,7 +448,11 @@ class ComparisonData:
         names = [row["name"] for row in sorted(rows, key=lambda row: int(row["id"][1:]))]
         with self._lock:
             self._render(begin, end, names=names)
-            return self.get_comparison(), rows, limits
+            result = self.get_comparison()
+            mode = view.get("trace_mode", 0)
+            result["trace_mode"] = mode if type(mode) is int and mode in (0, 1, 2) else 0
+            result["reference"] = view.get("reference")
+            return result, rows, limits
 
     def export_selected_samples(self, destination, begin, end, excluded=()):
         with self._lock:
