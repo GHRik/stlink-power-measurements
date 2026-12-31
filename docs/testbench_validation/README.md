@@ -31,7 +31,7 @@ Raspberry Pi Pico 2 W current measurements compare direct STLINK connection (Ref
   - [Does a resistive load show the HIL offset?](#does-a-resistive-load-show-the-hil-offset)
   - [Does the Numato USB connection explain the offset?](#does-the-numato-usb-connection-explain-the-offset)
   - [Does a higher HIL setpoint explain the offset?](#does-a-higher-hil-setpoint-explain-the-offset)
-- [Open questions](#open-questions)
+- [Questions](#questions)
 - [Data and reproduction](#data-and-reproduction)
 
 ## Test conditions
@@ -362,11 +362,11 @@ Data: [summary CSV](data/150ohm_resistor_summary.csv) · [source sessions and su
 
 </details>
 
-## Open questions
+## Questions
 
-1. What electrical path causes the USB-hub connection to change the reading?
-2. Why does HIL read roughly 2 mA higher with the Pico but not with the resistor load?
-3. What causes the remaining differences in the first samples' startup waveform shape?
+1. **What electrical path causes the USB-hub connection to change the reading?** The USB connection preserves a ground path even when VBUS and the data lines are disconnected. Galvanic isolation is also required.
+2. **Why does HIL read roughly 2 mA higher with the Pico but not with the resistor load?** The LDO on the Raspberry Pi Pico 2 W caused the offset. After disabling it, the DUT1 direct Reference and relay-path measurements differ by 0.018%.
+3. **What causes the remaining differences in the first samples' startup waveform shape?** A ground loop introduces noise. Physically unplugging USB or adding galvanic isolation resolves the issue.
 
 ## Data and reproduction
 
