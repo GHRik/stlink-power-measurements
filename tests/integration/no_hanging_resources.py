@@ -1,12 +1,15 @@
 """Check that the installed CLI and a measurement controller leave no live processes."""
 
+import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
 
-from process_checks import require_isolated_processes, require_no_processes
+from process_checks import RemainingProcesses, require_isolated_processes, require_no_processes
+from runtime_scenarios import hil_config
 
 from src.stlink.measurement_controller import MeasurementController
 
@@ -80,8 +83,70 @@ def require_no_empty_files(directory, scenario, *, stop_marker=None):
     print(f"{scenario} left no unexpected empty files.", flush=True)
 
 
+def exercise_workers(directory):
+    temporary = directory / "worker-tmp"
+    temporary.mkdir()
+    env = dict(os.environ, TMPDIR=str(temporary))
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "unittest",
+            "tests.gui.desktop.backend.test_gui_capture.CaptureProcessTests.test_stop_runs_worker_cleanup_without_hardware",
+            "tests.gui.desktop.backend.test_gui_capture.CaptureProcessTests.test_worker_exception_removes_event_directory",
+            "tests.gui.desktop.backend.test_gui_capture.CaptureProcessTests.test_window_close_stops_capture_and_its_controller",
+            "tests.hil.test_runner.AutomationTests.test_gui_stop_waits_for_measurement_cleanup",
+            "tests.hil.test_runner.AutomationTests.test_subprocess_failure_stops_sequence",
+            "tests.hil.test_runner.AutomationTests.test_subprocess_timeout_terminates_process",
+            "tests.stlink.test_measurement_controller.ControllerTests.test_controller_exit_does_not_leave_its_worker_running",
+            "tests.stlink.test_measurement_controller.ControllerTests.test_device_close_releases_serial_after_command_failure_or_interruption",
+        ],
+        env=env,
+        check=True,
+        timeout=120,
+    )
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "src.gui.desktop.backend.hil_worker",
+            json.dumps(hil_config(directory)),
+            "--dry-run",
+        ],
+        env=env,
+        check=True,
+        timeout=30,
+    )
+    invalid = subprocess.run(
+        [sys.executable, "-m", "src.gui.desktop.backend.hil_worker", "{}", "--dry-run"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if invalid.returncode != 1 or "ERROR:" not in invalid.stderr:
+        raise RuntimeError(f"Expected HIL config validation to fail: {invalid.stderr}")
+    require_no_processes("GUI capture and HIL workers")
+    leftovers = list(temporary.iterdir())
+    if leftovers:
+        raise RuntimeError(f"Workers left temporary files: {leftovers}")
+
+
 def main(cli):
     require_isolated_processes()
+    probe = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"])
+    try:
+        try:
+            require_no_processes("Leftover subprocess negative control")
+        except RemainingProcesses as error:
+            if f"{probe.pid} (" not in str(error):
+                raise
+        else:
+            raise RuntimeError("The live negative-control subprocess was not detected")
+    finally:
+        probe.terminate()
+        probe.wait(timeout=5)
+    require_no_processes("Negative-control cleanup")
     with TemporaryDirectory(prefix="stlink-cleanup-") as temporary:
         directory = Path(temporary)
         demo = directory / "demo"
@@ -96,6 +161,36 @@ def main(cli):
         require_output(plot)
         require_no_empty_files(demo, "CLI analyze")
 
+        failed = directory / "failed-capture"
+        failed.mkdir()
+        result = subprocess.run(
+            [
+                cli,
+                "capture",
+                "--port",
+                "/dev/stlink-no-such-port",
+                "--name",
+                "missing",
+                "--repeats",
+                "1",
+                "--seconds",
+                "1",
+                "--out",
+                str(failed),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if result.returncode != 1 or "could not open port" not in result.stderr.lower():
+            raise RuntimeError(
+                f"Expected serial-open failure, got {result.returncode}: {result.stderr}"
+            )
+        if list(failed.iterdir()):
+            raise RuntimeError("Failed capture left a session directory")
+        require_no_processes("Failed serial open")
+
+        exercise_workers(directory)
         for forced, scenario in ((False, "Cooperative stop"), (True, "Forced stop")):
             run = directory / scenario
             exercise_controller(run, forced=forced)

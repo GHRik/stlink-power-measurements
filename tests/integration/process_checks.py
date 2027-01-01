@@ -4,6 +4,10 @@ import os
 from pathlib import Path
 
 
+class RemainingProcesses(RuntimeError):
+    """The isolated scenario exited with live descendants."""
+
+
 def require_isolated_processes():
     if os.getpid() != 1 or Path("/proc/self").resolve() != Path("/proc/1"):
         raise RuntimeError(
@@ -29,5 +33,5 @@ def require_no_processes(scenario):
         if status["State"][0] not in ("Z", "X"):
             remaining.append(f"{process.name} ({status['Name']})")
     if remaining:
-        raise RuntimeError(f"{scenario} left running processes: {', '.join(remaining)}")
+        raise RemainingProcesses(f"{scenario} left running processes: {', '.join(remaining)}")
     print(f"{scenario} left no running processes.", flush=True)

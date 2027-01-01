@@ -1,5 +1,5 @@
 # Check CLI and controller cleanup for leftover processes and unexpected empty files.
-name: Test no hanging resources
+name: Runtime Cleanup
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
   no-hanging-resources:
     needs: changes
     if: fromJSON(needs.changes.outputs.checks).cleanup
-    name: Test no hanging resources
+    name: Runtime Cleanup
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
