@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "No Hidden Process After Installation",
+  "label": "No Unexpected Processes",
   "message": "1/1 passed",
   "color": "brightgreen"
 }
