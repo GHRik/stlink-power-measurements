@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "CLI Process Check",
-  "message": "pending · 0c7525b",
-  "color": "lightgrey"
+  "message": "0/1 passed, failed · 0c7525b",
+  "color": "red"
 }
