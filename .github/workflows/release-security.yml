@@ -37,9 +37,39 @@ jobs:
             commit -m 'Sync citation version with package metadata'
           git push origin HEAD:refs/heads/master
 
+  previous-ci:
+    name: Look for full CI on the same commit
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run_id: ${{ steps.lookup.outputs.run_id }}
+    steps:
+      - name: Find a successful full master run for this SHA
+        id: lookup
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch=master -f event=push -f head_sha="$GITHUB_SHA" -F per_page=1 \
+            --jq '.workflow_runs[0] | select(.conclusion == "success") | .id') || exit 0
+          if [[ -z "$run_id" ]]; then
+            exit 0
+          fi
+          jobs=$(gh api --paginate --slurp \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100") || exit 0
+          if jq -e 'any(.[].jobs[]; .name == "Full CI passed" and .conclusion == "success")' \
+              <<< "$jobs" > /dev/null; then
+            echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+            echo "Reusing full CI: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   tests:
     name: Full CI suite
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: previous-ci
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.previous-ci.outputs.run_id == ''
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
@@ -135,8 +165,12 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [tests, build]
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [previous-ci, tests, build]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' &&
+      needs.previous-ci.result == 'success' && needs.build.result == 'success' &&
+      (needs.tests.result == 'success' ||
+       (needs.tests.result == 'skipped' && needs.previous-ci.outputs.run_id != ''))
     runs-on: ubuntu-latest
     permissions:
       contents: write

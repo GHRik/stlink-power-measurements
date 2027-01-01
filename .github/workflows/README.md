@@ -10,7 +10,7 @@
 | [No Hanging Resources](ci.yml) | Do tested scenarios clean up child processes, temporary files and mocked serial connections? | Linux only. File checks cover test directories and allow the expected controller stop file. |
 | [CodeQL](codeql.yml) | Do the Python and JavaScript scans complete and submit their findings? | Scan success does not establish that the code is vulnerability-free. |
 | [Detect changed paths](changed-paths.yml) | Which checks should run for this change? | Uncertain changes, tags and manual CI runs trigger the full suite. Skipped checks provide no result for that commit. |
-| [Release Security](release-security.yml) | Did the full CI suite pass for this version tag, and did both attestations verify for the same wheel? | Only version tag runs publish releases. Manual runs verify and upload artifacts. The SBOM lists Python runtime dependencies resolved on Linux. |
+| [Release Security](release-security.yml) | Did full CI pass for the tag's commit, and did both attestations verify for the same wheel? | Only version tag runs publish releases. Manual runs verify and upload artifacts. The SBOM lists Python runtime dependencies resolved on Linux. |
 | [README badges](badges.yml) | What ran, and what was the result for this commit or release? | Badge images may be cached. Check the displayed SHA or tag against the [status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json). |
 
 Physical accuracy, calibration and electrical behavior are covered separately in [Testbench validation](../../docs/testbench_validation/README.md).
@@ -18,3 +18,7 @@ Physical accuracy, calibration and electrical behavior are covered separately in
 Before creating a version tag, run `python .github/scripts/sync_citation.py` from the
 repository root, or run **Release Security** on `master` with **sync_citation** enabled.
 The tag build checks that the citation version matches the package.
+
+Release Security reuses a complete, successful CI run from a push to `master` for the
+exact tagged commit. If no qualifying run is available, Release Security runs full CI
+itself. In both cases it builds and verifies the release artifacts for the tag.

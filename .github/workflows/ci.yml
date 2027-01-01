@@ -197,9 +197,14 @@ jobs:
       languages: ${{ toJSON(fromJSON(needs.changes.outputs.checks).languages) }}
 
   require-full-suite:
-    name: Require all checks for the tag
-    if: always() && github.ref_type == 'tag'
+    name: Full CI passed
+    if: >-
+      always() &&
+      (github.ref_type == 'tag' ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/master' &&
+        !contains(needs.*.result, 'skipped')))
     needs:
+      - changes
       - backend-test
       - frontend-test
       - integration-test
