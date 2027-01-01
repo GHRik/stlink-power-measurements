@@ -22,14 +22,14 @@
     {
       "label": "E2E No Internet Connection",
       "run": "53171147959",
-      "workflow_conclusion": "pending",
-      "result": "pending"
+      "workflow_conclusion": "success",
+      "result": "1/1 passed · 0c7525b"
     },
     {
       "label": "Runtime Cleanup",
       "run": "53171148016",
-      "workflow_conclusion": "pending",
-      "result": "pending"
+      "workflow_conclusion": "success",
+      "result": "1/1 passed · 0c7525b"
     },
     {
       "label": "CLI Process Check",
