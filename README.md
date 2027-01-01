@@ -1,4 +1,5 @@
 <p>
+  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/offline-runtime.yml?query=branch%3Amaster"><img align="right" alt="Offline runtime" src="https://github.com/GHRik/stlink-power-measurements/actions/workflows/offline-runtime.yml/badge.svg?branch=master&amp;event=push"></a>
   <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster"><img align="right" alt="Code Quality" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fcode-quality.json"></a>
   <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster"><img align="right" alt="Tests" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Ftests.json"></a>
   <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster"><img align="right" alt="Security" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json"></a>
@@ -11,6 +12,8 @@
 **An open-source framework for automated power measurement, analysis, and comparison of embedded systems.**
 
 The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
+
+After installation, CLI demo generation and saved-data analysis work offline. The Offline runtime workflow checks both with external network access disabled.
 
 [![Example current traces](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)
 
