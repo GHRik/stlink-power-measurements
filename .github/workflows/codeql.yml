@@ -1,26 +1,20 @@
-# Scan Python and JavaScript/TypeScript for security issues with CodeQL.
+# Run CodeQL from CI and on a weekly schedule.
 name: CodeQL
 
 on:
-  push:
-    branches: [master]
-    tags: ["**"]
-  pull_request:
-    branches: [master]
+  workflow_call:
+    inputs:
+      languages:
+        required: true
+        type: string
   schedule:
     - cron: "23 4 * * 1"
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  changes:
-    uses: ./.github/workflows/changed-paths.yml
-
   analyze:
-    needs: changes
-    if: fromJSON(needs.changes.outputs.checks).python || fromJSON(needs.changes.outputs.checks).javascript
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
@@ -29,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: ${{ fromJSON(needs.changes.outputs.checks).languages }}
+        language: ${{ fromJSON(inputs.languages || '["python","javascript-typescript"]') }}
     steps:
       - uses: actions/checkout@v4
         with:

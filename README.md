@@ -12,13 +12,13 @@
 
 **Runtime Security**
 
-[![Offline Runtime](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Foffline.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/offline-runtime.yml?query=branch%3Amaster)
-[![No Unexpected Processes](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hidden-process.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hidden-process.yml?query=branch%3Amaster)
-[![No Hanging Resources](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hanging-resources.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hanging-resources.yml?query=branch%3Amaster)
+[![Offline Runtime](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Foffline.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
+[![No Unexpected Processes](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hidden-process.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
+[![No Hanging Resources](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hanging-resources.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
 
 **Software Supply Chain Security**
 
-[![CodeQL](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster)
+[![CodeQL](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
 [![Release Provenance](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Frelease-provenance.json)](https://github.com/GHRik/stlink-power-measurements/releases/latest)
 [![Release SBOM](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Frelease-sbom.json)](https://github.com/GHRik/stlink-power-measurements/releases/latest)
 

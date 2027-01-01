@@ -19,11 +19,7 @@ BACKEND_TESTS = (
 PACKAGING = {"pyproject.toml", "requirements.txt", "setup.py", "setup.cfg", "MANIFEST.in"}
 RUFF_CONFIG = {".ruff.toml", "ruff.toml", ".pre-commit-config.yaml"}
 WORKFLOWS = {
-    "ci.yml": ("backend", "frontend", "integration", "ruff"),
     "codeql.yml": ("python", "javascript"),
-    "offline-runtime.yml": ("offline",),
-    "no-hanging-resources.yml": ("cleanup",),
-    "no-hidden-process.yml": ("installation",),
     "badges.yml": (),
 }
 SCENARIOS = {
