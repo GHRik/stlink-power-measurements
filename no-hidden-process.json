@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "CLI Process Check",
-  "message": "skipped · 5320a26",
-  "color": "lightgrey"
+  "label": "No Unexpected Processes",
+  "message": "1/1 passed · 5604268",
+  "color": "brightgreen"
 }

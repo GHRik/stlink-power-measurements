@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "E2E No Internet Connection",
-  "message": "skipped · 5320a26",
-  "color": "lightgrey"
+  "label": "Offline Runtime",
+  "message": "1/1 passed · 5604268",
+  "color": "brightgreen"
 }

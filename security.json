@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "Code Security (CodeQL)",
-  "message": "skipped · 5320a26",
-  "color": "lightgrey"
+  "label": "CodeQL",
+  "message": "2/2 passed · 5604268",
+  "color": "brightgreen"
 }
