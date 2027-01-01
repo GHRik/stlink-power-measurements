@@ -56,8 +56,11 @@ jobs:
           python -m venv "$generator"
           "$generator/bin/python" -m pip install cyclonedx-bom==7.2.2
           "$generator/bin/cyclonedx-py" environment "$runtime/bin/python" \
-            --pyproject pyproject.toml --spec-version 1.6 --output-reproducible \
+            --pyproject pyproject.toml --spec-version 1.6 \
             --output-file "$release_dir/sbom.cdx.json"
+          # GitHub's CycloneDX detector requires a serial number.
+          jq -e '.bomFormat == "CycloneDX" and .specVersion == "1.6" and
+            (.serialNumber | startswith("urn:uuid:"))' "$release_dir/sbom.cdx.json" > /dev/null
           printf 'wheel_name=%s\n' "${wheel##*/}" >> "$GITHUB_OUTPUT"
 
       - name: Attest wheel build provenance
