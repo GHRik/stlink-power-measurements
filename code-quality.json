@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "Code Quality",
-  "message": "2/2 passed",
-  "color": "brightgreen"
+  "message": "skipped",
+  "color": "lightgrey"
 }

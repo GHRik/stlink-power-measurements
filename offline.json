@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "E2E No Internet Connection",
-  "message": "1/1 passed",
-  "color": "brightgreen"
+  "message": "skipped",
+  "color": "lightgrey"
 }
