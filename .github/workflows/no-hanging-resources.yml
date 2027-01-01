@@ -1,3 +1,4 @@
+# Check CLI and controller cleanup for leftover processes and unexpected empty files.
 name: Test no hanging resources
 
 on:

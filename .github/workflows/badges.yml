@@ -1,3 +1,4 @@
+# Publish README badge counts from completed master runs, including skipped jobs.
 name: README badges
 
 on:

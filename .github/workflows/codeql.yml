@@ -1,3 +1,4 @@
+# Scan Python and JavaScript/TypeScript for security issues with CodeQL.
 name: CodeQL
 
 on:

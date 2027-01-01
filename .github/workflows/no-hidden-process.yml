@@ -1,3 +1,4 @@
+# Install only the project wheel offline and check packages, startup hooks, and leftover processes.
 name: No hidden process
 
 on:

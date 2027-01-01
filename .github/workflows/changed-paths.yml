@@ -1,3 +1,4 @@
+# Determine which checks a change needs and enable the full suite for tags.
 name: Detect changed paths
 
 on:

@@ -1,3 +1,4 @@
+# Generate demo data and analyze saved results in an isolated network namespace.
 name: E2E No Internet Connection
 
 on:
