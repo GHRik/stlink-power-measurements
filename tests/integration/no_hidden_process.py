@@ -185,13 +185,15 @@ def main(wheel):
         require_no_processes("Offline dependency installation")
 
         work = Path(directory)
+        unexpected_tool = str(Path("/usr/bin/true").resolve(strict=True))
         trace_cli(
             python,
             work,
             "unexpected-executable",
             "-c",
-            "import subprocess; subprocess.run(['/usr/bin/true'], check=True)",
-            unexpected="/usr/bin/true",
+            "import subprocess, sys; subprocess.run([sys.argv[1]], check=True)",
+            unexpected_tool,
+            unexpected=unexpected_tool,
         )
         trace_cli(
             python,
