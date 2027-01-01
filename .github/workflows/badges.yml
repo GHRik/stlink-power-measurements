@@ -2,8 +2,10 @@
 name: README badges
 
 on:
+  push:
+    branches: [master]
   workflow_run:
-    workflows: [CI, CodeQL, E2E No Internet Connection, Test no hanging resources, No Unexpected Processes]
+    workflows: [CI, CodeQL, E2E No Internet Connection, Runtime Cleanup, Wheel and CLI Process Check]
     branches: [master]
     types: [completed]
   workflow_dispatch:
@@ -17,12 +19,12 @@ concurrency:
 
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event != 'pull_request'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Publish latest completed master checks
+      - name: Publish checks for the current master commit
         shell: bash
         run: |
           cd "$(mktemp -d)"
@@ -35,46 +37,65 @@ jobs:
           elif [[ $? != 2 ]]; then
             exit 1
           fi
+          head=$(git ls-remote --exit-code origin refs/heads/master | cut -f1)
 
           write_badge() {
             local label=$1 workflow=$2 pattern=$3 expected=$4 output=$5
-            local run_id jobs
-            run_id=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
-              -f branch=master -f status=completed -F per_page=100 \
-              --jq '[.workflow_runs[] | select(.event != "pull_request")][0].id // empty')
-            if [[ -z "$run_id" ]]; then
-              jq -n --arg label "$label" '{schemaVersion: 1, $label, message: "pending", color: "lightgrey"}' > "$output"
+            local run run_id status conclusion event jobs
+            run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+              -f branch=master -f head_sha="$head" -F per_page=100 \
+              --jq '[.workflow_runs[] | select(.event != "pull_request")][0] | select(. != null) | [.id, .status, (.conclusion // "-"), .event] | @tsv')
+            read -r run_id status conclusion event <<< "$run"
+            if [[ "$status" != completed ]]; then
+              jq -n --arg label "$label" --arg sha "${head:0:7}" '{schemaVersion: 1, $label, message: "pending · \($sha)", color: "lightgrey"}' > "$output"
+              printf '%s\t%s\t%s\t%s\n' "$label" "${run_id:--}" "pending" "pending" >> checks.tsv
               return
             fi
             jobs=$(gh api --paginate --slurp \
               "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100")
-            jq --arg label "$label" --arg pattern "$pattern" --argjson expected "$expected" '
+            jq --arg label "$label" --arg pattern "$pattern" --argjson expected "$expected" --arg conclusion "$conclusion" --arg event "$event" --arg sha "${head:0:7}" '
               [.[] | .jobs[]] as $all
               | [$all[] | select(.name | test($pattern))] as $jobs
               | ($jobs | map(select(.conclusion == "success")) | length) as $passed
-              | ($jobs | map(select(.conclusion != "skipped")) | length) as $ran
+              | ($jobs | map(select(.conclusion == "cancelled")) | length) as $cancelled
+              | ($jobs | map(select(.conclusion != "skipped" and .conclusion != "cancelled")) | length) as $ran
               | ([($jobs | length), $expected] | max) as $total
-              | ($total - $ran) as $skipped
-              | ([$all[] | select((.name | endswith("Classify changes")) and .conclusion != "success")] | length > 0) as $selection_failed
+              | ($total - $ran - $cancelled) as $skipped
+              | ([$all[] | select((.name | endswith("Classify changes")) and .conclusion == "success")] | length > 0) as $classified
+              | (($jobs | length) == 0 or (($event == "workflow_dispatch" or $event == "schedule") and $skipped > 0)) as $missing
+              | ($ran > $passed or ($conclusion == "failure" and ($classified | not))) as $failed
               | {schemaVersion: 1, $label,
-                 message: (if $selection_failed then "selection failed"
+                 message: (if $failed then "\($passed)/\($ran) passed, failed"
+                           elif $cancelled > 0 or ($conclusion == "cancelled" and $skipped > 0) then "cancelled"
+                           elif ($classified | not) or $missing then "missing results"
                            elif $ran == 0 then "skipped"
                            elif $skipped > 0 then "\($passed)/\($ran) passed, \($skipped) skipped"
-                           else "\($passed)/\($ran) passed" end),
-                 color: (if $selection_failed or $passed < $ran then "red"
+                           else "\($passed)/\($ran) passed" end) + " · \($sha)",
+                 color: (if $failed then "red"
+                         elif $cancelled > 0 or ($conclusion == "cancelled" and $skipped > 0) then "orange"
+                         elif ($classified | not) or $missing then "red"
                          elif $skipped > 0 then "lightgrey"
                          else "brightgreen" end)}
             ' <<< "$jobs" > "$output"
+            printf '%s\t%s\t%s\t%s\n' "$label" "$run_id" "$conclusion" "$(jq -r '.message' "$output")" >> checks.tsv
           }
 
+          : > checks.tsv
           write_badge "Code Quality" ci.yml '^Ruff( format)?$' 2 code-quality.json
-          write_badge "OS Integration" ci.yml '^Integration Test \(' 3 os-integration.json
+          write_badge "OS Integration" ci.yml '^(Integration Test \(|integration-test$|Integration Test$)' 3 os-integration.json
           write_badge "Unit Tests" ci.yml '^(Backend Test|Frontend Test)$' 2 tests.json
           write_badge "E2E No Internet Connection" offline-runtime.yml '^(offline-runtime|Offline runtime|Test E2E no internet connection|E2E No Internet Connection)$' 1 offline.json
-          write_badge "No hanging resources" no-hanging-resources.yml '^Test no hanging resources$' 1 no-hanging-resources.json
-          write_badge "No Unexpected Processes" no-hidden-process.yml '^(No hidden process|No Hidden Process After Installation|No Unexpected Processes)$' 1 no-hidden-process.json
-          write_badge "Code Security (CodeQL)" codeql.yml '^Analyze \(' 2 security.json
-          git add code-quality.json os-integration.json tests.json offline.json no-hanging-resources.json no-hidden-process.json security.json
+          write_badge "Runtime Cleanup" no-hanging-resources.yml '^(Test no hanging resources|Runtime Cleanup)$' 1 no-hanging-resources.json
+          write_badge "CLI Process Check" no-hidden-process.yml '^(No hidden process|No Hidden Process After Installation|No Unexpected Processes|Wheel and CLI Process Check)$' 1 no-hidden-process.json
+          write_badge "Code Security (CodeQL)" codeql.yml '^(Analyze \(|[Aa]nalyze$)' 2 security.json
+          jq -Rn --arg commit "$head" '
+            {commit: $commit, checks: [inputs | split("\t") | {label: .[0], run: .[1], workflow_conclusion: .[2], result: .[3]}]}
+          ' < checks.tsv > status.json
+          current=$(git ls-remote --exit-code origin refs/heads/master | cut -f1)
+          if [[ "$current" != "$head" ]]; then
+            exit 0
+          fi
+          git add code-quality.json os-integration.json tests.json offline.json no-hanging-resources.json no-hidden-process.json security.json status.json
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \

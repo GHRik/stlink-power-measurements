@@ -1,13 +1,19 @@
 # GitHub Actions
 
-| Workflow | What it checks |
-| --- | --- |
-| [CI](ci.yml) | Runs backend and frontend tests, exercises the installed wheel on Windows, macOS, and Ubuntu, and checks Python linting and formatting with Ruff. |
-| [CodeQL](codeql.yml) | Scans Python and JavaScript/TypeScript for security issues and feeds the **Code Security (CodeQL)** badge. The workflow also has a weekly schedule. |
-| [E2E No Internet Connection](offline-runtime.yml) | Installs the package, then generates and analyzes demo data in a network namespace without external access. |
-| [Test no hanging resources](no-hanging-resources.yml) | Checks for leftover processes and unexpected empty files after CLI commands and after both cooperative and forced controller shutdown. The controller's empty stop marker is expected. |
-| [No Unexpected Processes](no-hidden-process.yml) | Inspects the wheel for Python startup hooks and checks what it installs. Then it traces demo and analysis in the installed CLI, allowing only the CLI and Matplotlib's font-listing helper. |
-| [Detect changed paths](changed-paths.yml) | Selects which jobs need to run using the rules in [changed_paths.py](../scripts/changed_paths.py). Jobs outside the selected groups appear as **Skipped**. |
-| [README badges](badges.yml) | Updates the public badges from the latest completed runs on `master`, with skipped checks shown separately from passes. |
+| Workflow | Verifies | Scope limits |
+| --- | --- | --- |
+| [CI](ci.yml) | Backend and frontend tests, Ruff, and installed-wheel demo, analysis, HIL dry-run, frontend assets and headless GUI demo on Windows, macOS and Ubuntu. Linux and macOS also run controller cleanup tests. | The GUI smoke test exercises the real desktop bootstrap and demo API behind a headless display adapter. Native webview rendering and physical measurements are outside its scope. |
+| [CodeQL](codeql.yml) | Runs static analysis for Python and JavaScript/TypeScript and publishes results to code scanning. The badge reports whether the analyses ran successfully. | A green badge does not mean there are no alerts, vulnerabilities or malicious behaviors. |
+| [E2E No Internet Connection](offline-runtime.yml) | Runs CLI demo, analysis, HIL dry-run and the headless GUI demo in an isolated Linux network namespace. A syscall trace rejects observed IPv4/IPv6 connection or addressed-send attempts, including failed attempts. A deliberate failed connection confirms the detector is working. | Dependency setup may use the internet. This covers the traced scenarios and IP syscalls, not native webviews, firmware downloads, arbitrary controller scripts or other application paths. |
+| [Runtime Cleanup](no-hanging-resources.yml) | Checks for live descendants and unexpected empty files after demo, analysis, failed capture startup and controller shutdown. Exercises real GUI capture and HIL workers with simulated hardware, exceptions and cancellation, and checks their temporary directory. Covers serial closure with a mock port. | The documented empty controller.stop marker is expected. File checks are scoped to test output and temporary directories. The workflow does not audit all system resources. |
+| [Wheel and CLI Process Check](no-hidden-process.yml) | Checks wheel startup hooks and packages installed by an offline wheel-only install. Separately traces the installed CLI's demo, analysis and HIL dry-run. Intentional executable and fork tests verify the detector. | Matplotlib may invoke fc-list during plotting. This does not inspect arbitrary Python code inside the CLI, every dependency's internals, native GUI processes or actual device operations. |
+| [Detect changed paths](changed-paths.yml) | Selects affected groups using [changed_paths.py](../scripts/changed_paths.py). Shared fixtures and uncertain changes fall back to the full suite. | Skipped jobs provide no verification for that commit. |
+| [README badges](badges.yml) | Publishes pending, skipped, failed, cancelled and successful results for the current master SHA. Badges show the short SHA, and the [status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json) records the full commit and workflow run IDs. | Badge images may be cached temporarily. Match the displayed SHA to the commit you are reviewing. |
 
-Pushing a tag enables the full suite of tests and code scans regardless of the changed files. Badges reflect branch runs on `master`.
+Pushing a tag enables the full suite. Manually starting a test workflow also enables all checks
+in that workflow, regardless of changed files.
+
+These are software tests. Synthetic samples and mocked hardware verify decoding, conversions,
+time windows, statistics, exported files and software cleanup. Physical accuracy, instrument
+calibration, electrical behavior and hardware reliability require separate measurements.
+See [Testbench validation](../../docs/testbench_validation/README.md).

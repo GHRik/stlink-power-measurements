@@ -1,26 +1,21 @@
-<p>
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster"><img align="right" alt="Unit Tests" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Ftests.json"></a>
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster"><img align="right" alt="OS Integration" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fos-integration.json"></a>
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster"><img align="right" alt="Code Quality" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fcode-quality.json"></a>
-  <a href="CITATION.cff"><img alt="Cite this repository" src="https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue"></a>
-  <a href="https://doi.org/10.5281/zenodo.24866989"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24866989.svg"></a>
-</p>
-<p align="right">
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/offline-runtime.yml?query=branch%3Amaster"><img alt="E2E No Internet Connection" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Foffline.json"></a>
-</p>
-<p align="right">
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hidden-process.yml?query=branch%3Amaster"><img alt="No Unexpected Processes" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hidden-process.json"></a>
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hanging-resources.yml?query=branch%3Amaster"><img alt="No hanging resources" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hanging-resources.json"></a>
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster"><img alt="Code Security (CodeQL)" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json"></a>
-</p>
+[![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24866989.svg)](https://doi.org/10.5281/zenodo.24866989)
 
 # STLINK Power Measurements
+
+[![Code Quality](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fcode-quality.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
+[![OS Integration](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fos-integration.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
+[![Unit Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Ftests.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
+[![E2E No Internet Connection](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Foffline.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/offline-runtime.yml?query=branch%3Amaster)
+[![CLI Process Check](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hidden-process.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hidden-process.yml?query=branch%3Amaster)
+[![Runtime Cleanup](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hanging-resources.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hanging-resources.yml?query=branch%3Amaster)
+[![Code Security (CodeQL)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster)
 
 **An open-source framework for automated power measurement, analysis, and comparison of embedded systems.**
 
 The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
 
-After installation, CLI demo generation and saved-data analysis work offline. The **E2E No Internet Connection** workflow runs both with external network access disabled. **Test no hanging resources** checks for leftover processes and unexpected empty files after the same CLI commands and after stopping a sample measurement controller. **No Unexpected Processes** checks what the wheel installs, then traces demo and analysis to detect unexpected processes.
+The CI checks verify software behavior without physical hardware. They cover offline CLI and headless demo scenarios, runtime cleanup, and unexpected subprocesses during selected CLI operations. Badge results apply to the commit recorded in the CI manifest. See the [workflow coverage and limitations](.github/workflows/README.md) and [CI status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json).
 
 [![Example current traces](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)
 
