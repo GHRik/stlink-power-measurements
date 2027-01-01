@@ -1,26 +1,16 @@
 # GitHub Actions
 
-| Workflow or check | Verifies | Scope limits |
+| Workflow or check | What question does it answer? | Limits |
 | --- | --- | --- |
-| [CI](ci.yml) | Backend and frontend tests, Ruff, and installed-wheel demo, analysis, HIL dry-run, frontend assets and headless GUI demo on Windows, macOS and Ubuntu. The same matrix tests pipx installation and removal. Linux and macOS also run controller cleanup tests. | The GUI smoke test exercises the real desktop bootstrap and demo API behind a headless display adapter. Native webview rendering and physical measurements are outside its scope. |
-| [CodeQL](ci.yml) | Runs static analysis for Python and JavaScript/TypeScript and publishes results to code scanning. The badge reports whether the analyses ran successfully. | A green badge does not mean there are no alerts, vulnerabilities or malicious behaviors. |
-| [E2E No Internet Connection](ci.yml) | Runs CLI demo, analysis, HIL dry-run and the headless GUI demo in an isolated Linux network namespace. A syscall trace rejects observed IPv4/IPv6 connection or addressed-send attempts, including failed attempts. A deliberate failed connection confirms the detector is working. | Dependency setup may use the internet. This covers the traced scenarios and IP syscalls, not native webviews, firmware downloads, arbitrary controller scripts or other application paths. |
-| [Runtime Cleanup](ci.yml) | Checks for live descendants and unexpected empty files after demo, analysis, failed capture startup and controller shutdown. Exercises real GUI capture and HIL workers with simulated hardware, exceptions and cancellation, and checks their temporary directory. Covers serial closure with a mock port. | The documented empty controller.stop marker is expected. File checks are scoped to test output and temporary directories. The workflow does not audit all system resources. |
-| [Wheel and CLI Process Check](ci.yml) | Checks wheel startup hooks and packages installed by an offline wheel-only install. Separately traces the installed CLI's demo, analysis and HIL dry-run. Intentional executable and fork tests verify the detector. | Matplotlib may invoke fc-list during plotting. This does not inspect arbitrary Python code inside the CLI, every dependency's internals, native GUI processes or actual device operations. |
-| [Detect changed paths](changed-paths.yml) | Selects affected groups using [changed_paths.py](../scripts/changed_paths.py). Shared fixtures and uncertain changes fall back to the full suite. | Skipped jobs provide no verification for that commit. |
-| [Release Security](release-security.yml) | Builds one wheel and verifies its provenance and CycloneDX SBOM attestations. Tag runs publish both assets together. | Manual runs upload artifacts. The SBOM lists Python runtime packages resolved with the CLI and GUI extras on Linux. |
-| [README badges](badges.yml) | Publishes pending, skipped, failed, cancelled and successful results for the current master SHA. Badges show the short SHA, and the [status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json) records the full commit and workflow run IDs. | Badge images may be cached temporarily. Match the displayed SHA to the commit you are reviewing. |
+| [Backend and Frontend Tests](ci.yml) | Do Python and JavaScript tests pass? | Synthetic data and simulated hardware only. |
+| [Code Quality](ci.yml) | Do Ruff lint and format checks pass? | Covers lint and formatting rules. |
+| [OS Integration](ci.yml) | Can the wheel run demo, analysis and HIL dry-run on Windows, Ubuntu and macOS? Does pipx install and remove it cleanly? | GUI startup uses a headless adapter. Physical devices and native rendering are outside scope. |
+| [Offline Runtime](ci.yml) | Do demo, analysis and HIL dry-run work offline without observed IP connection or addressed-send attempts? | Linux only. Covers the traced scenarios after dependency installation. |
+| [No Unexpected Processes](ci.yml) | Does the offline wheel install match expectations, and does the installed CLI launch only allowed processes? | Linux only. Runtime tracing covers demo, analysis and HIL dry-run. |
+| [No Hanging Resources](ci.yml) | Do tested scenarios clean up child processes, temporary files and mocked serial connections? | Linux only. File checks cover test directories and allow the expected controller stop file. |
+| [CodeQL](codeql.yml) | Do the Python and JavaScript scans complete and submit their findings? | Scan success does not establish that the code is vulnerability-free. |
+| [Detect changed paths](changed-paths.yml) | Which checks should run for this change? | Uncertain changes, tags and manual CI runs trigger the full suite. Skipped checks provide no result for that commit. |
+| [Release Security](release-security.yml) | Do provenance and CycloneDX SBOM attestations verify for the same wheel? | The SBOM lists Python runtime dependencies resolved on Linux. Only tag runs publish releases. |
+| [README badges](badges.yml) | What ran, and what was the result for this commit or release? | Badge images may be cached. Check the displayed SHA or tag against the [status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json). |
 
-On pushes to `master` and pull requests, CI classifies changed paths once and runs the
-affected checks. Pushing a tag or manually starting CI runs the full suite. CodeQL also
-runs weekly on its own schedule.
-
-One badge publishing run starts after CI finishes on `master` and reads the job results
-from that CI run. Release
-badges verify the wheel and SBOM from the latest published release and report its tag. Manual
-runs do not update them.
-
-These are software tests. Synthetic samples and mocked hardware verify decoding, conversions,
-time windows, statistics, exported files and software cleanup. Physical accuracy, instrument
-calibration, electrical behavior and hardware reliability require separate measurements.
-See [Testbench validation](../../docs/testbench_validation/README.md).
+Physical accuracy, calibration and electrical behavior are covered separately in [Testbench validation](../../docs/testbench_validation/README.md).
