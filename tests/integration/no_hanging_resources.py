@@ -1,35 +1,14 @@
 """Check that the installed CLI and a measurement controller leave no live processes."""
 
-import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
 
+from process_checks import require_isolated_processes, require_no_processes
+
 from src.stlink.measurement_controller import MeasurementController
-
-
-def require_no_processes(scenario):
-    # As PID 1, this script can see every process the command left behind,
-    # including descendants that detached from their original parent.
-    remaining = []
-    for process in Path("/proc").iterdir():
-        if not process.name.isdecimal() or process.name == "1":
-            continue
-        try:
-            status = dict(
-                line.split(":\t", 1)
-                for line in (process / "status").read_text().splitlines()
-                if ":\t" in line
-            )
-        except (FileNotFoundError, ProcessLookupError):
-            continue
-        if status["State"][0] not in ("Z", "X"):
-            remaining.append(f"{process.name} ({status['Name']})")
-    if remaining:
-        raise RuntimeError(f"{scenario} left running processes: {', '.join(remaining)}")
-    print(f"{scenario} left no running processes.", flush=True)
 
 
 def run_cli(cli, *args):
@@ -99,13 +78,6 @@ def require_no_empty_files(directory, scenario, *, stop_marker=None):
     if empty_files:
         raise RuntimeError(f"{scenario} left empty files: {', '.join(empty_files)}")
     print(f"{scenario} left no unexpected empty files.", flush=True)
-
-
-def require_isolated_processes():
-    if os.getpid() != 1 or Path("/proc/self").resolve() != Path("/proc/1"):
-        raise RuntimeError(
-            "Run this test as PID 1 in an isolated PID namespace with its own /proc."
-        )
 
 
 def main(cli):

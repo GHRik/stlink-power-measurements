@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import venv
 from zipfile import ZipFile
 
-from no_hanging_resources import require_isolated_processes, require_no_processes
+from process_checks import require_isolated_processes, require_no_processes
 
 
 def distributions(python):

@@ -55,6 +55,7 @@ def select_checks(paths):
         integration_test = path.startswith("tests/integration/") and path not in {
             "tests/integration/no_hanging_resources.py",
             "tests/integration/no_hidden_process.py",
+            "tests/integration/process_checks.py",
         }
         checks["integration"] |= ci or packaging or source or integration_test
         checks["ruff"] |= ci or packaging or python or suffix == ".ipynb" or path in RUFF_CONFIG
@@ -72,6 +73,7 @@ def select_checks(paths):
         checks["cleanup"] |= runtime or path in {
             ".github/workflows/no-hanging-resources.yml",
             "tests/integration/no_hanging_resources.py",
+            "tests/integration/process_checks.py",
         }
         checks["installation"] |= (
             source
@@ -80,7 +82,7 @@ def select_checks(paths):
             in {
                 ".github/workflows/no-hidden-process.yml",
                 "tests/integration/no_hidden_process.py",
-                "tests/integration/no_hanging_resources.py",
+                "tests/integration/process_checks.py",
             }
         )
     return checks
