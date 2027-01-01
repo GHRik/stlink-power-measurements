@@ -1,4 +1,5 @@
 <p>
+  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster"><img align="right" alt="Code Quality" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fcode-quality.json"></a>
   <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster"><img align="right" alt="Tests" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Ftests.json"></a>
   <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster"><img align="right" alt="Security" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json"></a>
   <a href="https://doi.org/10.5281/zenodo.24866989"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24866989.svg"></a>

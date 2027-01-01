@@ -59,7 +59,8 @@ jobs:
 
           write_badge Security codeql.yml '^Analyze \(' 2 security.json
           write_badge Tests ci.yml '^(Backend Test|Frontend Test|Integration Test \()' 5 tests.json
-          git add security.json tests.json
+          write_badge "Code Quality" ci.yml '^Ruff( format)?$' 2 code-quality.json
+          git add security.json tests.json code-quality.json
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
