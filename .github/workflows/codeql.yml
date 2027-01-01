@@ -3,6 +3,7 @@ name: CodeQL
 on:
   push:
     branches: [master]
+    tags: ["**"]
   pull_request:
     branches: [master]
   schedule:
@@ -13,7 +14,12 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changed-paths.yml
+
   analyze:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).python || fromJSON(needs.changes.outputs.checks).javascript
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
@@ -22,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [python, javascript-typescript]
+        language: ${{ fromJSON(needs.changes.outputs.checks).languages }}
     steps:
       - uses: actions/checkout@v4
         with:

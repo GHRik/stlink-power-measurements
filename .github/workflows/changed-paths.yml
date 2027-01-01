@@ -1,0 +1,27 @@
+name: Detect changed paths
+
+on:
+  workflow_call:
+    outputs:
+      checks:
+        description: JSON flags for the jobs affected by this change
+        value: ${{ jobs.detect.outputs.checks }}
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Classify changes
+    runs-on: ubuntu-latest
+    outputs:
+      checks: ${{ steps.paths.outputs.checks }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Select affected jobs
+        id: paths
+        run: python .github/scripts/changed_paths.py
