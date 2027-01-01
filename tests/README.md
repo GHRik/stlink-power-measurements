@@ -13,31 +13,36 @@ Test directories follow the source layout where practical:
 - `gui_demo/frontend/`: demo wiring and API contract checks.
 - `integration/`: behavior spanning multiple packages.
 
-The integration group also builds the wheel, installs it in a temporary virtual environment, and runs all four installed console entry points with `--help`.
+The integration suite builds the wheel, tests the installed commands and demo scenarios, and checks that pipx uninstalls the commands and its application environment.
 
 Hardware is mocked; automated tests do not require an STLINK, relay, or USB hub.
 
 ## Run everything
 
-Install the project with GUI and CLI dependencies in a virtual environment, install Node.js 20 or newer, then run from the repository root:
+Activate a local virtual environment with Python 3.12 to match CI, install Node.js 20 or newer, then run from the repository root:
 
 ```powershell
-python -m pip install -e ".[gui]"
+python -m pip install -e ".[gui,dev]" pipx
 python tests/test.py
+ruff check .
+ruff format --check .
 ```
 
-The runner discovers all Python tests, then runs the frontend tests. It stops on the first failure.
+The test runner discovers the Python tests, including integration, then runs the frontend tests. It stops on the first failure.
 
 ## Run one side
 
 ```powershell
 python -m unittest discover -s tests -t . -v
 node tests/gui/desktop/frontend/run_frontend_tests.cjs
+python -m unittest tests.integration.test_events tests.integration.test_ci_verification tests.integration.test_installed_wheel -v
 ```
 
 ## CI jobs
 
-Every push and pull request runs five independent jobs: Backend Test, Frontend Test, Integration Test, Ruff, and Ruff format. Backend and integration tests run separately; the local `python tests/test.py` command still runs all tests.
+The [CI workflow](../.github/workflows/ci.yml) selects jobs based on changed files. Local integration tests cover the operating system you run them on. GitHub Actions runs the integration matrix on Windows, Ubuntu, and macOS.
+
+On Linux, use the commands in the CI workflow to reproduce the runtime checks. They use `unshare` for namespace isolation, and the offline and process checks also use `strace`. GitHub publishes CodeQL results, release attestations, and badge updates from its workflows. See the [workflow overview](../.github/workflows/README.md) for what each check covers.
 
 ## Automatic Python formatting
 

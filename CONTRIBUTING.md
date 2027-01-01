@@ -18,6 +18,11 @@
 - The GUI uses the CLI. When changing the CLI, check how the change affects the GUI.
 - GUI changes should work in demo mode too. A simplified version is fine.
 
+## Checks before opening a pull request
+
+- Read the [CI workflow overview](.github/workflows/README.md) to see what each check covers.
+- Run the checks relevant to your change locally. The [test guide](tests/README.md#run-everything) shows how to run Python and frontend tests, installed-wheel integration, and Ruff without physical hardware. Use the pull request's CI results for the other operating systems and GitHub-hosted checks.
+
 ## Testing on hardware
 
 If you would like to measure a device's current draw and do not have the measurement hardware, email me at [damian.panasiuk2609@gmail.com](mailto:damian.panasiuk2609@gmail.com). You can send the device by courier and share the firmware in a Git repository.
