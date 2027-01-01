@@ -201,15 +201,30 @@ jobs:
           SBOM_SHA: ${{ needs.build.outputs.sbom_sha }}
         run: |
           printf '%s  %s\n' "$WHEEL_SHA" "$WHEEL_NAME" "$SBOM_SHA" sbom.cdx.json | sha256sum --check
-          notes_args=(--notes-from-tag)
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          tag_ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME")
+          tag_object=$(jq -er '.object.sha' <<< "$tag_ref")
+          case "$(jq -er '.object.type' <<< "$tag_ref")" in
+            tag)
+              annotation=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_object")
+              tagged_commit=$(jq -er '.object | select(.type == "commit") | .sha' <<< "$annotation")
+              jq -er '.message' <<< "$annotation" > "$notes_file"
+              ;;
+            commit)
+              tagged_commit="$tag_object"
+              gh api "repos/$GITHUB_REPOSITORY/git/commits/$tagged_commit" --jq '.message' > "$notes_file"
+              ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$tagged_commit" != "$GITHUB_SHA" ]]; then
+            echo "::error::Release tag no longer points to the verified commit."
+            exit 1
+          fi
           if [[ -n "$INTEGRATION_NOTE" ]]; then
-            notes_file="$RUNNER_TEMP/release-notes.md"
-            git for-each-ref --format='%(contents)' "$GITHUB_REF" > "$notes_file"
             printf '\n%s\n' "$INTEGRATION_NOTE" >> "$notes_file"
-            notes_args=(--notes-file "$notes_file")
           fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag "${notes_args[@]}" "$WHEEL_NAME" sbom.cdx.json
+            --verify-tag --notes-file "$notes_file" "$WHEEL_NAME" sbom.cdx.json
 
   release-badges:
     needs: publish
