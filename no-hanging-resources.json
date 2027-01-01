@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "No hanging resources",
-  "message": "1/1 passed",
-  "color": "brightgreen"
+  "label": "Runtime Cleanup",
+  "message": "pending · 0c7525b",
+  "color": "lightgrey"
 }
