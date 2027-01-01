@@ -1,5 +1,5 @@
 {
-  "commit": "e7bcfe428f493034eb01dadab6829aea41a66b70",
+  "commit": "45b60d0c872bc6a56e7d5d5464c6b440a70c41e7",
   "release": {
     "tag": "0.1.3",
     "url": "https://github.com/GHRik/stlink-power-measurements/releases/tag/0.1.3",
@@ -10,57 +10,57 @@
   "checks": [
     {
       "label": "Backend Tests",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "1/1 passed · 45b60d0"
     },
     {
       "label": "Frontend Tests",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "1/1 passed · 45b60d0"
     },
     {
       "label": "OS Integration",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "3/3 passed · 45b60d0"
     },
     {
       "label": "Code Quality",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "2/2 passed · 45b60d0"
     },
     {
       "label": "Unit Tests",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "2/2 passed · 45b60d0"
     },
     {
       "label": "Offline Runtime",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "1/1 passed · 45b60d0"
     },
     {
       "label": "No Hanging Resources",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "1/1 passed · 45b60d0"
     },
     {
       "label": "No Unexpected Processes",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "1/1 passed · 45b60d0"
     },
     {
       "label": "CodeQL",
-      "run": "53185524358",
+      "run": "53187758687",
       "workflow_conclusion": "success",
-      "result": "skipped · e7bcfe4"
+      "result": "2/2 passed · 45b60d0"
     }
   ]
 }
