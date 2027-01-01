@@ -34,8 +34,8 @@
     {
       "label": "CLI Process Check",
       "run": "53171817216",
-      "workflow_conclusion": "pending",
-      "result": "pending"
+      "workflow_conclusion": "success",
+      "result": "1/1 passed · 5df5b31"
     },
     {
       "label": "Code Security (CodeQL)",
