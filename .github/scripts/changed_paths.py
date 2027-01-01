@@ -6,85 +6,116 @@ from pathlib import Path, PurePosixPath
 import subprocess
 
 
-FRONTEND = (
-    "src/gui/desktop/frontend/",
-    "tests/gui/desktop/frontend/",
-    "tests/gui_demo/frontend/",
+FRONTEND = ("src/gui/desktop/frontend/", "tests/gui/desktop/frontend/", "tests/gui_demo/frontend/")
+BACKEND_TESTS = (
+    "tests/cli/",
+    "tests/controllers/",
+    "tests/gui/desktop/backend/",
+    "tests/hardware/",
+    "tests/hil/",
+    "tests/stlink/",
+    "tests/gui_demo/backend/",
 )
 PACKAGING = {"pyproject.toml", "requirements.txt", "setup.py", "setup.cfg", "MANIFEST.in"}
-CLI_RUNTIME = ("src/cli/", "src/stlink/", "src/hardware/", "src/hil/", "src/controllers/")
 RUFF_CONFIG = {".ruff.toml", "ruff.toml", ".pre-commit-config.yaml"}
+WORKFLOWS = {
+    "ci.yml": ("backend", "frontend", "integration", "ruff"),
+    "codeql.yml": ("python", "javascript"),
+    "offline-runtime.yml": ("offline",),
+    "no-hanging-resources.yml": ("cleanup",),
+    "no-hidden-process.yml": ("installation",),
+    "badges.yml": (),
+}
+SCENARIOS = {
+    "offline_runtime.py": ("offline",),
+    "no_hanging_resources.py": ("cleanup",),
+    "no_hidden_process.py": ("installation",),
+    "process_checks.py": ("cleanup", "installation"),
+    "runtime_scenarios.py": ("integration", "offline", "cleanup", "installation"),
+}
 
 
 def select_checks(paths):
-    checks = dict(
-        backend=False,
-        frontend=False,
-        integration=False,
-        ruff=False,
-        python=False,
-        javascript=False,
-        offline=False,
-        cleanup=False,
-        installation=False,
+    checks = dict.fromkeys(
+        (
+            "backend",
+            "frontend",
+            "integration",
+            "ruff",
+            "python",
+            "javascript",
+            "offline",
+            "cleanup",
+            "installation",
+        ),
+        False,
     )
     if paths is None:
         return dict.fromkeys(checks, True)
-
     for path in paths:
-        if path in {".github/workflows/changed-paths.yml", ".github/scripts/changed_paths.py"}:
-            return dict.fromkeys(checks, True)
-        suffix = PurePosixPath(path).suffix.lower()
-        if suffix in {".md", ".rst"}:
-            continue
-        python = suffix in {".py", ".pyi"}
-        source = path.startswith("src/")
-        backend_source = source and (not path.startswith(FRONTEND) or python)
-        backend_test = path.startswith("tests/") and not path.startswith(
-            ("tests/integration/", *FRONTEND)
-        )
-        packaging = path in PACKAGING
-        ci = path == ".github/workflows/ci.yml"
-        codeql = path == ".github/workflows/codeql.yml"
-        runtime = packaging or path.startswith(CLI_RUNTIME) or path == "src/__init__.py"
-
-        checks["backend"] |= ci or packaging or backend_source or backend_test
-        checks["frontend"] |= (
-            ci or path.startswith(FRONTEND) or path == "src/gui_demo/backend/api.py"
-        )
-        integration_test = path.startswith("tests/integration/") and path not in {
-            "tests/integration/no_hanging_resources.py",
-            "tests/integration/no_hidden_process.py",
-            "tests/integration/process_checks.py",
-        }
-        checks["integration"] |= ci or packaging or source or integration_test
-        checks["ruff"] |= ci or packaging or python or suffix == ".ipynb" or path in RUFF_CONFIG
-        checks["python"] |= codeql or packaging or python
-        checks["javascript"] |= codeql or suffix in {
-            ".js",
-            ".cjs",
-            ".mjs",
-            ".ts",
-            ".tsx",
-            ".jsx",
-            ".html",
-        }
-        checks["offline"] |= runtime or path == ".github/workflows/offline-runtime.yml"
-        checks["cleanup"] |= runtime or path in {
-            ".github/workflows/no-hanging-resources.yml",
-            "tests/integration/no_hanging_resources.py",
-            "tests/integration/process_checks.py",
-        }
-        checks["installation"] |= (
-            source
-            or packaging
-            or path
-            in {
-                ".github/workflows/no-hidden-process.yml",
-                "tests/integration/no_hidden_process.py",
-                "tests/integration/process_checks.py",
+        file = PurePosixPath(path)
+        suffix = file.suffix.lower()
+        if (
+            path.startswith(("docs/", "results/"))
+            and suffix
+            not in {
+                ".py",
+                ".pyi",
+                ".ipynb",
+                ".js",
+                ".cjs",
+                ".mjs",
+                ".ts",
+                ".tsx",
+                ".jsx",
+                ".html",
             }
-        )
+        ) or path in {
+            "README.md",
+            "CONTRIBUTING.md",
+            ".github/workflows/README.md",
+            ".gitignore",
+            "CITATION.cff",
+            "LICENSE.txt",
+        }:
+            continue
+        if path in PACKAGING:
+            return dict.fromkeys(checks, True)
+        if path in RUFF_CONFIG:
+            checks["ruff"] = True
+            continue
+        if path.startswith(".github/workflows/") and file.name in WORKFLOWS:
+            checks.update(dict.fromkeys(WORKFLOWS[file.name], True))
+            continue
+
+        checks["python"] |= suffix in {".py", ".pyi"}
+        checks["ruff"] |= suffix in {".py", ".pyi", ".ipynb"}
+        checks["javascript"] |= suffix in {".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx", ".html"}
+        if path.startswith("src/"):
+            checks.update(
+                dict.fromkeys(
+                    ("backend", "integration", "offline", "cleanup", "installation"), True
+                )
+            )
+            checks["frontend"] |= path.startswith(("src/gui/", "src/gui_demo/"))
+        elif path.startswith(FRONTEND):
+            checks["frontend"] = True
+        elif path.startswith(BACKEND_TESTS):
+            if not file.name.startswith("test_"):
+                return dict.fromkeys(checks, True)
+            checks["backend"] = True
+            checks["integration"] |= path == "tests/stlink/test_measurement_controller.py"
+            checks["cleanup"] |= path.startswith(
+                ("tests/gui/desktop/backend/", "tests/hil/", "tests/stlink/")
+            )
+        elif path.startswith("tests/integration/"):
+            if file.name not in SCENARIOS and not file.name.startswith("test_"):
+                return dict.fromkeys(checks, True)
+            checks.update(dict.fromkeys(SCENARIOS.get(file.name, ("integration",)), True))
+        else:
+            # Shared fixtures, firmware, new top-level files and unknown workflows
+            # are considered potentially relevant to all checks.
+            return dict.fromkeys(checks, True)
     return checks
 
 
@@ -109,9 +140,13 @@ def changed_paths(event, payload):
 
     # On a pull request HEAD is GitHub's merge commit. Comparing it with its
     # base isolates the change that the jobs will actually test.
-    diff = subprocess.check_output(
-        ["git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD"]
-    )
+    try:
+        diff = subprocess.check_output(
+            ["git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD"]
+        )
+    except subprocess.CalledProcessError:
+        print("::warning::Could not compare revisions. Running all checks.")
+        return None
     return [os.fsdecode(path) for path in diff.split(b"\0") if path]
 
 
