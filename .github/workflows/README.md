@@ -14,16 +14,3 @@
 | [README badges](badges.yml) | What ran, and what was the result for this commit or release? | Badge images may be cached. Check the displayed SHA or tag against the [status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json). |
 
 Physical accuracy, calibration and electrical behavior are covered separately in [Testbench validation](../../docs/testbench_validation/README.md).
-
-Before creating a version tag, run `python .github/scripts/sync_citation.py` from the
-repository root, or run **Release Security** on `master` with **sync_citation** enabled.
-The tag build checks that the citation version matches the package.
-
-Release Security reuses a complete, successful CI run from a push to `master` for the
-exact tagged commit. It waits for a matching run already in progress. If that run
-finishes without a full pass, or no matching run appears, Release Security runs full CI
-itself. If master CI remains in progress after 20 minutes, rerun Release Security once it finishes. In both cases it builds and verifies the release artifacts for the tag.
-
-If GitHub records that a hosted runner could not be acquired, the release can proceed
-with at least one successful OS integration job and all other required checks passing.
-The release notes list the platforms that passed.
