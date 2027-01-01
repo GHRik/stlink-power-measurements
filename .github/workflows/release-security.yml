@@ -41,6 +41,7 @@ jobs:
     name: Look for full CI on the same commit
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 22
     permissions:
       actions: read
     outputs:
@@ -52,14 +53,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run_id=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
-            -f branch=master -f event=push -f head_sha="$GITHUB_SHA" -F per_page=1 \
-            --jq '.workflow_runs[0] | select(.conclusion == "success") | .id') || exit 0
-          if [[ -z "$run_id" ]]; then
-            exit 0
-          fi
+          # A branch push immediately followed by a tag may still be starting CI.
+          start_deadline=$((SECONDS + 60))
+          finish_deadline=$((SECONDS + 1200))
+          while :; do
+            run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+              -f branch=master -f event=push -f head_sha="$GITHUB_SHA" -F per_page=1 \
+              --jq '.workflow_runs[0] // {}')
+            run_id=$(jq -r '.id // empty' <<< "$run")
+            if [[ -z "$run_id" ]]; then
+              if (( SECONDS >= start_deadline )); then
+                exit 0
+              fi
+            elif [[ $(jq -r '.status' <<< "$run") == completed ]]; then
+              if [[ $(jq -r '.conclusion' <<< "$run") != success ]]; then
+                exit 0
+              fi
+              break
+            elif (( SECONDS >= finish_deadline )); then
+              echo "::error::Master CI is still running for $GITHUB_SHA. Rerun the release workflow once it finishes."
+              exit 1
+            fi
+            sleep 15
+          done
           jobs=$(gh api --paginate --slurp \
-            "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100") || exit 0
+            "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100")
           if jq -e 'any(.[].jobs[]; .name == "Full CI passed" and .conclusion == "success")' \
               <<< "$jobs" > /dev/null; then
             echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
