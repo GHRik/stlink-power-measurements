@@ -183,14 +183,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [previous-ci, tests, build]
-    if: >-
-      always() && github.event_name == 'push' && github.ref_type == 'tag' &&
-      needs.previous-ci.result == 'success' && needs.build.result == 'success' &&
-      (needs.previous-ci.outputs.run_id != '' ||
-       needs.tests.result == 'success' || needs.tests.result == 'failure' ||
-       needs.tests.result == 'cancelled')
+    needs: [previous-ci, build]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 33
     permissions:
       actions: read
       checks: read

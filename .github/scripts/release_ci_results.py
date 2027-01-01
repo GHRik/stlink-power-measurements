@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 
 
 PREFIX = "Full CI suite / "
@@ -73,17 +74,35 @@ def integration_note(jobs, annotations):
     return f"OS integration passed for {', '.join(passed)} - {', '.join(not_tested)} not tested."
 
 
+def wait_for_jobs(load_jobs, timeout=1800):
+    deadline = time.monotonic() + timeout
+    names = (*REQUIRED, *(f"Integration Test ({runner})" for runner in PLATFORMS))
+    expected = {PREFIX + name for name in names}
+    while True:
+        jobs = load_jobs()
+        completed = {job["name"] for job in jobs if job["status"] == "completed"}
+        pending = expected - completed
+        if not pending:
+            return jobs
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"Missing completed CI results: {', '.join(sorted(pending))}")
+        time.sleep(20)
+
+
 def main():
     repo = os.environ["GITHUB_REPOSITORY"]
     run_id = os.environ["GITHUB_RUN_ID"]
-    pages = api(f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest&per_page=100")
-    jobs = [job for page in pages for job in page["jobs"]]
+
+    def load_jobs():
+        pages = api(f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest&per_page=100")
+        return [job for page in pages for job in page["jobs"]]
 
     def annotations(job_id):
         pages = api(f"repos/{repo}/check-runs/{job_id}/annotations?per_page=100")
         return [item for page in pages for item in page]
 
-    note = integration_note(jobs, annotations)
+    print("Waiting for all required CI jobs and OS integration results.", flush=True)
+    note = integration_note(wait_for_jobs(load_jobs), annotations)
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         print(f"note={note}", file=output)
 
