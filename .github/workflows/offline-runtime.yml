@@ -1,8 +1,9 @@
-name: Offline runtime
+name: E2E No Internet Connection
 
 on:
   push:
     branches: [master]
+    tags: ["**"]
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -11,7 +12,13 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changed-paths.yml
+
   offline-runtime:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).offline
+    name: E2E No Internet Connection
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,13 +40,11 @@ jobs:
               cli=$1
               output=$2
 
-              # Only loopback exists in the isolated network namespace.
               test "$(ip -o link show | cut -d: -f2 | xargs)" = lo
 
               "$cli" demo --out "$output"
               test -s "$output/DEMO_modem/run_001/samples.csv"
 
-              # Require a fresh plot from the separate analysis command.
               plot="$output/DEMO_modem/statistics_eng.png"
               rm -f "$plot"
               "$cli" analyze --root "$output/DEMO_modem" --from-s 2 --to-s 10

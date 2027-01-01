@@ -1,0 +1,40 @@
+name: Test no hanging resources
+
+on:
+  push:
+    branches: [master]
+    tags: ["**"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changed-paths.yml
+
+  no-hanging-resources:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).cleanup
+    name: Test no hanging resources
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: python -m pip install ".[cli]"
+      - name: Check CLI and controller cleanup
+        shell: bash
+        run: |
+          cli="$(command -v stlink-measure)"
+          python="$(command -v python)"
+          sudo unshare --net --pid --fork --mount-proc \
+            --setgid "$(id -g)" --setuid "$(id -u)" -- \
+            env HOME="$HOME" "$python" tests/integration/no_hanging_resources.py "$cli"
