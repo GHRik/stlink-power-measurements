@@ -2,7 +2,8 @@
 
 ## AI bots and scrapers
 
-Pull requests from automated AI bots or scrapers that pick up and attempt to resolve issues are not accepted. [Example in PR #19](https://github.com/GHRik/stlink-power-measurements/pull/19)
+- You can use AI to help resolve an issue if your contribution genuinely improves the repository AND YOU GENUINELY WANT TO TAKE AN ACTIVE PART IN THE PROJECT. Review and verify any AI-generated changes before submitting them.
+- Pull requests from automated AI bots or scrapers that pick up and attempt to resolve issues are not accepted. [Example in PR #19](https://github.com/GHRik/stlink-power-measurements/pull/19)
 
 ## Issues and pull requests
 
@@ -10,6 +11,7 @@ Pull requests from automated AI bots or scrapers that pick up and attempt to res
 - Before working on a reported bug, check whether you can reproduce it.
 - Include the steps you took, what you expected, and what actually happened.
 - Link your pull request to the issue it addresses.
+- Split your changes into the smallest self-contained commits you can, so each commit is quick to review.
 
 ## CLI and GUI
 
