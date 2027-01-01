@@ -185,7 +185,7 @@ jobs:
   publish:
     needs: [previous-ci, tests, build]
     if: >-
-      !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' &&
+      always() && github.event_name == 'push' && github.ref_type == 'tag' &&
       needs.previous-ci.result == 'success' && needs.build.result == 'success' &&
       (needs.previous-ci.outputs.run_id != '' ||
        needs.tests.result == 'success' || needs.tests.result == 'failure' ||
@@ -246,6 +246,7 @@ jobs:
 
   release-badges:
     needs: publish
+    if: always() && needs.publish.result == 'success'
     uses: ./.github/workflows/badges.yml
     permissions:
       actions: read
