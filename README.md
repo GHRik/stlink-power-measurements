@@ -2,6 +2,8 @@
 
 **An open-source framework for automated power measurement, analysis, and comparison of embedded systems.**
 
+[![Security](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster)
+[![Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Ftests.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24866989.svg)](https://doi.org/10.5281/zenodo.24866989)
 

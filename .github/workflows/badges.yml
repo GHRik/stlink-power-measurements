@@ -1,0 +1,68 @@
+name: README badges
+
+on:
+  workflow_run:
+    workflows: [CI, CodeQL]
+    branches: [master]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: readme-badges
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publish latest completed master checks
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          git init --initial-branch=badges
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          if git ls-remote --exit-code origin refs/heads/badges; then
+            git fetch --depth=1 origin badges
+            git reset --hard FETCH_HEAD
+          elif [[ $? != 2 ]]; then
+            exit 1
+          fi
+
+          write_badge() {
+            local label=$1 workflow=$2 pattern=$3 expected=$4 output=$5
+            local run_id jobs
+            run_id=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+              -f branch=master -f status=completed -F per_page=100 \
+              --jq '[.workflow_runs[] | select(.event != "pull_request")][0].id // empty')
+            if [[ -z "$run_id" ]]; then
+              jq -n --arg label "$label" '{schemaVersion: 1, $label, message: "pending", color: "lightgrey"}' > "$output"
+              return
+            fi
+            jobs=$(gh api --paginate --slurp \
+              "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100")
+            jq --arg label "$label" --arg pattern "$pattern" --argjson expected "$expected" '
+              [.[] | .jobs[] | select(.name | test($pattern))] as $jobs
+              | [($jobs | length), $expected] | max as $total
+              | ($jobs | map(select(.conclusion == "success")) | length) as $passed
+              | {schemaVersion: 1, $label,
+                 message: "\($passed)/\($total) passed",
+                 color: (if $total > 0 and $passed == $total then "brightgreen" else "red" end)}
+            ' <<< "$jobs" > "$output"
+          }
+
+          write_badge Security codeql.yml '^Analyze \(' 2 security.json
+          write_badge Tests ci.yml '^(Backend Test|Frontend Test|Integration Test \()' 5 tests.json
+          git add security.json tests.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Update README badges'
+            git push origin HEAD:refs/heads/badges
+          fi
