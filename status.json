@@ -1,5 +1,5 @@
 {
-  "commit": "72af94d0948c234ac6b81b717a578a34c08e415e",
+  "commit": "34bae79f6f24a91427393aab1962af82a11d8cc3",
   "release": {
     "tag": "0.1.3",
     "url": "https://github.com/GHRik/stlink-power-measurements/releases/tag/0.1.3",
@@ -14,57 +14,57 @@
   "checks": [
     {
       "label": "Backend Tests",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "1/1 passed · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "1/1 passed · 34bae79"
     },
     {
       "label": "Frontend Tests",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "1/1 passed · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "1/1 passed · 34bae79"
     },
     {
       "label": "OS Integration",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "cancelled · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "3/3 passed · 34bae79"
     },
     {
       "label": "Code Quality",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "2/2 passed · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "2/2 passed · 34bae79"
     },
     {
       "label": "Unit Tests",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "2/2 passed · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "2/2 passed · 34bae79"
     },
     {
       "label": "Offline Runtime",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "1/1 passed · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "1/1 passed · 34bae79"
     },
     {
       "label": "No Hanging Resources",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "1/1 passed · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "1/1 passed · 34bae79"
     },
     {
       "label": "No Unexpected Processes",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "1/1 passed · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "1/1 passed · 34bae79"
     },
     {
       "label": "CodeQL",
-      "run": "53195589022",
-      "workflow_conclusion": "failure",
-      "result": "2/2 passed · 72af94d"
+      "run": "53199893325",
+      "workflow_conclusion": "success",
+      "result": "2/2 passed · 34bae79"
     }
   ]
 }
