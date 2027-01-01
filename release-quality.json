@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "Software Quality",
-  "message": "unavailable · 0.1.3",
-  "color": "lightgrey"
+  "message": "last release passed · v0.1.4",
+  "color": "brightgreen"
 }
