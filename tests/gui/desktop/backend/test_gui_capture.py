@@ -164,6 +164,26 @@ sys.exit(capture_worker.main())
             self.assertFalse(runner.status()["running"])
             self.assertEqual(runner.status()["returncode"], 130)
             self.assertIn("CLEANED", runner.status()["lines"])
+            self.assertFalse(runner._stop_file.parent.exists())
+        finally:
+            runner.close()
+
+    def test_worker_exception_removes_event_directory(self):
+        code = """from src.gui.desktop.backend import capture_worker
+def fail():
+    raise RuntimeError("intentional worker failure")
+capture_worker.main(fail)
+"""
+        runner = CaptureProcess()
+        runner.start({}, command=[sys.executable, "-u", "-c", code])
+        directory = runner._stop_file.parent
+        try:
+            runner._thread.join(timeout=15)
+            status = runner.status()
+            self.assertFalse(status["running"])
+            self.assertEqual(status["returncode"], 1)
+            self.assertIn("intentional worker failure", "\n".join(status["lines"]))
+            self.assertFalse(directory.exists())
         finally:
             runner.close()
 

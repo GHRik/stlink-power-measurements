@@ -111,12 +111,14 @@ class Device:
 
     def close(self):
         # Best effort on normal exit, Ctrl+C, parser failure or timeout.
-        for command in ("stop", "pwr off", "hrc"):
-            try:
-                self.command(command, timeout=2)
-            except Exception:
-                pass
-        self.serial.close()
+        try:
+            for command in ("stop", "pwr off", "hrc"):
+                try:
+                    self.command(command, timeout=2)
+                except Exception:
+                    pass
+        finally:
+            self.serial.close()
 
 
 def read_temperature(device):

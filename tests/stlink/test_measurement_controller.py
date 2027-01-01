@@ -2,6 +2,8 @@ import argparse
 import csv
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -13,6 +15,53 @@ from tests.fakes import FakeDevice
 
 
 class ControllerTests(unittest.TestCase):
+    def test_device_close_releases_serial_after_command_failure_or_interruption(self):
+        for error in (OSError("serial disconnected"), KeyboardInterrupt()):
+            with self.subTest(error=type(error).__name__), patch("serial.Serial") as serial:
+                device = stlink_protocol.Device("test")
+                with patch.object(device, "command", side_effect=error):
+                    if isinstance(error, KeyboardInterrupt):
+                        with self.assertRaises(KeyboardInterrupt):
+                            device.close()
+                    else:
+                        device.close()
+                serial.return_value.close.assert_called_once_with()
+
+    def test_controller_exit_does_not_leave_its_worker_running(self):
+        worker_code = """from pathlib import Path
+import time
+
+Path("ready").touch()
+deadline = time.monotonic() + 8
+while not Path("probe").exists() and time.monotonic() < deadline:
+    time.sleep(0.01)
+if Path("probe").exists():
+    Path("survived").touch()
+"""
+        for returncode in (0, 7):
+            with self.subTest(returncode=returncode), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                script = root / "controller.py"
+                script.write_text(
+                    "from pathlib import Path\nimport subprocess, sys, time\n"
+                    f"subprocess.Popen([sys.executable, '-c', {worker_code!r}], cwd=Path(__file__).parent)\n"
+                    "while not Path(__file__).with_name('ready').exists(): time.sleep(0.01)\n"
+                    f"raise SystemExit({returncode})\n",
+                    encoding="utf-8",
+                )
+                controller = MeasurementController(script, root, 1)
+                controller.start()
+                try:
+                    self.assertEqual(controller.wait(timeout=5), returncode)
+                    self.assertEqual(controller.close()["returncode"], returncode)
+                finally:
+                    # A leaked worker answers the probe and exits so a failed test can clean up.
+                    (root / "probe").touch()
+                    deadline = time.monotonic() + 0.7
+                    while not (root / "survived").exists() and time.monotonic() < deadline:
+                        time.sleep(0.01)
+                self.assertFalse((root / "survived").exists(), "controller worker survived close()")
+
     def test_example_process_records_events_and_stops(self):
         with tempfile.TemporaryDirectory(prefix="controller test ") as folder:
             root = Path(folder)
@@ -46,10 +95,16 @@ class ControllerTests(unittest.TestCase):
             script = root / "uncooperative.py"
             script.write_text("import time\ntime.sleep(60)\n")
             controller = MeasurementController(script, root, 1)
-            controller.start()
-            outcome = controller.close()
-            self.assertTrue(outcome["forced_stop"])
-            self.assertIsNotNone(controller.process.poll())
+            unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"])
+            try:
+                controller.start()
+                outcome = controller.close()
+                self.assertTrue(outcome["forced_stop"])
+                self.assertIsNotNone(controller.process.poll())
+                self.assertIsNone(unrelated.poll())
+            finally:
+                unrelated.terminate()
+                unrelated.wait(timeout=5)
 
     def test_failed_process_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -58,7 +113,7 @@ class ControllerTests(unittest.TestCase):
             script.write_text("raise RuntimeError('test failure')\n")
             controller = MeasurementController(script, root, 1)
             controller.start()
-            controller.process.wait(timeout=5)
+            controller.wait(timeout=5)
             try:
                 with self.assertRaisesRegex(RuntimeError, "Controller exited"):
                     controller.check()

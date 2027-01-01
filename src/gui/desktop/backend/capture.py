@@ -115,10 +115,15 @@ class CaptureProcess:
             process.stdout.close()
             code = process.wait()
             with self._lock:
-                self._collect_events()
                 self._returncode = code
-                self._running = False
-                stop_directory.cleanup()
+                try:
+                    self._collect_events()
+                except Exception:
+                    self._returncode = code or 1
+                    raise
+                finally:
+                    self._running = False
+                    stop_directory.cleanup()
 
     def _collect_events(self):
         if self._event_file is None or not self._event_file.exists():

@@ -196,9 +196,15 @@ def run_command(command, timeout, log=None, cwd=None):
                 timeout=10,
             )
         else:
-            os.killpg(process.pid, signal.SIGKILL)
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
         process.wait(timeout=10)
         raise
+    finally:
+        if process.stdout is not None:
+            process.stdout.close()
     if command[0] == sys.executable:
         check_stop()
     if process.returncode:
