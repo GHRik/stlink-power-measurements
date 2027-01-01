@@ -1,4 +1,6 @@
-<h2 align="right"><a href="LONG_README.md">FULL README</a></h2>
+<p align="center">
+  <a href="LONG_README.md"><img src="docs/images/full-readme-button.svg" width="240" height="48" alt="Full README"></a>
+</p>
 
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24866989.svg)](https://doi.org/10.5281/zenodo.24866989)
