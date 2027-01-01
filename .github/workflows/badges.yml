@@ -7,9 +7,15 @@ on:
     branches: [master]
     types: [completed]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_only:
+        type: boolean
+        default: false
 
 permissions:
   actions: read
+  attestations: read
   contents: write
 
 concurrency:
@@ -25,10 +31,16 @@ jobs:
     timeout-minutes: 7
     env:
       GH_TOKEN: ${{ github.token }}
+      RELEASE_ONLY: ${{ inputs.release_only }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: Publish checks for the current master commit
         shell: bash
         run: |
+          source "$GITHUB_WORKSPACE/.github/scripts/release-attestations.sh"
           cd "$(mktemp -d)"
           git init --initial-branch=badges
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
@@ -44,7 +56,7 @@ jobs:
           # Read all workflow states in one request. Usually CI finishes last.
           workflows='["ci.yml","codeql.yml","offline-runtime.yml","no-hanging-resources.yml","no-hidden-process.yml"]'
           deadline=$((SECONDS + 300))
-          while :; do
+          while [[ "$RELEASE_ONLY" != true ]]; do
             snapshot=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" \
               -f branch=master -f head_sha="$head" -F per_page=100 \
               --jq 'reduce (.workflow_runs[] | select(.event != "pull_request")) as $run
@@ -64,7 +76,7 @@ jobs:
 
           write_badge() {
             local label=$1 workflow=$2 pattern=$3 expected=$4 output=$5
-            local run run_id status conclusion event jobs
+            local run run_id status conclusion event jobs_path
             run=$(jq -r --arg workflow "$workflow" '
               .[".github/workflows/" + $workflow] | select(. != null)
               | [.id, .status, (.conclusion // "-"), .event] | @tsv
@@ -75,8 +87,11 @@ jobs:
               printf '%s\t%s\t%s\t%s\n' "$label" "${run_id:--}" "pending" "pending" >> checks.tsv
               return
             fi
-            jobs=$(gh api --paginate --slurp \
-              "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100")
+            jobs_path="$RUNNER_TEMP/badge-jobs-$run_id.json"
+            if [[ ! -f "$jobs_path" ]]; then
+              gh api --paginate --slurp \
+                "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100" > "$jobs_path"
+            fi
             jq --arg label "$label" --arg pattern "$pattern" --argjson expected "$expected" --arg conclusion "$conclusion" --arg event "$event" --arg sha "${head:0:7}" '
               [.[] | .jobs[]] as $all
               | [$all[] | select(.name | test($pattern))] as $jobs
@@ -100,26 +115,48 @@ jobs:
                          elif ($classified | not) or $missing then "red"
                          elif $skipped > 0 then "lightgrey"
                          else "brightgreen" end)}
-            ' <<< "$jobs" > "$output"
+            ' "$jobs_path" > "$output"
             printf '%s\t%s\t%s\t%s\n' "$label" "$run_id" "$conclusion" "$(jq -r '.message' "$output")" >> checks.tsv
           }
 
-          : > checks.tsv
-          write_badge "Code Quality" ci.yml '^Ruff( format)?$' 2 code-quality.json
-          write_badge "OS Integration" ci.yml '^(Integration Test \(|integration-test$|Integration Test$)' 3 os-integration.json
-          write_badge "Unit Tests" ci.yml '^(Backend Test|Frontend Test)$' 2 tests.json
-          write_badge "E2E No Internet Connection" offline-runtime.yml '^(offline-runtime|Offline runtime|Test E2E no internet connection|E2E No Internet Connection)$' 1 offline.json
-          write_badge "Runtime Cleanup" no-hanging-resources.yml '^(Test no hanging resources|Runtime Cleanup)$' 1 no-hanging-resources.json
-          write_badge "CLI Process Check" no-hidden-process.yml '^(No hidden process|No Hidden Process After Installation|No Unexpected Processes|Wheel and CLI Process Check)$' 1 no-hidden-process.json
-          write_badge "Code Security (CodeQL)" codeql.yml '^(Analyze \(|[Aa]nalyze$)' 2 security.json
-          jq -Rn --arg commit "$head" '
-            {commit: $commit, checks: [inputs | split("\t") | {label: .[0], run: .[1], workflow_conclusion: .[2], result: .[3]}]}
-          ' < checks.tsv > status.json
-          current=$(git ls-remote --exit-code origin refs/heads/master | cut -f1)
-          if [[ "$current" != "$head" ]]; then
-            exit 0
+          if [[ "$RELEASE_ONLY" != true ]]; then
+            previous_release=null
+            if [[ -f status.json ]]; then
+              previous_release=$(jq -c '.release // null' status.json)
+            fi
+            : > checks.tsv
+            write_badge "Backend Tests" ci.yml '^Backend Test$' 1 backend-tests.json
+            write_badge "Frontend Tests" ci.yml '^Frontend Test$' 1 frontend-tests.json
+            write_badge "OS Integration" ci.yml '^(Integration Test \(|integration-test$|Integration Test$)' 3 os-integration.json
+            write_badge "Code Quality" ci.yml '^Ruff( format)?$' 2 code-quality.json
+            write_badge "Unit Tests" ci.yml '^(Backend Test|Frontend Test)$' 2 tests.json
+            write_badge "Offline Runtime" offline-runtime.yml '^(offline-runtime|Offline runtime|Test E2E no internet connection|E2E No Internet Connection)$' 1 offline.json
+            write_badge "No Hanging Resources" no-hanging-resources.yml '^(Test no hanging resources|Runtime Cleanup)$' 1 no-hanging-resources.json
+            write_badge "No Unexpected Processes" no-hidden-process.yml '^(No hidden process|No Hidden Process After Installation|No Unexpected Processes|Wheel and CLI Process Check)$' 1 no-hidden-process.json
+            write_badge "CodeQL" codeql.yml '^(Analyze \(|[Aa]nalyze$)' 2 security.json
+            jq -Rn --arg commit "$head" --argjson release "$previous_release" '
+              {commit: $commit, $release, checks: [inputs | split("\t") | {label: .[0], run: .[1], workflow_conclusion: .[2], result: .[3]}]}
+            ' < checks.tsv > status.json
+            git add backend-tests.json frontend-tests.json code-quality.json os-integration.json tests.json offline.json no-hanging-resources.json no-hidden-process.json security.json
+          elif [[ ! -f status.json ]]; then
+            printf '{"commit":null,"checks":[]}\n' > status.json
           fi
-          git add code-quality.json os-integration.json tests.json offline.json no-hanging-resources.json no-hidden-process.json security.json status.json
+
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            tag=$(latest_release_tag)
+            write_release_badges "$tag"
+            if [[ "$tag" != "$(latest_release_tag)" ]]; then
+              exit 0
+            fi
+            git add release-provenance.json release-sbom.json
+          fi
+          if [[ "$RELEASE_ONLY" != true ]]; then
+            current=$(git ls-remote --exit-code origin refs/heads/master | cut -f1)
+            if [[ "$current" != "$head" ]]; then
+              exit 0
+            fi
+          fi
+          git add status.json
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \

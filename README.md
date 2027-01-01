@@ -3,19 +3,30 @@
 
 # STLINK Power Measurements
 
-[![Code Quality](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fcode-quality.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
+**Software Quality**
+
+[![Backend Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fbackend-tests.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
+[![Frontend Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Ffrontend-tests.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
 [![OS Integration](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fos-integration.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
-[![Unit Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Ftests.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
-[![E2E No Internet Connection](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Foffline.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/offline-runtime.yml?query=branch%3Amaster)
-[![CLI Process Check](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hidden-process.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hidden-process.yml?query=branch%3Amaster)
-[![Runtime Cleanup](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hanging-resources.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hanging-resources.yml?query=branch%3Amaster)
-[![Code Security (CodeQL)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster)
+[![Code Quality](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fcode-quality.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/ci.yml?query=branch%3Amaster)
+
+**Runtime Security**
+
+[![Offline Runtime](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Foffline.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/offline-runtime.yml?query=branch%3Amaster)
+[![No Unexpected Processes](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hidden-process.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hidden-process.yml?query=branch%3Amaster)
+[![No Hanging Resources](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hanging-resources.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hanging-resources.yml?query=branch%3Amaster)
+
+**Software Supply Chain Security**
+
+[![CodeQL](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json)](https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster)
+[![Release Provenance](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Frelease-provenance.json)](https://github.com/GHRik/stlink-power-measurements/releases/latest)
+[![Release SBOM](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Frelease-sbom.json)](https://github.com/GHRik/stlink-power-measurements/releases/latest)
 
 **An open-source framework for automated power measurement, analysis, and comparison of embedded systems.**
 
 The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
 
-The CI checks verify software behavior without physical hardware. They cover offline CLI and headless demo scenarios, runtime cleanup, and unexpected subprocesses during selected CLI operations. Badge results apply to the commit recorded in the CI manifest. See the [workflow coverage and limitations](.github/workflows/README.md) and [CI status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json).
+The CI checks verify software behavior without physical hardware. They cover offline CLI and headless demo scenarios, runtime cleanup, and unexpected subprocesses during selected CLI operations. CI badges identify the tested commit, and release badges identify the published release. See the [workflow coverage and limitations](.github/workflows/README.md) and [CI status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json).
 
 [![Example current traces](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)
 

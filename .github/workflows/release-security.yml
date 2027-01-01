@@ -1,0 +1,126 @@
+# Build one wheel, attest it and its Linux SBOM, and publish verified tag assets.
+name: Release Security
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    outputs:
+      wheel_name: ${{ steps.build.outputs.wheel_name }}
+      wheel_sha: ${{ steps.verify.outputs.wheel_sha }}
+      sbom_sha: ${{ steps.verify.outputs.sbom_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel and generate CycloneDX SBOM
+        id: build
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+            if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+              echo "::error::Release tag must match the package version v$version."
+              exit 1
+            fi
+          fi
+
+          release_dir="$RUNNER_TEMP/release-assets"
+          mkdir "$release_dir"
+          python -m pip wheel --no-deps --wheel-dir "$release_dir" .
+          shopt -s nullglob
+          wheels=("$release_dir"/*.whl)
+          if [[ ${#wheels[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one wheel."
+            exit 1
+          fi
+          wheel=${wheels[0]}
+
+          runtime="$RUNNER_TEMP/release-runtime"
+          generator="$RUNNER_TEMP/sbom-generator"
+          python -m venv --without-pip "$runtime"
+          python -m pip --python "$runtime/bin/python" install "$wheel[cli,gui]"
+          python -m venv "$generator"
+          "$generator/bin/python" -m pip install cyclonedx-bom==7.2.2
+          "$generator/bin/cyclonedx-py" environment "$runtime/bin/python" \
+            --pyproject pyproject.toml --spec-version 1.6 --output-reproducible \
+            --output-file "$release_dir/sbom.cdx.json"
+          printf 'wheel_name=%s\n' "${wheel##*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Attest wheel build provenance
+        id: provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ runner.temp }}/release-assets/${{ steps.build.outputs.wheel_name }}
+      - name: Attest the CycloneDX SBOM against the same wheel
+        id: sbom
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ runner.temp }}/release-assets/${{ steps.build.outputs.wheel_name }}
+          sbom-path: ${{ runner.temp }}/release-assets/sbom.cdx.json
+      - name: Verify both attestations
+        id: verify
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHEEL_NAME: ${{ steps.build.outputs.wheel_name }}
+          PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          SBOM_BUNDLE: ${{ steps.sbom.outputs.bundle-path }}
+        run: |
+          source .github/scripts/release-attestations.sh
+          cd "$RUNNER_TEMP/release-assets"
+          verify_provenance "$WHEEL_NAME" "$GITHUB_REF" --bundle "$PROVENANCE_BUNDLE"
+          verify_sbom "$WHEEL_NAME" sbom.cdx.json "$GITHUB_REF" --bundle "$SBOM_BUNDLE"
+          printf 'wheel_sha=%s\n' "$(sha256sum -- "$WHEEL_NAME" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          printf 'sbom_sha=%s\n' "$(sha256sum sbom.cdx.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Upload the verified wheel and SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-release-assets
+          path: ${{ runner.temp }}/release-assets/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-assets
+      - name: Publish the verified assets together
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHEEL_NAME: ${{ needs.build.outputs.wheel_name }}
+          WHEEL_SHA: ${{ needs.build.outputs.wheel_sha }}
+          SBOM_SHA: ${{ needs.build.outputs.sbom_sha }}
+        run: |
+          printf '%s  %s\n' "$WHEEL_SHA" "$WHEEL_NAME" "$SBOM_SHA" sbom.cdx.json | sha256sum --check
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes "$WHEEL_NAME" sbom.cdx.json
+
+  release-badges:
+    needs: publish
+    uses: ./.github/workflows/badges.yml
+    permissions:
+      actions: read
+      attestations: read
+      contents: write
+    with:
+      release_only: true
