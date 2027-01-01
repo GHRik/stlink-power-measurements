@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "No hanging resources",
-  "message": "skipped",
-  "color": "lightgrey"
+  "message": "1/1 passed",
+  "color": "brightgreen"
 }
