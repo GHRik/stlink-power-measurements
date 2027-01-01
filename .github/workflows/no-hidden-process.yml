@@ -1,5 +1,5 @@
-# Install only the project wheel offline and check packages, startup hooks, and leftover processes.
-name: No Hidden Process After Installation
+# Check the wheel installation, then trace processes started by the installed CLI.
+name: No Unexpected Processes
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
   no-hidden-process:
     needs: changes
     if: fromJSON(needs.changes.outputs.checks).installation
-    name: No Hidden Process After Installation
+    name: No Unexpected Processes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,13 +29,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build project wheel
-        run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/stlink-wheel" .
-      - name: Check isolated wheel installation
+      - name: Prepare offline wheels and process tracer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends strace fontconfig
+          python -m pip wheel --wheel-dir "$RUNNER_TEMP/stlink-wheel" ".[cli]"
+      - name: Check isolated installation and trace CLI
         shell: bash
         run: |
           python="$(command -v python)"
           sudo unshare --net --pid --fork --mount-proc \
             --setgid "$(id -g)" --setuid "$(id -u)" -- \
             env HOME="$HOME" "$python" tests/integration/no_hidden_process.py \
-            "$RUNNER_TEMP"/stlink-wheel/*.whl
+            "$RUNNER_TEMP"/stlink-wheel/stlink_power_measurements-*.whl
