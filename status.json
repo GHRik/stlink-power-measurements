@@ -4,20 +4,20 @@
     {
       "label": "Code Quality",
       "run": "53171817105",
-      "workflow_conclusion": "pending",
-      "result": "pending"
+      "workflow_conclusion": "success",
+      "result": "2/2 passed · 5df5b31"
     },
     {
       "label": "OS Integration",
       "run": "53171817105",
-      "workflow_conclusion": "pending",
-      "result": "pending"
+      "workflow_conclusion": "success",
+      "result": "3/3 passed · 5df5b31"
     },
     {
       "label": "Unit Tests",
       "run": "53171817105",
-      "workflow_conclusion": "pending",
-      "result": "pending"
+      "workflow_conclusion": "success",
+      "result": "2/2 passed · 5df5b31"
     },
     {
       "label": "E2E No Internet Connection",
