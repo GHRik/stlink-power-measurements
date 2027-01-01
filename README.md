@@ -1,3 +1,5 @@
+[![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
+
 # STLINK Power Measurements
 
 A desktop app and CLI for measuring embedded-system power consumption with STLINK-V3PWR. Record current traces, compare results, and automate repeated measurements.
