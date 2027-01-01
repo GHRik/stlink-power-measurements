@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "No hidden process",
-  "message": "0/1 passed",
-  "color": "red"
+  "message": "1/1 passed",
+  "color": "brightgreen"
 }
