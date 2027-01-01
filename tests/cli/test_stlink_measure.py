@@ -1,4 +1,5 @@
 import argparse
+import csv
 import json
 import tempfile
 from pathlib import Path
@@ -342,6 +343,56 @@ class Tests(unittest.TestCase):
             self.assertEqual(meta["status"], "invalid")
             with self.assertRaises(ValueError):
                 results.load_run(path)
+
+    def test_report_matches_independent_calculations_from_varied_samples(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            path = root / "repeat_001"
+            samples = [1, 1, 1, 2, 3, 4, 1, 1, 1, 1]
+            self.capture(
+                path,
+                [b"ack start\r\n"]
+                + [f"{value * 1000}-05\r\n".encode() for value in samples]
+                + [b"end\r\n"],
+            )
+            results.report(root, 0.02, 0.06)
+            import_rows = (root / "runs_summary.csv").read_text(encoding="utf-8-sig")
+            (row,) = csv.DictReader(import_rows.splitlines(), delimiter=";")
+            self.assertEqual(int(row["samples"]), 4)
+            self.assertEqual(int(row["sampling_Hz"]), 100)
+            self.assertAlmostEqual(float(row["mean_current_mA"]), 25)
+            self.assertAlmostEqual(float(row["within_run_sd_mA"]), (500 / 3) ** 0.5)
+            self.assertAlmostEqual(float(row["mean_power_mW"]), 82.5)
+            self.assertAlmostEqual(float(row["energy_estimate_J"]), 0.0033)
+            (summary,) = csv.DictReader(
+                (root / "statistics.csv").read_text(encoding="utf-8-sig").splitlines(),
+                delimiter=";",
+            )
+            self.assertEqual(int(summary["n_runs"]), 1)
+            self.assertAlmostEqual(float(summary["mean_current_mA_mean"]), 25)
+
+    def test_corrupted_current_or_timestamps_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "repeat"
+            self.capture(path, [b"ack start\r\n"] + [b"1000-05\r\n"] * 10 + [b"end\r\n"])
+            samples = path / "samples.csv"
+            original = samples.read_text(encoding="utf-8-sig").splitlines()
+            for column, value, error in (
+                (2, "", "invalid current samples"),
+                (2, "inf", "invalid current samples"),
+                (1, "0.0123", "Invalid sample timestamps"),
+            ):
+                with self.subTest(column=column, value=value):
+                    records = original.copy()
+                    fields = records[2].split(";")
+                    fields[column] = value
+                    records[2] = ";".join(fields)
+                    samples.write_text("\n".join(records) + "\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, error):
+                        results.load_run(path)
+            samples.write_text("\n".join(original) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "outside the measurement"):
+                results.analyze_run(path, float("nan"), None)
 
     def test_short_stream_excluded(self):
         with tempfile.TemporaryDirectory() as temporary:

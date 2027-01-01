@@ -204,22 +204,41 @@ def load_run(directory):
     data = np.genfromtxt(directory / "samples.csv", delimiter=";", names=True, encoding="utf-8-sig")
     data = np.atleast_1d(data)
     hz = meta["sampling_Hz"]
-    if len(data) != meta["samples"] or not np.array_equal(
-        data["sample_index"], np.arange(len(data))
+    if not math.isfinite(hz) or hz <= 0:
+        raise ValueError(f"Invalid sampling frequency: {directory}")
+    required = ("sample_index", "time_s", "current_uA")
+    if not set(required).issubset(data.dtype.names or ()):
+        raise ValueError(f"Missing required CSV columns: {directory}")
+    if (
+        not len(data)
+        or len(data) != meta["samples"]
+        or not np.array_equal(data["sample_index"], np.arange(len(data)))
     ):
         raise ValueError(f"Missing or duplicate CSV records: {directory}")
+    if not np.all(np.isfinite(data["current_uA"])):
+        raise ValueError(f"Missing or invalid current samples: {directory}")
+    if not np.allclose(data["time_s"], np.arange(len(data)) / hz, rtol=0, atol=1e-8):
+        raise ValueError(f"Invalid sample timestamps: {directory}")
     return meta, data, hz
 
 
 def analyze_run(directory, begin, end):
     meta, data, hz = load_run(directory)
     end = meta["requested_duration_s"] if end is None else end
-    if begin < 0 or end <= begin or end > meta["requested_duration_s"] + 1e-8:
+    if (
+        not math.isfinite(begin)
+        or not math.isfinite(end)
+        or begin < 0
+        or end <= begin
+        or end > meta["requested_duration_s"] + 1e-8
+    ):
         raise ValueError(f"Analysis window {begin}..{end} is outside the measurement: {directory}")
     a, b = round(begin * hz), round(end * hz)
     if not math.isclose(begin * hz, a) or not math.isclose(end * hz, b):
         raise ValueError("Analysis window boundaries must align with sample intervals.")
     current = data["current_uA"][a:b] / 1000
+    if b > len(data) or not len(current):
+        raise ValueError(f"Analysis window exceeds the recorded samples: {directory}")
     duration = len(current) / hz
     row = {
         "configuration": meta["configuration"],
