@@ -2,10 +2,8 @@
 name: README badges
 
 on:
-  push:
-    branches: [master]
   workflow_run:
-    workflows: [CI, CodeQL, E2E No Internet Connection, Runtime Cleanup, Wheel and CLI Process Check]
+    workflows: [CI]
     branches: [master]
     types: [completed]
   workflow_dispatch:
@@ -24,6 +22,7 @@ jobs:
       (github.event.workflow_run.event != 'pull_request' &&
        github.event.workflow_run.head_sha == github.sha)
     runs-on: ubuntu-latest
+    timeout-minutes: 7
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -42,12 +41,34 @@ jobs:
           fi
           head=$(git ls-remote --exit-code origin refs/heads/master | cut -f1)
 
+          # Read all workflow states in one request. Usually CI finishes last.
+          workflows='["ci.yml","codeql.yml","offline-runtime.yml","no-hanging-resources.yml","no-hidden-process.yml"]'
+          deadline=$((SECONDS + 300))
+          while :; do
+            snapshot=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" \
+              -f branch=master -f head_sha="$head" -F per_page=100 \
+              --jq 'reduce (.workflow_runs[] | select(.event != "pull_request")) as $run
+                ({}; .[$run.path] //= {id: $run.id, status: $run.status, conclusion: $run.conclusion, event: $run.event})')
+            if jq -e --argjson workflows "$workflows" '
+              . as $runs
+              | all($workflows[]; $runs[".github/workflows/" + .].status == "completed")
+            ' <<< "$snapshot" > /dev/null || (( SECONDS >= deadline )); then
+              break
+            fi
+            sleep 10
+            current=$(git ls-remote --exit-code origin refs/heads/master | cut -f1)
+            if [[ "$current" != "$head" ]]; then
+              exit 0
+            fi
+          done
+
           write_badge() {
             local label=$1 workflow=$2 pattern=$3 expected=$4 output=$5
             local run run_id status conclusion event jobs
-            run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
-              -f branch=master -f head_sha="$head" -F per_page=100 \
-              --jq '[.workflow_runs[] | select(.event != "pull_request")][0] | select(. != null) | [.id, .status, (.conclusion // "-"), .event] | @tsv')
+            run=$(jq -r --arg workflow "$workflow" '
+              .[".github/workflows/" + $workflow] | select(. != null)
+              | [.id, .status, (.conclusion // "-"), .event] | @tsv
+            ' <<< "$snapshot")
             read -r run_id status conclusion event <<< "$run"
             if [[ "$status" != completed ]]; then
               jq -n --arg label "$label" --arg sha "${head:0:7}" '{schemaVersion: 1, $label, message: "pending · \($sha)", color: "lightgrey"}' > "$output"

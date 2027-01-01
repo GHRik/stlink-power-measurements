@@ -12,8 +12,10 @@
 
 Pushing a tag enables the full suite. Manually starting a test workflow also enables all checks
 in that workflow, regardless of changed files.
-Automatic checks run on pushes to `master` and on pull requests. The badge publisher ignores
-pull request runs and completions for older commits.
+Automatic checks run on pushes to `master` and on pull requests. One badge publishing run
+starts after the main CI workflow finishes on `master`. It waits up to five minutes for
+the other checks on that commit and marks any unfinished checks as pending. Manually run
+**README badges** to refresh after a standalone check or a delayed result.
 
 These are software tests. Synthetic samples and mocked hardware verify decoding, conversions,
 time windows, statistics, exported files and software cleanup. Physical accuracy, instrument
