@@ -5,10 +5,38 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      sync_citation:
+        description: Update CITATION.cff on master from pyproject.toml
+        type: boolean
+        default: false
 
 permissions: {}
 
 jobs:
+  sync-citation:
+    if: github.event_name == 'workflow_dispatch' && inputs.sync_citation && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Update citation metadata on master
+        shell: bash
+        run: |
+          python .github/scripts/sync_citation.py
+          if git diff --quiet -- CITATION.cff; then
+            exit 0
+          fi
+          git add -- CITATION.cff
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Sync citation version with package metadata'
+          git push origin HEAD:refs/heads/master
+
   tests:
     name: Full CI suite
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -18,6 +46,7 @@ jobs:
       security-events: write
 
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.sync_citation == false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,6 +68,7 @@ jobs:
         shell: bash
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            python .github/scripts/sync_citation.py --check
             version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
             if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
               echo "::error::Release tag must match the package version v$version."

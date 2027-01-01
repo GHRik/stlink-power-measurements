@@ -14,3 +14,7 @@
 | [README badges](badges.yml) | What ran, and what was the result for this commit or release? | Badge images may be cached. Check the displayed SHA or tag against the [status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json). |
 
 Physical accuracy, calibration and electrical behavior are covered separately in [Testbench validation](../../docs/testbench_validation/README.md).
+
+Before creating a version tag, run `python .github/scripts/sync_citation.py` from the
+repository root, or run **Release Security** on `master` with **sync_citation** enabled.
+The tag build checks that the citation version matches the package.
