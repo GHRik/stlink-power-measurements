@@ -4,9 +4,10 @@ name: CI
 on:
   push:
     branches: [master]
-    tags: ["**"]
+    tags: ["**", "!v*"]  # Release Security runs CI for version tags.
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -194,3 +195,28 @@ jobs:
       security-events: write
     with:
       languages: ${{ toJSON(fromJSON(needs.changes.outputs.checks).languages) }}
+
+  require-full-suite:
+    name: Require all checks for the tag
+    if: always() && github.ref_type == 'tag'
+    needs:
+      - backend-test
+      - frontend-test
+      - integration-test
+      - ruff
+      - ruff-format
+      - offline-runtime
+      - no-hidden-process
+      - no-hanging-resources
+      - codeql
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful results from every check
+        shell: bash
+        env:
+          CHECK_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$CHECK_RESULTS" > /dev/null || {
+            jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$CHECK_RESULTS"
+            exit 1
+          }

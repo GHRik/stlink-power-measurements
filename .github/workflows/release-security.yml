@@ -9,6 +9,14 @@ on:
 permissions: {}
 
 jobs:
+  tests:
+    name: Full CI suite
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      security-events: write
+
   build:
     runs-on: ubuntu-latest
     permissions:
@@ -97,7 +105,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: build
+    needs: [tests, build]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
@@ -116,7 +124,7 @@ jobs:
         run: |
           printf '%s  %s\n' "$WHEEL_SHA" "$WHEEL_NAME" "$SBOM_SHA" sbom.cdx.json | sha256sum --check
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --generate-notes "$WHEEL_NAME" sbom.cdx.json
+            --verify-tag --notes-from-tag "$WHEEL_NAME" sbom.cdx.json
 
   release-badges:
     needs: publish

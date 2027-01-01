@@ -10,7 +10,7 @@
 | [No Hanging Resources](ci.yml) | Do tested scenarios clean up child processes, temporary files and mocked serial connections? | Linux only. File checks cover test directories and allow the expected controller stop file. |
 | [CodeQL](codeql.yml) | Do the Python and JavaScript scans complete and submit their findings? | Scan success does not establish that the code is vulnerability-free. |
 | [Detect changed paths](changed-paths.yml) | Which checks should run for this change? | Uncertain changes, tags and manual CI runs trigger the full suite. Skipped checks provide no result for that commit. |
-| [Release Security](release-security.yml) | Do provenance and CycloneDX SBOM attestations verify for the same wheel? | The SBOM lists Python runtime dependencies resolved on Linux. Only tag runs publish releases. |
+| [Release Security](release-security.yml) | Did the full CI suite pass for this version tag, and did both attestations verify for the same wheel? | Only version tag runs publish releases. Manual runs verify and upload artifacts. The SBOM lists Python runtime dependencies resolved on Linux. |
 | [README badges](badges.yml) | What ran, and what was the result for this commit or release? | Badge images may be cached. Check the displayed SHA or tag against the [status manifest](https://github.com/GHRik/stlink-power-measurements/blob/badges/status.json). |
 
 Physical accuracy, calibration and electrical behavior are covered separately in [Testbench validation](../../docs/testbench_validation/README.md).
