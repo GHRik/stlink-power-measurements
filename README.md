@@ -1,4 +1,7 @@
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
+[![Software Quality](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Frelease-quality.json)](https://github.com/GHRik/stlink-power-measurements/releases/latest)
+[![Runtime Security](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Frelease-runtime.json)](https://github.com/GHRik/stlink-power-measurements/releases/latest)
+[![Software Supply Chain Security](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Frelease-supply-chain.json)](https://github.com/GHRik/stlink-power-measurements/releases/latest)
 
 # STLINK Power Measurements
 

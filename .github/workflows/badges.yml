@@ -133,7 +133,7 @@ jobs:
             if [[ "$tag" != "$(latest_release_tag)" ]]; then
               exit 0
             fi
-            git add release-provenance.json release-sbom.json
+            git add release-provenance.json release-sbom.json release-quality.json release-runtime.json release-supply-chain.json
           fi
           if [[ "$RELEASE_ONLY" != true ]]; then
             current=$(git ls-remote --exit-code origin refs/heads/master | cut -f1)
