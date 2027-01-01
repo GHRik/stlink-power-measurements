@@ -40,8 +40,8 @@
     {
       "label": "Code Security (CodeQL)",
       "run": "53171551834",
-      "workflow_conclusion": "pending",
-      "result": "pending"
+      "workflow_conclusion": "success",
+      "result": "1/1 passed, 1 skipped · 2554ab0"
     }
   ]
 }
