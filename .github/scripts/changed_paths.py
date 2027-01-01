@@ -68,7 +68,6 @@ def select_checks(paths):
             }
         ) or path in {
             "README.md",
-            "LONG_README.md",
             "CONTRIBUTING.md",
             ".github/workflows/README.md",
             ".gitignore",
