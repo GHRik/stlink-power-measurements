@@ -12,6 +12,8 @@
 
 Pushing a tag enables the full suite. Manually starting a test workflow also enables all checks
 in that workflow, regardless of changed files.
+Automatic checks run on pushes to `master` and on pull requests. The badge publisher ignores
+pull request runs and completions for older commits.
 
 These are software tests. Synthetic samples and mocked hardware verify decoding, conversions,
 time windows, statistics, exported files and software cleanup. Physical accuracy, instrument
