@@ -27,6 +27,14 @@ def network_trace(trace):
     return [match[0] for match in IP_ATTEMPT.finditer(combined)]
 
 
+def require_success(result, command):
+    if result.returncode:
+        raise RuntimeError(
+            f"Offline command {list(map(str, command))!r} exited with {result.returncode}\n"
+            f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+        )
+
+
 def main(measure, hil):
     if {name for _, name in socket.if_nameindex()} != {"lo"}:
         raise RuntimeError("Expected an isolated network namespace with only loopback")
@@ -62,7 +70,7 @@ def main(measure, hil):
                 text=True,
                 timeout=120,
             )
-            result.check_returncode()
+            require_success(result, command)
             return result, network_trace(trace)
 
         # Reserved documentation IP, in a namespace with no external interface.

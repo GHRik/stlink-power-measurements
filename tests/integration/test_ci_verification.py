@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -74,6 +75,19 @@ class TraceTests(unittest.TestCase):
                 extra.write_text(record, encoding="utf-8")
                 with self.assertRaises(self.process["UnexpectedProcess"]):
                     self.process["check_trace"](trace, cli, set())
+
+    def test_failed_offline_command_reports_the_child_error(self):
+        command = ["python", "runtime_scenarios.py"]
+        result = subprocess.CompletedProcess(command, 1, "demo started", "GUI demo capture failed")
+        with self.assertRaises(RuntimeError) as failure:
+            self.network["require_success"](result, command)
+        for detail in (
+            "runtime_scenarios.py",
+            "exited with 1",
+            "demo started",
+            "GUI demo capture failed",
+        ):
+            self.assertIn(detail, str(failure.exception))
 
     def test_failed_ip_connection_is_observed_and_missing_trace_fails(self):
         with TemporaryDirectory() as temporary:
