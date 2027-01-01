@@ -169,12 +169,25 @@ jobs:
     if: >-
       !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' &&
       needs.previous-ci.result == 'success' && needs.build.result == 'success' &&
-      (needs.tests.result == 'success' ||
-       (needs.tests.result == 'skipped' && needs.previous-ci.outputs.run_id != ''))
+      (needs.previous-ci.outputs.run_id != '' ||
+       needs.tests.result == 'success' || needs.tests.result == 'failure' ||
+       needs.tests.result == 'cancelled')
     runs-on: ubuntu-latest
     permissions:
+      actions: read
+      checks: read
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        if: needs.previous-ci.outputs.run_id == ''
+        with:
+          persist-credentials: false
+      - name: Verify the tag CI job results
+        if: needs.previous-ci.outputs.run_id == ''
+        id: results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/release_ci_results.py
       - uses: actions/download-artifact@v4
         with:
           name: verified-release-assets
@@ -182,13 +195,21 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          INTEGRATION_NOTE: ${{ steps.results.outputs.note }}
           WHEEL_NAME: ${{ needs.build.outputs.wheel_name }}
           WHEEL_SHA: ${{ needs.build.outputs.wheel_sha }}
           SBOM_SHA: ${{ needs.build.outputs.sbom_sha }}
         run: |
           printf '%s  %s\n' "$WHEEL_SHA" "$WHEEL_NAME" "$SBOM_SHA" sbom.cdx.json | sha256sum --check
+          notes_args=(--notes-from-tag)
+          if [[ -n "$INTEGRATION_NOTE" ]]; then
+            notes_file="$RUNNER_TEMP/release-notes.md"
+            git for-each-ref --format='%(contents)' "$GITHUB_REF" > "$notes_file"
+            printf '\n%s\n' "$INTEGRATION_NOTE" >> "$notes_file"
+            notes_args=(--notes-file "$notes_file")
+          fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --notes-from-tag "$WHEEL_NAME" sbom.cdx.json
+            --verify-tag "${notes_args[@]}" "$WHEEL_NAME" sbom.cdx.json
 
   release-badges:
     needs: publish

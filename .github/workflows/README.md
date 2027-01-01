@@ -22,3 +22,7 @@ The tag build checks that the citation version matches the package.
 Release Security reuses a complete, successful CI run from a push to `master` for the
 exact tagged commit. If no qualifying run is available, Release Security runs full CI
 itself. In both cases it builds and verifies the release artifacts for the tag.
+
+If GitHub records that a hosted runner could not be acquired, the release can proceed
+with at least one successful OS integration job and all other required checks passing.
+The release notes list the platforms that passed.
