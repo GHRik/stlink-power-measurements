@@ -3,7 +3,7 @@ name: README badges
 
 on:
   workflow_run:
-    workflows: [CI, CodeQL, E2E No Internet Connection, Test no hanging resources, No hidden process]
+    workflows: [CI, CodeQL, E2E No Internet Connection, Test no hanging resources, No Hidden Process After Installation]
     branches: [master]
     types: [completed]
   workflow_dispatch:
@@ -72,8 +72,8 @@ jobs:
           write_badge "Unit Tests" ci.yml '^(Backend Test|Frontend Test)$' 2 tests.json
           write_badge "E2E No Internet Connection" offline-runtime.yml '^(offline-runtime|Offline runtime|Test E2E no internet connection|E2E No Internet Connection)$' 1 offline.json
           write_badge "No hanging resources" no-hanging-resources.yml '^Test no hanging resources$' 1 no-hanging-resources.json
-          write_badge "No hidden process" no-hidden-process.yml '^No hidden process$' 1 no-hidden-process.json
-          write_badge Security codeql.yml '^Analyze \(' 2 security.json
+          write_badge "No Hidden Process After Installation" no-hidden-process.yml '^(No hidden process|No Hidden Process After Installation)$' 1 no-hidden-process.json
+          write_badge "Code Security (CodeQL)" codeql.yml '^Analyze \(' 2 security.json
           git add code-quality.json os-integration.json tests.json offline.json no-hanging-resources.json no-hidden-process.json security.json
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \

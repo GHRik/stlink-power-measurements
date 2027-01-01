@@ -1,5 +1,5 @@
 # Install only the project wheel offline and check packages, startup hooks, and leftover processes.
-name: No hidden process
+name: No Hidden Process After Installation
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
   no-hidden-process:
     needs: changes
     if: fromJSON(needs.changes.outputs.checks).installation
-    name: No hidden process
+    name: No Hidden Process After Installation
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

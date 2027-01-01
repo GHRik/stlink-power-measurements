@@ -9,9 +9,9 @@
   <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/offline-runtime.yml?query=branch%3Amaster"><img alt="E2E No Internet Connection" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Foffline.json"></a>
 </p>
 <p align="right">
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hidden-process.yml?query=branch%3Amaster"><img alt="No hidden process" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hidden-process.json"></a>
+  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hidden-process.yml?query=branch%3Amaster"><img alt="No Hidden Process After Installation" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hidden-process.json"></a>
   <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/no-hanging-resources.yml?query=branch%3Amaster"><img alt="No hanging resources" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fno-hanging-resources.json"></a>
-  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster"><img alt="Security" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json"></a>
+  <a href="https://github.com/GHRik/stlink-power-measurements/actions/workflows/codeql.yml?query=branch%3Amaster"><img alt="Code Security (CodeQL)" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FGHRik%2Fstlink-power-measurements%2Fbadges%2Fsecurity.json"></a>
 </p>
 
 # STLINK Power Measurements
@@ -20,7 +20,7 @@
 
 The Python framework uses STLINK-V3PWR to automate current capture, firmware upload, and relay- or hub-based HIL runs. It preserves raw samples and metadata, then produces plots and repeat-level statistics for analyzing and comparing boards, firmware, and power paths through the CLI or desktop GUI.
 
-After installation, CLI demo generation and saved-data analysis work offline. The **E2E No Internet Connection** workflow runs both with external network access disabled. **Test no hanging resources** checks for leftover processes and unexpected empty files after the same CLI commands and after stopping a sample measurement controller. **No hidden process** checks that installing the project's wheel without dependencies adds only the project package and leaves no running processes.
+After installation, CLI demo generation and saved-data analysis work offline. The **E2E No Internet Connection** workflow runs both with external network access disabled. **Test no hanging resources** checks for leftover processes and unexpected empty files after the same CLI commands and after stopping a sample measurement controller. **No Hidden Process After Installation** checks that installing the project's wheel without dependencies adds only the project package and leaves no running processes.
 
 [![Example current traces](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)](docs/images/deep_sleep_5s_flash_all_20261117_190910_277967_comparison_eng.svg)
 
