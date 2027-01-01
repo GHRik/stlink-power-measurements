@@ -51,10 +51,11 @@ def run_experiment(settings):
         off_seconds=settings.off_seconds,
         trigger_delay_ms=getattr(settings, "trigger_delay_ms", 0),
     )
-    session = create_session(settings)
     meter = Device(settings.port)
+    session = None
 
     try:
+        session = create_session(settings)
         identity = identify_device(meter)
         configure_device(meter, settings)
         save_session_settings(session, meter, settings, identity)
@@ -88,7 +89,8 @@ def run_experiment(settings):
     finally:
         # Preserve the log and attempt to disable OUT, including after errors or Ctrl+C.
         try:
-            save_json(session / "last_commands.json", meter.events)
+            if session is not None:
+                save_json(session / "last_commands.json", meter.events)
         finally:
             meter.close()
 
