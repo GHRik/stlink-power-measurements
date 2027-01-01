@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "OS Integration",
-  "message": "2/3 passed",
-  "color": "red"
+  "message": "skipped",
+  "color": "lightgrey"
 }
