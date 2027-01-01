@@ -2,7 +2,7 @@ name: README badges
 
 on:
   workflow_run:
-    workflows: [CI, CodeQL]
+    workflows: [CI, CodeQL, E2E No Internet Connection, Test no hanging resources, No hidden process]
     branches: [master]
     types: [completed]
   workflow_dispatch:
@@ -48,19 +48,32 @@ jobs:
             jobs=$(gh api --paginate --slurp \
               "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=latest&per_page=100")
             jq --arg label "$label" --arg pattern "$pattern" --argjson expected "$expected" '
-              [.[] | .jobs[] | select(.name | test($pattern))] as $jobs
-              | [($jobs | length), $expected] | max as $total
+              [.[] | .jobs[]] as $all
+              | [$all[] | select(.name | test($pattern))] as $jobs
               | ($jobs | map(select(.conclusion == "success")) | length) as $passed
+              | ($jobs | map(select(.conclusion != "skipped")) | length) as $ran
+              | ([($jobs | length), $expected] | max) as $total
+              | ($total - $ran) as $skipped
+              | ([$all[] | select((.name | endswith("Classify changes")) and .conclusion != "success")] | length > 0) as $selection_failed
               | {schemaVersion: 1, $label,
-                 message: "\($passed)/\($total) passed",
-                 color: (if $total > 0 and $passed == $total then "brightgreen" else "red" end)}
+                 message: (if $selection_failed then "selection failed"
+                           elif $ran == 0 then "skipped"
+                           elif $skipped > 0 then "\($passed)/\($ran) passed, \($skipped) skipped"
+                           else "\($passed)/\($ran) passed" end),
+                 color: (if $selection_failed or $passed < $ran then "red"
+                         elif $skipped > 0 then "lightgrey"
+                         else "brightgreen" end)}
             ' <<< "$jobs" > "$output"
           }
 
-          write_badge Security codeql.yml '^Analyze \(' 2 security.json
-          write_badge Tests ci.yml '^(Backend Test|Frontend Test|Integration Test \()' 5 tests.json
           write_badge "Code Quality" ci.yml '^Ruff( format)?$' 2 code-quality.json
-          git add security.json tests.json code-quality.json
+          write_badge "OS Integration" ci.yml '^Integration Test \(' 3 os-integration.json
+          write_badge "Unit Tests" ci.yml '^(Backend Test|Frontend Test)$' 2 tests.json
+          write_badge "E2E No Internet Connection" offline-runtime.yml '^(offline-runtime|Offline runtime|Test E2E no internet connection|E2E No Internet Connection)$' 1 offline.json
+          write_badge "No hanging resources" no-hanging-resources.yml '^Test no hanging resources$' 1 no-hanging-resources.json
+          write_badge "No hidden process" no-hidden-process.yml '^No hidden process$' 1 no-hidden-process.json
+          write_badge Security codeql.yml '^Analyze \(' 2 security.json
+          git add code-quality.json os-integration.json tests.json offline.json no-hanging-resources.json no-hidden-process.json security.json
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
