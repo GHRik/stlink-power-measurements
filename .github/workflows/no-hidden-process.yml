@@ -1,0 +1,40 @@
+name: No hidden process
+
+on:
+  push:
+    branches: [master]
+    tags: ["**"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changed-paths.yml
+
+  no-hidden-process:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).installation
+    name: No hidden process
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build project wheel
+        run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/stlink-wheel" .
+      - name: Check isolated wheel installation
+        shell: bash
+        run: |
+          python="$(command -v python)"
+          sudo unshare --net --pid --fork --mount-proc \
+            --setgid "$(id -g)" --setuid "$(id -u)" -- \
+            env HOME="$HOME" "$python" tests/integration/no_hidden_process.py \
+            "$RUNNER_TEMP"/stlink-wheel/*.whl
