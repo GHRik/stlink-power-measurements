@@ -53,6 +53,7 @@ def check_wheel(wheel):
 
 
 def check_trace(trace, cli, helpers):
+    cli = cli.resolve()
     executed = {}
     children = set()
     errors = []
@@ -120,7 +121,7 @@ def trace_cli(cli, directory, label, *args, allow_fontconfig=False, unexpected=N
     if result.returncode:
         raise RuntimeError(f"{label} exited with {result.returncode}: {result.stderr}")
     try:
-        check_trace(trace, cli.resolve(), helpers)
+        check_trace(trace, cli, helpers)
     except UnexpectedProcess as error:
         if unexpected is None or unexpected not in str(error):
             raise
