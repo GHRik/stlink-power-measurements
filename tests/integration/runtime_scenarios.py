@@ -35,10 +35,14 @@ def exercise_cli(run, measure, hil, directory):
     run([measure, "demo", "--out", output])
     session = output / "DEMO_modem"
     require_output(session / "run_001/samples.csv")
-    plot = session / "statistics_eng.png"
-    plot.unlink(missing_ok=True)
+    reports = [
+        session / name for name in ("statistics_eng.png", "runs_summary.csv", "statistics.csv")
+    ]
+    for report in reports:
+        report.unlink(missing_ok=True)
     run([measure, "analyze", "--root", session, "--from-s", "2", "--to-s", "10"])
-    require_output(plot)
+    for report in reports:
+        require_output(report)
 
     configuration = directory / "hil.json"
     configuration.write_text(json.dumps(hil_config(directory)), encoding="utf-8")

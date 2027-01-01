@@ -44,6 +44,7 @@ class InstalledWheelTests(unittest.TestCase):
 
             isolated_env = os.environ.copy()
             isolated_env.pop("PYTHONPATH", None)
+            executable_suffix = ".exe" if os.name == "nt" else ""
             for extra, expected_entry_points in (
                 ("cli", CLI_ENTRY_POINTS),
                 ("gui", ENTRY_POINTS),
@@ -52,7 +53,6 @@ class InstalledWheelTests(unittest.TestCase):
                 venv.EnvBuilder(with_pip=True).create(environment)
                 scripts = environment / ("Scripts" if os.name == "nt" else "bin")
                 python = scripts / ("python.exe" if os.name == "nt" else "python")
-                executable_suffix = ".exe" if os.name == "nt" else ""
                 subprocess.run(
                     [str(python), "-m", "pip", "install", f"{wheels[0]}[{extra}]"],
                     check=True,
@@ -97,28 +97,71 @@ class InstalledWheelTests(unittest.TestCase):
                         workspace,
                     )
                 if extra == "gui":
-                    installed_module = subprocess.run(
-                        [
-                            str(python),
-                            "-c",
-                            "from importlib.resources import files; import src; "
-                            "assert files('src.gui.desktop.frontend').joinpath('index.html').is_file(); "
-                            "print(src.__file__)",
-                        ],
-                        check=True,
-                        cwd=workspace,
-                        env=isolated_env,
-                        capture_output=True,
-                        text=True,
-                    ).stdout.strip()
-                    self.assertIn(str(environment), installed_module)
-                    self.assertNotIn(str(ROOT), installed_module)
-                    run(
-                        [
-                            str(python),
-                            str(Path(__file__).with_name("runtime_scenarios.py").resolve()),
-                        ]
-                    )
+                    self.check_gui(run, python, environment)
+
+            self.exercise_pipx(wheels[0], workspace, isolated_env, executable_suffix)
+
+    def exercise_pipx(self, wheel, workspace, isolated_env, executable_suffix):
+        home = workspace / "pipx-home"
+        bin_dir = workspace / "pipx-bin"
+        directory = workspace / "pipx-scenario"
+        directory.mkdir()
+        env = {
+            **isolated_env,
+            "PIPX_HOME": str(home),
+            "PIPX_BIN_DIR": str(bin_dir),
+            "PIPX_MAN_DIR": str(workspace / "pipx-man"),
+            "PATH": str(bin_dir) + os.pathsep + isolated_env.get("PATH", ""),
+        }
+        package = "stlink-power-measurements"
+        pipx = [sys.executable, "-m", "pipx"]
+        environment = home / "venvs" / package
+
+        def run(command, timeout=120):
+            result = subprocess.run(
+                command,
+                cwd=directory,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            return result
+
+        run([*pipx, "install", "--python", sys.executable, f"{wheel}[gui]"], timeout=600)
+        executables = {name: bin_dir / f"{name}{executable_suffix}" for name in ENTRY_POINTS}
+        python = environment / ("Scripts" if os.name == "nt" else "bin")
+        python /= f"python{executable_suffix}"
+        try:
+            self.assertTrue(python.is_file(), f"Missing pipx environment: {environment}")
+            for name, executable in executables.items():
+                with self.subTest(installer="pipx", entry_point=name):
+                    self.assertTrue(executable.is_file(), f"pipx did not expose {name}")
+                    self.assertIn("usage:", run([executable, "--help"]).stdout.lower())
+            exercise_cli(run, executables["stlink-measure"], executables["stlink-hil"], directory)
+            self.check_gui(run, python, environment)
+        finally:
+            run([*pipx, "uninstall", package])
+            self.assertFalse(environment.exists(), f"pipx left the environment: {environment}")
+            for executable in executables.values():
+                self.assertFalse(
+                    executable.exists() or executable.is_symlink(),
+                    f"pipx left the entry point: {executable}",
+                )
+
+    def check_gui(self, run, python, environment):
+        installed_module = run(
+            [
+                str(python),
+                "-c",
+                "from importlib.resources import files; import src; "
+                "assert files('src.gui.desktop.frontend').joinpath('index.html').is_file(); "
+                "print(src.__file__)",
+            ]
+        ).stdout.strip()
+        self.assertTrue(Path(installed_module).resolve().is_relative_to(environment.resolve()))
+        run([str(python), str(Path(__file__).with_name("runtime_scenarios.py").resolve())])
 
 
 if __name__ == "__main__":
