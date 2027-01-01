@@ -13,6 +13,8 @@ from threading import RLock, Thread
 import time
 from tempfile import TemporaryDirectory
 
+from src.stlink.storage import write_csv
+
 
 def select_samples(meta, data, begin=0, end=None):
     end = meta["requested_duration_s"] if end is None else end
@@ -33,6 +35,7 @@ def select_samples(meta, data, begin=0, end=None):
 
 
 def generate_comparison(root, names, output, begin=0, end=None, view=None, render=False, hidden=()):
+    # Load analysis dependencies only when processing measurement data.
     import numpy as np
     from src.stlink.results import load_run, aggregate, envelope, plt, save_report_plot, Line2D
 
@@ -249,9 +252,9 @@ def generate_comparison(root, names, output, begin=0, end=None, view=None, rende
 
 
 def export_samples(root, names, output, begin=0, end=None, excluded=()):
+    # Load analysis dependencies only when processing measurement data.
     import numpy as np
     from src.stlink.results import load_run
-    from src.stlink.storage import write_csv
 
     root, output = Path(root).resolve(), Path(output)
     exported = []
@@ -419,8 +422,6 @@ class ComparisonData:
 
     def import_comparison(self, folder):
         """Rebuild a saved comparison using the original measurement sessions."""
-        from math import isfinite
-
         folder = Path(folder)
         rows = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
         view = json.loads((folder / "view.json").read_text(encoding="utf-8"))
@@ -434,12 +435,12 @@ class ComparisonData:
         begin, end = view["analysis_range"]
         limits = view["limits"]
         if (
-            not isfinite(begin)
-            or (end is not None and not isfinite(end))
+            not math.isfinite(begin)
+            or (end is not None and not math.isfinite(end))
             or len(limits) != 2
             or any(len(axis) != 2 for axis in limits)
             or any(
-                len(bounds) != 2 or not all(isfinite(value) for value in bounds)
+                len(bounds) != 2 or not all(math.isfinite(value) for value in bounds)
                 for axis in limits
                 for bounds in axis
             )

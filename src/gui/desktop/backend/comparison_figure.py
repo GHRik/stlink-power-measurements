@@ -4,8 +4,10 @@ from datetime import datetime
 import json
 from pathlib import Path
 
+import mplcursors
 import numpy as np
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
 
 from .comparison_math import scale_trace, trace_y_limits
 
@@ -77,7 +79,6 @@ class ComparisonFigure:
                 ax.set_ylim(*ylim)
         else:
             self.fit_trace_y()
-        from matplotlib.lines import Line2D
 
         handles = [
             Line2D([], [], color=row["color"], label=legend_label(row))
@@ -155,8 +156,6 @@ class ComparisonFigure:
             self.axes[0].set_ylim(*bounds)
 
     def attach_cursor(self):
-        import mplcursors
-
         labels = {line: (label, kind) for line, label, kind in self.targets}
         cursor = mplcursors.cursor(list(labels), highlight=True)
 

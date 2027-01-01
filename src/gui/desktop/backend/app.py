@@ -4,6 +4,8 @@ from pathlib import Path
 import ctypes
 import sys
 
+from .config import load_settings
+
 
 def run_desktop(webview, demo=False):
     if sys.platform == "win32":
@@ -21,7 +23,6 @@ def run_desktop(webview, demo=False):
         api = DemoApi(webview)
     else:
         from .api import DesktopApi
-        from .config import load_settings
 
         api = DesktopApi(webview, load_settings())
     window = webview.create_window(

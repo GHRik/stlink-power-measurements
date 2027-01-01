@@ -1,5 +1,6 @@
 """Numerical comparison and export use raw samples without changing the source."""
 
+import csv
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,7 +11,8 @@ from src.gui.desktop.backend.comparison import (
     generate_comparison,
     ComparisonData,
 )
-from src.gui.desktop.backend.comparison_window import ComparisonFigure, select_repeats
+from src.gui.desktop.backend.comparison_figure import ComparisonFigure
+from src.gui.desktop.backend.comparison_math import select_repeats
 from matplotlib.figure import Figure
 
 
@@ -128,8 +130,6 @@ class ComparisonTests(unittest.TestCase):
             generate_comparison(root, ["DUT1", "DUT2"], temp.name)
             view = ComparisonData(temp)
             exported = Path(view.export_selected_samples(destination, 0.5, 1.5))
-            import csv
-
             with (exported / "S1/repeat_001/samples.csv").open(encoding="utf-8-sig") as file:
                 rows = list(csv.DictReader(file, delimiter=";"))
             self.assertEqual([float(row["time_s"]) for row in rows], [0.5, 1])

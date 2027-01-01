@@ -201,8 +201,6 @@ sys.exit(capture_worker.main(measure))
             runner.close()
 
     def test_close_escalates_when_worker_ignores_stop(self):
-        from unittest.mock import Mock
-
         runner = CaptureProcess()
         runner._running = True
         runner._process = Mock()

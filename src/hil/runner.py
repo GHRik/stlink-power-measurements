@@ -14,6 +14,8 @@ import sys
 import time
 import uuid
 
+from serial.tools import list_ports
+
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -22,6 +24,8 @@ from src.hardware.relays import create_relay  # noqa: E402
 from src.hardware.hubs import create_hub  # noqa: E402
 from src.stlink.events import emit, check_stop  # noqa: E402
 from src.stlink.options import DEFAULT_OFF_SECONDS  # noqa: E402
+from src.stlink.stlink_protocol import validate_settings  # noqa: E402
+from src.hardware.uploader import default_arduino_cli, load_profiles  # noqa: E402
 
 
 def read_config(path):
@@ -105,8 +109,6 @@ def load_config(path):
             raise ValueError("Board ykush_usb_port is not in hub.ports")
         if type(board["relay"]) is not int or not 0 <= board["relay"] < count:
             raise ValueError("Board relay must be a zero-based controller channel")
-    from src.hardware.uploader import load_profiles
-
     profiles = load_profiles()
     for board in boards:
         if board.get("upload_profile") not in profiles:
@@ -117,8 +119,6 @@ def load_config(path):
         if not math.isfinite(config[field]) or config[field] <= 0:
             raise ValueError(f"{field} must be positive and finite")
     # Use the existing measurement validator before switching any hardware.
-    from src.stlink.stlink_protocol import validate_settings
-
     m = config["measurement"]
     m.setdefault("trigger_delay_ms", 0)
     m["off_seconds"] = DEFAULT_OFF_SECONDS
@@ -251,12 +251,10 @@ class Hardware:
         emit("hub", serial=self.config["hub"]["serial"], port=port, enabled=enabled)
 
     def wait_port(self, port):
-        from serial.tools.list_ports import comports
-
         deadline = time.monotonic() + self.config["port_timeout_s"]
         while time.monotonic() < deadline:
             check_stop()
-            if port.upper() in {p.device.upper() for p in comports()}:
+            if port.upper() in {p.device.upper() for p in list_ports.comports()}:
                 return
             time.sleep(0.2)
         raise RuntimeError(f"Board upload port did not appear: {port}")
@@ -455,8 +453,6 @@ def run(config_path, *, dry_run=False, out=None, galvanic_isolation=False):
         sequence(config, DryRun(config, None))
         return 0
     if config["arduino_cli"] == "arduino-cli":
-        from src.hardware.uploader import default_arduino_cli
-
         config["arduino_cli"] = default_arduino_cli()
     for key, executable in (
         ("hub.cmd", config["hub"]["cmd"]),

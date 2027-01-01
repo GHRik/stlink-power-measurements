@@ -1,10 +1,12 @@
 """Native file picker bridge checks without opening desktop windows."""
 
 from pathlib import Path
+from threading import Lock
 from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, Mock, patch
 
+from src.gui.desktop.backend.api import DesktopApi
 from src.gui.desktop.backend.app import run_desktop
 from src.gui.desktop.backend.file_picker import FilePicker
 from src.gui.desktop.backend.launcher import main
@@ -42,8 +44,6 @@ class FilePickerTests(unittest.TestCase):
 
 class DesktopAppTests(unittest.TestCase):
     def test_cancel_exit_keeps_measurement_and_windows_open(self):
-        from src.gui.desktop.backend.api import DesktopApi
-
         api = DesktopApi.__new__(DesktopApi)
         api._capture = Mock()
         api._capture.status.return_value = {"running": True}
@@ -55,9 +55,6 @@ class DesktopAppTests(unittest.TestCase):
         api._comparisons.close.assert_not_called()
 
     def test_confirm_exit_stops_measurement_before_closing(self):
-        from src.gui.desktop.backend.api import DesktopApi
-        from threading import Lock
-
         api = DesktopApi.__new__(DesktopApi)
         api._capture = Mock()
         api._capture.status.return_value = {"running": True}

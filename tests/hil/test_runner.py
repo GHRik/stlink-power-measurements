@@ -6,9 +6,10 @@ import sys
 import tempfile
 from threading import Timer
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from src.hil import runner as run
+from src.stlink.stlink_protocol import warm_up
 
 
 class FakeHardware:
@@ -132,9 +133,6 @@ finally:
             self.assertEqual(cleaned.read_text(), "OUT off")
 
     def test_warmup_stop_turns_out_off(self):
-        from unittest.mock import Mock
-        from src.stlink.stlink_protocol import warm_up
-
         device = Mock()
         with tempfile.TemporaryDirectory() as folder:
             stop = Path(folder) / "stop"

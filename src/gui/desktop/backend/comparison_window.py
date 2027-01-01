@@ -1,5 +1,6 @@
 """Native Matplotlib comparison window; launched separately from pywebview."""
 
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,10 @@ from queue import Queue, Empty
 import sys
 from threading import Thread
 from types import SimpleNamespace
+import tkinter as tk
+from tkinter import TclError, colorchooser, filedialog, ttk
 
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 from matplotlib.colors import to_hex, to_rgba
 
@@ -20,10 +24,6 @@ class ComparisonWindow:
     FONT_SIZES = (6, 24)
 
     def __init__(self, root, directory):
-        import tkinter as tk
-        from tkinter import ttk
-        from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
-
         class ComparisonToolbar(NavigationToolbar2Tk):
             toolitems = tuple(
                 item for item in NavigationToolbar2Tk.toolitems if item[0] != "Subplots"
@@ -233,8 +233,6 @@ class ComparisonWindow:
         self.refresh_range_status(keep_time)
 
     def prepare_plot_data(self):
-        import tkinter as tk
-
         self.selected_result = select_repeats(self.result, self.excluded_repeats)
         order = {sid: index for index, sid in enumerate(self.session_order)}
         self.selected_result["rows"].sort(key=lambda row: order.get(row["id"], len(order)))
@@ -277,9 +275,6 @@ class ComparisonWindow:
         return mode, references.get(selected)
 
     def refresh_session_controls(self):
-        import tkinter as tk
-        from tkinter import ttk
-
         # Keep native menus alive while Windows finishes their selection callbacks.
         if not self.selection_vars:
             for index, row in enumerate(self.result["rows"]):
@@ -395,8 +390,6 @@ class ComparisonWindow:
 
     def chosen_font_size(self):
         """Read the font size box; an unusable entry falls back to the last valid size."""
-        from tkinter import TclError
-
         try:
             low, high = self.FONT_SIZES
             self.last_font_size = min(high, max(low, self.font_size.get()))
@@ -408,10 +401,10 @@ class ComparisonWindow:
     def choose_color(self, session):
         if self.busy:
             return
-        from tkinter.colorchooser import askcolor
-
         row = next(row for row in self.selected_result["rows"] if row["id"] == session)
-        _, color = askcolor(color=to_hex(row["color"]), parent=self.root, title="Session color")
+        _, color = colorchooser.askcolor(
+            color=to_hex(row["color"]), parent=self.root, title="Session color"
+        )
         if color:
             self.colors[session] = list(to_rgba(color))
             self.render(keep_time=True, keep_limits=True)
@@ -635,8 +628,6 @@ class ComparisonWindow:
         )
 
     def import_comparison(self):
-        from tkinter import filedialog
-
         folder = filedialog.askdirectory(parent=self.root, title="Open saved comparison folder")
         if not folder:
             return
@@ -676,10 +667,6 @@ class ComparisonWindow:
         self.render(view_limits=limits)
 
     def save(self):
-        from tkinter import filedialog
-        import tkinter as tk
-        from tkinter import ttk
-
         if not any(
             row["id"] not in self.hidden and row["repeats"] for row in self.selected_result["rows"]
         ):
@@ -737,8 +724,6 @@ class ComparisonWindow:
         )
 
     def export(self):
-        from tkinter import filedialog
-
         try:
             begin, end = float(self.begin.get()), float(self.end.get())
         except ValueError:
@@ -761,8 +746,6 @@ class ComparisonWindow:
 
 def create_root():
     if sys.platform == "win32":
-        import ctypes
-
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("GHRik.STLINK.Comparison")
     # Windows Python 3.13 virtual environments can miss the base installation's Tcl path.
     libraries = Path(sys.base_prefix) / "tcl"
@@ -771,8 +754,6 @@ def create_root():
             script = next(libraries.glob(pattern), None)
             if script:
                 os.environ.setdefault(variable, str(script.parent))
-    import tkinter as tk
-
     return tk.Tk()
 
 

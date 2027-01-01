@@ -13,6 +13,7 @@ from urllib.parse import unquote
 from uuid import uuid4
 
 from src.gui.desktop.backend.comparison import ComparisonService
+from src.gui.desktop.backend.dialogs import disconnect_hub_dialog, measurements_completed_dialog
 from src.gui.desktop.backend.results_gallery import ResultsGallery
 from src.stlink.storage import write_csv
 
@@ -133,8 +134,6 @@ class DemoApi:
 
     def measurements_completed(self):
         if hasattr(self, "_window"):
-            from src.gui.desktop.backend.dialogs import measurements_completed_dialog
-
             return measurements_completed_dialog(self._window, demo=True)
         return False
 
@@ -177,8 +176,6 @@ class DemoApi:
                 self._confirmation_shown = True
 
         if show_disconnect_prompt:
-            from src.gui.desktop.backend.dialogs import disconnect_hub_dialog
-
             accepted, _ = disconnect_hub_dialog(self._window)
             if accepted:
                 self._confirmation_ack.set()

@@ -8,6 +8,11 @@ from pathlib import Path
 import re
 import webbrowser
 
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
 
 class ResultsGallery:
     def __init__(self, root=None):
@@ -122,10 +127,8 @@ class ResultsGallery:
 
         content = path.read_bytes()
         mime = "image/png" if path.suffix == ".png" else "image/svg+xml"
-        if path.suffix == ".png":
+        if path.suffix == ".png" and Image is not None:
             try:
-                from PIL import Image
-
                 with Image.open(BytesIO(content)) as image:
                     if image.width > 1000 or image.height > 700:
                         resampling = getattr(Image, "Resampling", Image)
@@ -134,7 +137,7 @@ class ResultsGallery:
                         image.save(preview, format="PNG", optimize=True)
                         content = preview.getvalue()
             except (ImportError, OSError, ValueError):
-                # Keep the original bytes when Pillow is unavailable or the PNG is invalid.
+                # Keep the original bytes if Pillow cannot read the PNG.
                 pass
 
         result = f"data:{mime};base64," + base64.b64encode(content).decode("ascii")

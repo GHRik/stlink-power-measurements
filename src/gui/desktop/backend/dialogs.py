@@ -1,8 +1,13 @@
 """Attention dialogs for hardware steps that require a physical action."""
 
+import ctypes
+from ctypes import wintypes
 import json
 import os
 import threading
+
+if os.name == "nt":
+    import winsound
 
 
 def _page_disconnect_hub_dialog(window, message):
@@ -67,9 +72,6 @@ def disconnect_hub_dialog(window):
     if os.name != "nt":
         return _page_disconnect_hub_dialog(window, heading + "\n\n" + explanation)
 
-    import ctypes
-    from ctypes import wintypes
-    import winsound
     from System import Action
     from System.Windows.Forms import FormWindowState
 
@@ -164,9 +166,6 @@ def measurements_completed_dialog(window, demo=False):
             window.on_top = previous
         return True
 
-    import ctypes
-    from ctypes import wintypes
-    import winsound
     from System import Action
     from System.Windows.Forms import FormWindowState
 
