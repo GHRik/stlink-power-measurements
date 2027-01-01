@@ -21,6 +21,13 @@ Plots are exported as PNG and SVG. CSV files use semicolons and decimal points. 
 
 When `--controller` is used, each repeat also contains `controller.log` and the controller shutdown marker. Controller-specific files are written by the controller itself, and its result is recorded in `metadata.json`.
 
+The shutdown marker `controller.stop` is intentionally empty. Controllers have three seconds
+to stop cooperatively. Windows uses a dedicated Job Object and Linux/macOS use a dedicated process
+group, so a child in the same scope is cleaned up even if the script exits first. A POSIX worker
+that creates a different session or process group is outside cleanup. On Windows, processes
+started by an external broker outside the job are also outside cleanup. Controller scripts
+should keep their workers in the managed scope and wait for them before exiting.
+
 ## Recreate reports
 
 Run from the repository root and replace the example path with your session directory:
