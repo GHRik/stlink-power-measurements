@@ -7,6 +7,7 @@ authors:
     given-names: "Damian"
     orcid: "https://orcid.org/0009-0009-2598-0555"
 version: 0.1.4
+doi: 10.5281/zenodo.25878084
 url: "https://github.com/GHRik/stlink-power-measurements"
 repository-code: "https://github.com/GHRik/stlink-power-measurements"
 license: MIT

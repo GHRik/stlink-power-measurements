@@ -82,6 +82,6 @@ stlink-measure demo --out results/demo
 ## Citation and license
 
 [![Cite this repository](https://img.shields.io/badge/Cite%20this%20repository-CITATION.cff-blue)](CITATION.cff)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24866989.svg)](https://doi.org/10.5281/zenodo.24866989)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25878084.svg)](https://doi.org/10.5281/zenodo.25878084)
 
 The project is distributed under the [MIT license](LICENSE.txt).
